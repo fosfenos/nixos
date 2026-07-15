@@ -175,6 +175,6 @@ in
 
     signing.backend = "ssh";
     signing.behavior = "drop"; # To not error on leftover signatures from the past.
-    signing.key = "${config.home.homeDirectory}/.ssh/quimera.pub";
+    signing.key = "${config.home.homeDirectory}/.ssh/sibila-git.pub";
   };
 }
