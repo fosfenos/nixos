@@ -11,7 +11,7 @@
 
       "codeberg.org" = {
         User = "git";
-        IdentityFile = "~/.ssh/quimera";
+        IdentityFile = "~/.ssh/sibila-git";
         IdentitiesOnly = true;
       };
     };
