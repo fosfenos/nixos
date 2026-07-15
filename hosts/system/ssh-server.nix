@@ -1,0 +1,56 @@
+{ config, lib, ... }:
+let
+  inherit (lib.lists) head singleton;
+  inherit (lib.modules) mkForce;
+in
+{
+  programs.mosh.enable = true;
+
+  services.openssh = {
+    enable = true;
+    ports = singleton 2222;
+
+    hostKeys =
+      config.age.identityPaths
+      |> map (path: {
+        type = "ed25519";
+        inherit path;
+      });
+
+    settings = {
+      kbdInteractiveAuthentication = false;
+      PasswordAuthentication = false;
+
+      AcceptEnv = [
+        "SHELLS"
+        "COLORTERM"
+      ];
+    };
+  };
+
+  users.users.root.openssh.authorizedKeys.keys =
+    singleton "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJbj2fGlpmNnF4KReSxbYiE2yA/wVzcAbaFIBUqh8m0o sibila@sibila";
+
+  boot.initrd.systemd.network = {
+    enable = true;
+    networks."10-wired" = {
+      matchConfig.Type = "ether";
+      networkConfig.DHCP = "yes";
+    };
+  };
+
+  boot.initrd.network.ssh = {
+    enable = true;
+    port = head config.services.openssh.ports;
+
+    hostKeys = config.age.identityPaths |> map (path: "/sysroot${path}");
+    authorizedKeys = config.users.users.root.openssh.authorizedKeys.keys;
+  };
+
+  boot.initrd.systemd.services.sshd = {
+    unitConfig.RequiresMountsFor = config.boot.initrd.network.ssh.hostKeys;
+    preStart = mkForce "";
+  };
+
+  boot.initrd.secrets = mkForce { };
+}

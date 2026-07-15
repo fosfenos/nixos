@@ -1,0 +1,42 @@
+{ pkgs, ... }:
+{
+  programs.emacs = {
+    enable = true;
+    package = pkgs.emacs-pgtk;
+
+    extraPackages = epkgs: [
+      # theme
+      epkgs.gruvbox-theme
+
+      # general
+      epkgs.meow
+      epkgs.vertico
+      epkgs.orderless
+      epkgs.marginalia
+      epkgs.consult
+      epkgs.embark
+      epkgs.embark-consult
+      epkgs.magit
+      epkgs.eglot
+      epkgs.corfu
+      epkgs.yasnippet
+      epkgs.projectile
+      epkgs.indent-bars
+
+      # utils
+      epkgs.move-text
+
+      # nix
+      epkgs.nix-mode
+      epkgs.nixfmt
+
+      # rust
+      epkgs.rustic
+
+      # haskell
+      epkgs.haskell-mode
+    ];
+
+    extraConfig = builtins.readFile ./init.el;
+  };
+}

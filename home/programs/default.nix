@@ -1,0 +1,36 @@
+{ ... }:
+{
+  imports = [
+    ./sudo.nix
+    ./keepassxc.nix
+    ./secrets-manager.nix
+    ./ghostty.nix
+    ./network-tools.nix
+    ./editor.nix
+    ./nushell
+    ./ssh-client.nix
+    ./bat.nix
+    ./ripgrep.nix
+    ./niri
+    ./mako.nix
+    ./fuzzel.nix
+    ./wallpaper.nix
+    ./lock.nix
+    ./screenshot.nix
+    ./clipboard.nix
+    ./polkit-agent.nix
+    ./git.nix
+    ./difftastic.nix
+    ./jujutsu.nix
+    ./ssh.nix
+    ./emacs
+    ./file-explorer.nix
+    ./torrent-client.nix
+    ./video-player.nix
+    ./libreoffice.nix
+    ./web-browser/web-browser-home.nix
+    ./krita.nix
+    ./gaming.nix
+    ./power-menu.nix
+  ];
+}
