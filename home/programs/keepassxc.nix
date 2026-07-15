@@ -1,8 +1,17 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  inputs,
+  ...
+}:
 let
   inherit (lib.lists) singleton;
   inherit (lib.trivial) const flip;
   inherit (lib.attrsets) genAttrs;
+  inherit (lib.meta) getExe';
+  inherit (lib.strings) toJSON;
+
+  common = import ./web-browser/web-browser-common.nix { inherit lib inputs; };
 in
 {
   xdg.mimeApps.defaultApplications = flip genAttrs (const "org.keepassxc.KeePassXC.desktop") [
@@ -42,4 +51,12 @@ in
     ConfirmAccessItem=true
     UnlockBeforeSearch=true
   '';
+
+  xdg.configFile."helium/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json".text = toJSON {
+    name = "org.keepassxc.keepassxc_browser";
+    description = "KeepassXC integration with native messaging support";
+    type = "stdio";
+    path = getExe' pkgs.keepassxc "keepassxc-proxy";
+    allowed_origins = singleton "chrome-extension://${common.extensions.keepassxc-browser.id}/";
+  };
 }

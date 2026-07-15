@@ -16,16 +16,11 @@ in
   xdg.configFile."helium/Default/Preferences".text = toJSON common.preferences;
 
   xdg.mimeApps.defaultApplications = flip genAttrs (const "helium.desktop") [
-    "application/pdf"
     "application/rdf+xml"
     "application/rss+xml"
     "application/xhtml+xml"
     "application/xhtml_xml"
     "application/xml"
-    "image/gif"
-    "image/jpeg"
-    "image/png"
-    "image/webp"
     "text/html"
     "text/xml"
     "x-scheme-handler/http"

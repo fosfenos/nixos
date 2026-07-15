@@ -207,5 +207,5 @@ let
   };
 in
 {
-  inherit policy preferences;
+  inherit policy preferences extensions;
 }

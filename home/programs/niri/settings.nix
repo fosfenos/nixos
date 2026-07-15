@@ -19,14 +19,7 @@
       layout = {
         background-color = "transparent";
 
-        focus-ring = {
-          enable = true;
-
-          width = 3;
-
-          active.color = "#A8AEFF";
-          inactive.color = "#505050";
-        };
+        focus-ring.enable = false;
 
         gaps = 6;
 

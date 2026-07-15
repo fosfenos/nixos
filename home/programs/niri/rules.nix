@@ -14,6 +14,11 @@
 
         clip-to-geometry = true;
       }
+
+      {
+        matches = [ { is-focused = false; } ];
+        opacity = 0.95;
+      }
     ];
   };
 }

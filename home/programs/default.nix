@@ -30,6 +30,7 @@
     ./libreoffice.nix
     ./web-browser/web-browser-home.nix
     ./krita.nix
+    ./viewers.nix
     ./gaming.nix
     ./power-menu.nix
   ];

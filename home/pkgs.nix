@@ -12,8 +12,6 @@
     # media
     pkgs.yt-dlp
     pkgs.streamlink
-    pkgs.imv
-    pkgs.mupdf
     pkgs.obs-studio
 
     # shell utils
