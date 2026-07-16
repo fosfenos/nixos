@@ -43,7 +43,7 @@ let
     split ''/\*([^*]|\*+[^*/])*\*+/'' css
     |> filter isString
     |> concatStrings
-    |> split ''([^{}]+)\{([^{}]*)\}''
+    |> split "([^{}]+)[{]([^{}]*)[}]"
     |> filter isList
     |> map (
       rule:
@@ -138,68 +138,70 @@ let
           filter (name: !(hasInfix "://" name || name == "user-filters" || hasAttr name assets)) filterLists
           |> foldr (name: warn "helium: unknown ublock filter list: ${name}") filterLists;
 
-        toOverwrite.filters = filters ++ mkStylesheet "x.com" /* css */ ''
-          /* user avatars */
-          [data-testid=tweet] .r-1mrc8m9.r-1awozwy {
-            display: none;
-          }
+        toOverwrite.filters =
+          filters
+          ++ mkStylesheet "x.com" /* css */ ''
+            /* user avatars */
+            [data-testid=tweet] .r-1mrc8m9.r-1awozwy {
+              display: none;
+            }
 
-          [data-testid^="UserAvatar-Container-"] {
-            display: none;
-          }
+            [data-testid^="UserAvatar-Container-"] {
+              display: none;
+            }
 
-          /* don't hide avatars on profile pages */
-          a[href$="header_photo"] + div [data-testid^="UserAvatar-Container-"] {
-            display: block;
-          }
+            /* don't hide avatars on profile pages */
+            a[href$="header_photo"] + div [data-testid^="UserAvatar-Container-"] {
+              display: block;
+            }
 
-          /* Original username */
-          [data-testid="User-Name"] > :nth-child(1) [dir=ltr],
-          [data-testid="notification"] > :nth-child(1) [dir=ltr] a {
-            display: none;
-          }
+            /* Original username */
+            [data-testid="User-Name"] > :nth-child(1) [dir=ltr],
+            [data-testid="notification"] > :nth-child(1) [dir=ltr] a {
+              display: none;
+            }
 
-          /* Anonymous username */
-          [data-testid="User-Name"]::before,
-          [data-testid="notification"] > :nth-child(1) span[dir=ltr]::before {
-            content: "Anonymous";
-            opacity: 1;
-            font-weight: bold;
-            font-family: "TwitterChirp";
-          }
+            /* Anonymous username */
+            [data-testid="User-Name"]::before,
+            [data-testid="notification"] > :nth-child(1) span[dir=ltr]::before {
+              content: "Anonymous";
+              opacity: 1;
+              font-weight: bold;
+              font-family: "TwitterChirp";
+            }
 
-          [data-testid="User-Name"]:hover::before {
-            text-decoration: underline;
-          }
+            [data-testid="User-Name"]:hover::before {
+              text-decoration: underline;
+            }
 
-          /* @handle */
-          [data-testid="User-Name"] > :nth-child(2) [tabindex="-1"] {
-            display: none;
-          }
+            /* @handle */
+            [data-testid="User-Name"] > :nth-child(2) [tabindex="-1"] {
+              display: none;
+            }
 
-          /* "Replying to" message in tweet box */
-          .r-gu64tb button > span {
-            font-size: 0;
-          }
+            /* "Replying to" message in tweet box */
+            .r-gu64tb button > span {
+              font-size: 0;
+            }
 
-          .r-136ojw6.r-1wbh5a2 button::after {
-            font-size: inherit;
-            content: "Anonymous";
-            color: inherit;
-          }
+            .r-136ojw6.r-1wbh5a2 button::after {
+              font-size: inherit;
+              content: "Anonymous";
+              color: inherit;
+            }
 
-          /* "Replying to" in tweets and notifs */
+            /* "Replying to" in tweets and notifs */
 
-          [id^="id__"][dir=ltr] a[dir=ltr] {
-            font-size: 0;
-          }
+            [id^="id__"][dir=ltr] a[dir=ltr] {
+              font-size: 0;
+            }
 
-          [id^="id__"][dir=ltr] a[dir=ltr]::after {
-            font-size: 1rem;
-            content: "Anonymous";
-            color: inherit;
-          }
-        '';
+            [id^="id__"][dir=ltr] a[dir=ltr]::after {
+              font-size: 1rem;
+              content: "Anonymous";
+              color: inherit;
+            }
+          '';
 
         userSettings = [
           [
