@@ -20,7 +20,7 @@ in
       border.radius = 4;
 
       colors = {
-        background = "1d2021ee";
+        background = "1d2021ff";
         text = "ebdbb2ff";
         match = "fabd2fff";
         selection = "3c3836ff";
