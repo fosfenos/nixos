@@ -52,11 +52,13 @@ in
     UnlockBeforeSearch=true
   '';
 
-  xdg.configFile."helium/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json".text = toJSON {
-    name = "org.keepassxc.keepassxc_browser";
-    description = "KeepassXC integration with native messaging support";
-    type = "stdio";
-    path = getExe' pkgs.keepassxc "keepassxc-proxy";
-    allowed_origins = singleton "chrome-extension://${common.extensions.keepassxc-browser.id}/";
-  };
+  xdg.configFile."net.imput.helium/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json".text =
+    toJSON
+      {
+        name = "org.keepassxc.keepassxc_browser";
+        description = "KeepassXC integration with native messaging support";
+        type = "stdio";
+        path = getExe' pkgs.keepassxc "keepassxc-proxy";
+        allowed_origins = singleton "chrome-extension://${common.extensions.keepassxc-browser.id}/";
+      };
 }

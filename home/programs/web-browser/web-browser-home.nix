@@ -13,7 +13,7 @@ let
   common = import ./web-browser-common.nix { inherit inputs lib; };
 in
 {
-  xdg.configFile."helium/Default/Preferences".text = toJSON common.preferences;
+  xdg.configFile."net.imput.helium/Default/Preferences".text = toJSON common.preferences;
 
   xdg.mimeApps.defaultApplications = flip genAttrs (const "helium.desktop") [
     "application/rdf+xml"
