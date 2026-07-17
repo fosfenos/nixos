@@ -26,7 +26,7 @@ in
     automatic = true;
     dates = "weekly";
     persistent = true;
-    options = "--delete-older-than 7d";
+    options = "--delete-older-than 3d";
   };
 
   nix.optimise.automatic = true;

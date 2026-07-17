@@ -36,7 +36,7 @@ in
     ClearSearch=true
     ClearSearchTimeout=5
     LockDatabaseIdle=true
-    LockDatabaseIdleSeconds=3600
+    LockDatabaseIdleSeconds=10800
 
     [Browser]
     Enabled=true

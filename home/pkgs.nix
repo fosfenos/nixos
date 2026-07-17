@@ -10,6 +10,7 @@
     pkgs.kubernetes-helm
 
     # media
+    pkgs.mpv
     pkgs.yt-dlp
     pkgs.streamlink
     pkgs.obs-studio
