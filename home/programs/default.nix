@@ -9,7 +9,6 @@
     ./editor.nix
     ./nushell
     ./ssh-client.nix
-    ./ssh-server.nix
     ./bat.nix
     ./ripgrep.nix
     ./niri

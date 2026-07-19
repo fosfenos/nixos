@@ -19,7 +19,6 @@
       layout = {
         background-color = "transparent";
         focus-ring.enable = false;
-        };
       };
 
       input = {

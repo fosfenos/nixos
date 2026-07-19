@@ -72,7 +72,7 @@ in
         mountpoint = "/";
         mountOptions = [
           "defaults"
-          "size=25%"
+          "size=4G"
           "mode=755"
         ];
       };
