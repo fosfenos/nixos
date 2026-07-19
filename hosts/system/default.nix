@@ -7,7 +7,6 @@ in
 
   imports = [
     ./persist.nix
-    ./persist-mountpoints.nix
     ./secrets.nix
     ./locale.nix
     ./fonts.nix
@@ -23,7 +22,6 @@ in
     ./nix.nix
     ./keyboard.nix
     ./network
-    ./laptop.nix
     ./bat.nix
     ./env.nix
     ../../home/programs/web-browser/web-browser-sys.nix

@@ -14,6 +14,7 @@ in
     (mkAliasOptionModule [ "hardware" "report" ] [ "facter" "reportPath" ])
 
     ../system
+    ./laptop.nix
   ];
 
   networking.hostName = "sibila";
@@ -30,6 +31,20 @@ in
 
   persist.enable = true;
   persist.passwordFile = "/media/key/.bcachefs.key";
+
+  persist.mountpoints = [
+    "/home/andi/animes"
+    "/home/andi/books"
+    "/home/andi/documents"
+    "/home/andi/films"
+    "/home/andi/games"
+    "/home/andi/music"
+    "/home/andi/nixos"
+    "/home/andi/pictures"
+    "/home/andi/projects"
+    "/home/andi/videos"
+    "/home/andi/.ssh"
+  ];
 
   disko.devices.disk."main" = {
     device = "/dev/disk/by-id/wwn-0x5001b448b1115ce3";

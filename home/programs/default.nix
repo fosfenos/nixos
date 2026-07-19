@@ -9,13 +9,13 @@
     ./editor.nix
     ./nushell
     ./ssh-client.nix
+    ./ssh-server.nix
     ./bat.nix
     ./ripgrep.nix
     ./niri
     ./mako.nix
     ./fuzzel.nix
     ./wallpaper.nix
-    ./lock.nix
     ./screenshot.nix
     ./clipboard.nix
     ./polkit-agent.nix

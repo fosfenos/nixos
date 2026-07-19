@@ -18,16 +18,7 @@
 
       layout = {
         background-color = "transparent";
-
         focus-ring.enable = false;
-
-        gaps = 6;
-
-        struts = {
-          left = 20;
-          right = 20;
-          top = 20;
-          bottom = 20;
         };
       };
 
@@ -58,21 +49,6 @@
         size = 16;
 
         hide-when-typing = true;
-      };
-
-      outputs."eDP-1" = {
-        mode = {
-          width = 1366;
-          height = 768;
-          refresh = 60.016;
-        };
-
-        scale = 1.0;
-
-        position = {
-          x = 0;
-          y = 0;
-        };
       };
 
       environment = {

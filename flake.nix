@@ -84,39 +84,40 @@
       ...
     }:
     let
-      inherit (nixpkgs.lib.lists) singleton;
-
       coreModules = [
-        ./hosts/sibila/configuration.nix
-
         inputs.disko.nixosModules.disko
         inputs.run0-sudo-shim.nixosModules.default
       ];
 
-      desktopModules = coreModules ++ [
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
+      mkHost =
+        hostConfig: homeConfig:
+        nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit self inputs; };
+          modules = coreModules ++ [
+            hostConfig
+            home-manager.nixosModules.home-manager
+            {
+              home-manager.useGlobalPkgs = true;
+              home-manager.useUserPackages = true;
 
-          home-manager.extraSpecialArgs = {
-            inherit self inputs;
-          };
+              home-manager.extraSpecialArgs = {
+                inherit self inputs;
+              };
 
-          home-manager.users.andi = import ./home/home.nix;
-        }
-      ];
+              home-manager.users.andi = import homeConfig;
+            }
+          ];
+        };
     in
     {
       nixosConfigurations = {
-        sibila = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit self inputs; };
-          modules = desktopModules;
-        };
+        sibila = mkHost ./hosts/sibila/configuration.nix ./home/hosts/sibila.nix;
+        antigona = mkHost ./hosts/antigona/configuration.nix ./home/hosts/antigona.nix;
 
         sibila-iso = nixpkgs.lib.nixosSystem {
           specialArgs = { inherit self inputs; };
           modules = coreModules ++ [
+            ./hosts/sibila/configuration.nix
             ./hosts/system/iso.nix
             { iso.enable = true; }
           ];
