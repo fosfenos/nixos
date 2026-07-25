@@ -44,6 +44,7 @@ in
     "/home/andi/projects"
     "/home/andi/videos"
     "/home/andi/.ssh"
+    "/home/andi/.local/share/keepassxc"
   ];
 
   disko.devices.disk."main" = {

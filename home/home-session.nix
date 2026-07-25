@@ -34,17 +34,7 @@ in
 
   home.activation.ensureDirs = ''
     mkdir -p \
-      "${config.home.homeDirectory}/animes" \
-      "${config.home.homeDirectory}/books" \
-      "${config.home.homeDirectory}/documents" \
       "${config.home.homeDirectory}/downloads" \
-      "${config.home.homeDirectory}/films" \
-      "${config.home.homeDirectory}/games" \
-      "${config.home.homeDirectory}/music" \
-      "${config.home.homeDirectory}/nixos" \
-      "${config.home.homeDirectory}/pictures" \
-      "${config.home.homeDirectory}/projects" \
-      "${config.home.homeDirectory}/videos"
   '';
 
   home.pointerCursor = {

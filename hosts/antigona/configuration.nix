@@ -14,9 +14,12 @@ in
     (mkAliasOptionModule [ "hardware" "report" ] [ "facter" "reportPath" ])
 
     ../system
+    ./symlinks.nix
   ];
 
   networking.hostName = "antigona";
+
+  boot.initrd.availableKernelModules.e1000e = true;
 
   age.identityPaths = singleton "/etc/ssh/ssh_host_ed25519_key";
 
@@ -24,6 +27,12 @@ in
   users.users.root.hashedPasswordFile = config.secrets.password.path;
 
   persist.enable = true;
+
+  persist.mountpoints = [
+    "/home/andi/nixos"
+    "/home/andi/.ssh"
+    "/home/andi/.local/keepassxc"
+  ];
 
   disko.devices.disk."main" = {
     device = "/dev/disk/by-id/ata-HP_SSD_S700_120GB_HBSA10100305037";
@@ -53,9 +62,14 @@ in
     };
   };
 
-  fileSystems."/home" = {
+  fileSystems."/mnt/cornucopia/disk0" = {
     device = "/dev/disk/by-uuid/6776ac49-83ec-4621-a7fb-760ed11c44e5";
     fsType = "ext4";
+    options = [
+      "nofail"
+      "x-systemd.automount"
+      "x-systemd.idle-timeout=60"
+    ];
   };
 
   zramSwap.enable = true;
