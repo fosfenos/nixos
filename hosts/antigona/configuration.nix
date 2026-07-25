@@ -6,7 +6,7 @@
 }:
 let
   inherit (lib.lists) singleton;
-  inherit (lib.modules) mkAliasOptionModule mkForce;
+  inherit (lib.modules) mkAliasOptionModule;
 in
 {
   imports = [
@@ -25,9 +25,13 @@ in
   secrets.password.file = ./password.age;
   users.users.root.hashedPasswordFile = config.secrets.password.path;
 
+  secrets.andiPassword.file = ../../home/passwords/andi-password.age;
+  users.users.andi.hashedPasswordFile = config.secrets.andiPassword.path;
+
   persist.enable = true;
 
   persist.mountpoints = [
+    "/etc/ssh"
     "/home/andi/nixos"
     "/home/andi/.ssh"
     "/home/andi/.local/share/keepassxc"

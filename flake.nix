@@ -112,12 +112,21 @@
     {
       nixosConfigurations = {
         sibila = mkHost ./hosts/sibila/configuration.nix ./home/hosts/sibila.nix;
-        antigona = mkHost ./hosts/antigona/configuration.nix ./home/hosts/antigona.nix;
+        antigona = mkHost ./hosts/antigona/configuration.nix ./home/hosts/antigona;
 
         sibila-iso = nixpkgs.lib.nixosSystem {
           specialArgs = { inherit self inputs; };
           modules = coreModules ++ [
             ./hosts/sibila/configuration.nix
+            ./hosts/system/iso.nix
+            { iso.enable = true; }
+          ];
+        };
+
+        antigona-iso = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit self inputs; };
+          modules = coreModules ++ [
+            ./hosts/antigona/configuration.nix
             ./hosts/system/iso.nix
             { iso.enable = true; }
           ];

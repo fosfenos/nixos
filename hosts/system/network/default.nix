@@ -30,6 +30,15 @@ in
       wifi-security.key-mgmt = "wpa-psk";
       wifi-security.psk = "$WIFI_PSK";
     };
+
+    ensureProfiles.profiles.home-5g = {
+      connection.id = "home";
+      connection.type = "wifi";
+
+      wifi.ssid = "TOTOE 5G";
+      wifi-security.key-mgmt = "wpa-psk";
+      wifi-security.psk = "$WIFI_PSK";
+    };
   };
 
   services.resolved.enable = true;
