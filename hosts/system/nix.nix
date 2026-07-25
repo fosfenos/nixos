@@ -11,12 +11,22 @@ in
     pkgs.nix-output-monitor
   ];
 
-  nix.settings.experimental-features = [
-    "cgroups"
-    "flakes"
-    "nix-command"
-    "pipe-operators"
-  ];
+  nix.settings = {
+
+    experimental-features = [
+      "cgroups"
+      "flakes"
+      "nix-command"
+      "pipe-operators"
+    ];
+
+    build-dir = "/nix/tmp";
+
+    connect-timeout = 5;
+    download-attempts = 3;
+  };
+
+  systemd.tmpfiles.rules = singleton "d /nix/tmp 0755 root root -";
 
   system.disableInstallerTools = true;
 
