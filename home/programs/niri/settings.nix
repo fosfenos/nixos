@@ -19,6 +19,14 @@
       layout = {
         background-color = "transparent";
         focus-ring.enable = false;
+
+        preset-column-widths = [
+          { proportion = 0.5; }
+        ];
+
+        default-column-width = {
+          proportion = 0.5;
+        };
       };
 
       input = {

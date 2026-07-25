@@ -66,6 +66,14 @@ in
     auto-format = true
     formatter = { command = "nixfmt" }
 
+    [language-server.haskell-language-server]
+    command = "haskell-language-server-wrapper"
+
+    [[language]]
+    name = "haskell"
+    auto-format = true
+    formatter = { command = "fourmolu" }
+
     [language-server.rust-analyzer]
     command = "rust-analyzer"
 
@@ -125,6 +133,10 @@ in
     # RUST
     pkgs.rust-analyzer
     pkgs.lldb
+
+    # HASKELL
+    pkgs.haskell-language-server
+    pkgs.fourmolu
 
     # TYPESCRIPT & OTHERS
     pkgs.deno

@@ -14,7 +14,6 @@ in
     (mkAliasOptionModule [ "hardware" "report" ] [ "facter" "reportPath" ])
 
     ../system
-    ./symlinks.nix
   ];
 
   networking.hostName = "antigona";
@@ -31,7 +30,7 @@ in
   persist.mountpoints = [
     "/home/andi/nixos"
     "/home/andi/.ssh"
-    "/home/andi/.local/keepassxc"
+    "/home/andi/.local/share/keepassxc"
   ];
 
   disko.devices.disk."main" = {
@@ -65,6 +64,7 @@ in
   fileSystems."/mnt/cornucopia/disk0" = {
     device = "/dev/disk/by-uuid/6776ac49-83ec-4621-a7fb-760ed11c44e5";
     fsType = "ext4";
+
     options = [
       "nofail"
       "x-systemd.automount"

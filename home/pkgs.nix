@@ -71,6 +71,11 @@
     pkgs.rustc
     pkgs.rustfmt
 
+    # haskell
+    pkgs.ghc
+    pkgs.hlint
+    pkgs.ghcid
+
     # python
     pkgs.python3
     pkgs.uv

@@ -33,8 +33,7 @@ in
   };
 
   home.activation.ensureDirs = ''
-    mkdir -p \
-      "${config.home.homeDirectory}/downloads" \
+    mkdir -p "${config.home.homeDirectory}/downloads"
   '';
 
   home.pointerCursor = {

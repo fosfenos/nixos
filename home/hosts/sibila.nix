@@ -6,12 +6,12 @@
   ];
 
   programs.niri.settings = {
-    layout.gaps = 6;
+    layout.gaps = 8;
     layout.struts = {
-      left = 20;
-      right = 20;
-      top = 20;
-      bottom = 20;
+      left = 16;
+      right = 16;
+      top = 16;
+      bottom = 16;
     };
 
     outputs."eDP-1" = {

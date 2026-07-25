@@ -24,9 +24,9 @@
     "super+shift+end".action = move-column-to-last;
 
     "super+r".action = switch-preset-column-width;
-    "super+shift+r".action = switch-preset-column-width-back;
-    "super+ctrl+shift+r".action = switch-preset-window-height;
-    "super+ctrl+r".action = reset-window-height;
+    "super+comma".action = consume-window-into-column;
+    "super+period".action = expel-window-from-column;
+    "super+shift+r".action = switch-preset-window-height;
 
     "super+f".action = maximize-column;
     "super+shift+f".action = fullscreen-window;
