@@ -2,6 +2,7 @@
 {
   imports = [
     ./home-session.nix
+    ./hosts.nix
     ./pkgs.nix
   ];
 

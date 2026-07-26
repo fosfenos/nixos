@@ -1,9 +1,11 @@
-{ lib, ... }:
+{ lib, config, ... }:
 let
   inherit (lib.lists) singleton;
 in
 {
   imports = singleton ../home.nix;
+
+  host.wallpaper = "${config.home.homeDirectory}/pictures/wallpapers/utena2.jpg";
 
   programs.niri.settings = {
     layout.gaps = 8;

@@ -22,7 +22,7 @@ in
     Install.WantedBy = [ "niri.service" ];
 
     Service = {
-      ExecStart = "${getExe pkgs.swaybg} -i ${config.home.homeDirectory}/pictures/wallpapers/akari.jpg -m fill";
+      ExecStart = "${getExe pkgs.swaybg} -i ${config.host.wallpaper} -m fill";
       Restart = "on-failure";
     };
   };

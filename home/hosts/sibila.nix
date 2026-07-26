@@ -1,9 +1,11 @@
-{ ... }:
+{ config, ... }:
 {
   imports = [
     ../home.nix
     ../programs/lock.nix
   ];
+
+  host.wallpaper = "${config.home.homeDirectory}/pictures/wallpapers/akari.jpg";
 
   programs.niri.settings = {
     layout.gaps = 8;
