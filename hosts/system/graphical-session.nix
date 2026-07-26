@@ -3,15 +3,6 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  hardware.graphics = {
-    enable = true;
-
-    extraPackages = [
-      pkgs.intel-media-driver
-      pkgs.mesa
-    ];
-  };
-
   qt.enable = true;
 
   xdg.portal = {

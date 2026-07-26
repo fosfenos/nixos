@@ -15,6 +15,7 @@ in
 
     ../system
     ./laptop.nix
+    ./hardware.nix
   ];
 
   networking.hostName = "sibila";

@@ -14,6 +14,7 @@ in
     (mkAliasOptionModule [ "hardware" "report" ] [ "facter" "reportPath" ])
 
     ../system
+    ./hardware.nix
   ];
 
   networking.hostName = "antigona";
