@@ -1,6 +1,6 @@
 { ... }:
 {
-  import = [
+  imports = [
     ./antigona.nix
     ./symlinks.nix
   ];

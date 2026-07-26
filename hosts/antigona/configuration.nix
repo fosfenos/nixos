@@ -33,9 +33,9 @@ in
 
   persist.mountpoints = [
     "/etc/ssh"
+    "/etc/keepassxc"
     "/home/andi/nixos"
     "/home/andi/.ssh"
-    "/home/andi/.local/share/keepassxc"
   ];
 
   disko.devices.disk."main" = {

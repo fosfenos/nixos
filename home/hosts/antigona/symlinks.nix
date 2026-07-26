@@ -14,6 +14,8 @@ let
 in
 {
   home.file = genAttrs dirs (name: {
-    source = config.lib.file.mkOutOfStoreSymlink "/mnt/cornucopia/disk0/${name}";
+    source = config.lib.file.mkOutOfStoreSymlink "/mnt/cornucopia/disk0/andi/${name}";
   });
+
+  xdg.dataFile."keepassxc".source = config.lib.file.mkOutOfStoreSymlink "/etc/keepassxc";
 }

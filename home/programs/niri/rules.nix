@@ -17,7 +17,7 @@
 
       {
         matches = [ { is-focused = false; } ];
-        opacity = 0.95;
+        opacity = 0.90;
       }
     ];
   };
