@@ -18,4 +18,6 @@ in
   });
 
   xdg.dataFile."keepassxc".source = config.lib.file.mkOutOfStoreSymlink "/etc/keepassxc";
+  xdg.dataFile."Steam".source =
+    config.lib.file.mkOutOfStoreSymlink "/mnt/cornucopia/disk0/andi/games/pc/steam";
 }
