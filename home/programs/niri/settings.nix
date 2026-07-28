@@ -13,8 +13,11 @@
       hotkey-overlay.skip-at-startup = true;
 
       overview.workspace-shadow.enable = false;
+      overview.backdrop-color = "#24181C";
 
-      screenshot-path = "/home/andi/pictures/screenshots/%Y-%m-%d_%H-%M-%S.png";
+      gestures.hot-corners.enable = false;
+
+      screenshot-path = "/home/andi/cornucopia/pictures/screenshots/%Y-%m-%d_%H-%M-%S.png";
 
       layout = {
         background-color = "transparent";

@@ -29,14 +29,7 @@ in
   secrets.andiPassword.file = ../../home/passwords/andi-password.age;
   users.users.andi.hashedPasswordFile = config.secrets.andiPassword.path;
 
-  persist.enable = true;
-
-  persist.mountpoints = [
-    "/etc/ssh"
-    "/etc/keepassxc"
-    "/home/andi/nixos"
-    "/home/andi/.ssh"
-  ];
+  services.syncthing.enable = false;
 
   disko.devices.disk."main" = {
     device = "/dev/disk/by-id/ata-HP_SSD_S700_120GB_HBSA10100305037";
@@ -56,24 +49,35 @@ in
       };
     };
 
-    content.partitions."bcachefs" = {
+    content.partitions."root" = {
       priority = 200;
       size = "100%";
 
-      content.type = "bcachefs";
-      content.filesystem = config.persist.filesystemName;
-      content.label = "ssd.sata";
+      content.type = "filesystem";
+      content = {
+        format = "btrfs";
+        mountpoint = "/";
+        mountOptions = [
+          "compress=zstd"
+          "noatime"
+        ];
+      };
     };
   };
 
   fileSystems."/mnt/cornucopia/disk0" = {
     device = "/dev/disk/by-uuid/6776ac49-83ec-4621-a7fb-760ed11c44e5";
     fsType = "ext4";
+  };
+
+  fileSystems."/home/andi/cornucopia" = {
+    device = "/mnt/cornucopia/disk0/andi";
+    fsType = "none";
 
     options = [
-      "nofail"
-      "x-systemd.automount"
-      "x-systemd.idle-timeout=60"
+      "bind"
+      "x-systemd.requires-mounts-for=/mnt/cornucopia/disk0"
+      "x-systemd.mkdir"
     ];
   };
 

@@ -23,10 +23,20 @@ in
     hardware.enableAllFirmware = false;
     hardware.enableRedistributableFirmware = true;
 
-    environment.systemPackages = singleton pkgs.bcachefs-tools;
+    environment.systemPackages = [
+      pkgs.bcachefs-tools
+      pkgs.btrfs-progs
+    ];
 
-    boot.supportedFilesystems = singleton "bcachefs";
-    boot.kernelModules = singleton "bcachefs";
+    boot.supportedFilesystems = [
+      "bcachefs"
+      "btrfs"
+    ];
+
+    boot.kernelModules = [
+      "bcachefs"
+      "btrfs"
+    ];
 
     users.users.root.initialHashedPassword = "";
     users.users.root.hashedPasswordFile = mkForce null;

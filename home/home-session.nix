@@ -6,6 +6,7 @@
 }:
 let
   inherit (lib.meta) getExe;
+  inherit (lib.modules) mkDefault;
 in
 {
   home.sessionVariables = {
@@ -21,15 +22,13 @@ in
     setSessionVariables = false;
 
     desktop = "${config.home.homeDirectory}";
-    documents = "${config.home.homeDirectory}/documents";
+    documents = mkDefault "${config.home.homeDirectory}/documents";
     download = "${config.home.homeDirectory}/downloads";
-    music = "${config.home.homeDirectory}/music";
-    pictures = "${config.home.homeDirectory}/pictures";
+    music = mkDefault "${config.home.homeDirectory}/music";
+    pictures = mkDefault "${config.home.homeDirectory}/pictures";
     videos = "${config.home.homeDirectory}/videos";
 
-    extraConfig = {
-      PROJECTS = "${config.home.homeDirectory}/projects";
-    };
+    extraConfig.PROJECTS = mkDefault "${config.home.homeDirectory}/projects";
   };
 
   home.activation.ensureDirs = ''
