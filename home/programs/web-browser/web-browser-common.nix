@@ -286,6 +286,12 @@ let
 
     BatterySaverModeAvailability = 0;
 
+    # BOOKMARKS
+    BookmarkBarEnabled = true;
+
+    # DOWNLOADS
+    PromptForDownloadLocation = true;
+
     # Restrito pela Chromium upstream a dispositivos geridos (AD/Cloud
     # Management); sem efeito em máquina pessoal, mas inofensivo manter.
     RestoreOnStartup = 1;
@@ -459,28 +465,7 @@ let
       }
     ];
   };
-
-  preferences = {
-    helium.completed_onboarding = true;
-    helium.services.user_consented = true;
-
-    helium.browser.layout = 2; # Vertical.
-    helium.browser.rounded_frame = false;
-
-    helium.browser.new_tab_next_to_active = true;
-
-    bookmark_bar.show_on_all_tabs = true;
-    bookmark_bar.show_tab_groups = false;
-
-    download.prompt_for_download = true; # Ask where to save each time.
-
-    # `extensions.settings` is HMAC-tracked. Writing it externally trips Chromium's reset popup warning.
-    # No policy equivalent for per-extension incognito. Toggle manually in helium://extensions for now.
-    #
-    # extensions.settings =
-    #   extensions |> concatMapAttrs (_: extension: { ${extension.id}.incognito = true; });
-  };
 in
 {
-  inherit policy preferences extensions;
+  inherit policy extensions;
 }

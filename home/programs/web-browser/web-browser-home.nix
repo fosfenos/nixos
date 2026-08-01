@@ -5,7 +5,6 @@
   ...
 }:
 let
-  inherit (lib.strings) toJSON;
   inherit (lib.trivial) flip const;
   inherit (lib.attrsets) genAttrs;
   inherit (lib.lists) singleton;
@@ -13,8 +12,6 @@ let
   common = import ./web-browser-common.nix { inherit inputs lib; };
 in
 {
-  xdg.configFile."net.imput.helium/Default/Preferences".text = toJSON common.preferences;
-
   xdg.mimeApps.defaultApplications = flip genAttrs (const "helium.desktop") [
     "application/rdf+xml"
     "application/rss+xml"

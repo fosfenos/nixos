@@ -1,0 +1,48 @@
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
+let
+  inherit (lib.lists) singleton;
+  inherit (lib.generators) toKeyValue mkKeyValueDefault;
+
+  mkIni = toKeyValue { mkKeyValue = mkKeyValueDefault { } " "; };
+
+  mameHome = "${config.home.homeDirectory}/.mame";
+in
+{
+  home.file.".mame/mame.ini".text = mkIni {
+    homepath = mameHome;
+    rompath = "${config.home.homeDirectory}/cornucopia/games/arcade";
+
+    cfg_directory = "${mameHome}/cfg";
+    nvram_directory = "${mameHome}/nvram";
+    input_directory = "${mameHome}/inp";
+    state_directory = "${mameHome}/sta";
+    snapshot_directory = "${mameHome}/snap";
+    diff_directory = "${mameHome}/diff";
+    comment_directory = "${mameHome}/comments";
+
+    glsl_shader_mame0 = "none";
+  };
+
+  home.packages = singleton (
+    pkgs.callPackage (
+      {
+        symlinkJoin,
+        makeWrapper,
+        mame,
+      }:
+      symlinkJoin {
+        name = "mame";
+        paths = singleton mame;
+        nativeBuildInputs = singleton makeWrapper;
+        postBuild = ''
+          wrapProgram $out/bin/mame --add-flags "-inipath ${mameHome}"
+        '';
+      }
+    ) { }
+  );
+}

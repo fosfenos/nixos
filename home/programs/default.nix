@@ -34,5 +34,6 @@
     ./gaming.nix
     ./power-menu.nix
     ./discord.nix
+    ./gaming
   ];
 }
