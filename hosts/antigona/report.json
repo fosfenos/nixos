@@ -19,7 +19,7 @@
         "version": 0,
         "video_memory": 0
       },
-      "pnp": true,
+      "pnp": false,
       "pnp_id": 0,
       "lba_support": false,
       "low_memory_size": 0,
@@ -27,8 +27,8 @@
     },
     "bluetooth": [
       {
-        "index": 69,
-        "attached_to": 75,
+        "index": 70,
+        "attached_to": 76,
         "class_list": [
           "usb",
           "bluetooth"
@@ -110,26 +110,11 @@
         "driver_modules": [
           "btusb"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "btusb"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "btusb"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "usb:v2357p0604d0200dcE0dsc01dp01icE0isc01ip01in01"
       },
       {
-        "index": 79,
-        "attached_to": 75,
+        "index": 80,
+        "attached_to": 76,
         "class_list": [
           "usb",
           "bluetooth"
@@ -211,21 +196,6 @@
         "driver_modules": [
           "btusb"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "btusb"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "btusb"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "usb:v2357p0604d0200dcE0dsc01dp01icE0isc01ip01in00"
       }
     ],
@@ -475,21 +445,6 @@
         "driver_modules": [
           "k10temp"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "k10temp"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "k10temp"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "pci:v00001022d00001443sv00000000sd00000000bc06sc00i00"
       },
       {
@@ -2077,6 +2032,7 @@
           "rdrand",
           "lahf_lm",
           "cmp_legacy",
+          "svm",
           "extapic",
           "cr8_legacy",
           "abm",
@@ -2278,7 +2234,8 @@
           "sd"
         ],
         "driver_modules": [
-          "ahci"
+          "ahci",
+          "sd_mod"
         ]
       },
       {
@@ -2361,23 +2318,9 @@
           "usb-storage"
         ],
         "driver_modules": [
+          "sd_mod",
           "usb_storage"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "uas"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "uas"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "usb:v13FDp3920d0205dc00dsc00dp00ic08isc06ip50in00"
       },
       {
@@ -2452,7 +2395,41 @@
           "sd"
         ],
         "driver_modules": [
-          "ahci"
+          "ahci",
+          "sd_mod"
+        ]
+      },
+      {
+        "index": 66,
+        "attached_to": 0,
+        "class_list": [
+          "disk",
+          "block_device"
+        ],
+        "base_class": {
+          "hex": "0106",
+          "name": "Mass Storage Device",
+          "value": 262
+        },
+        "sub_class": {
+          "hex": "0000",
+          "name": "Disk",
+          "value": 0
+        },
+        "model": "Disk",
+        "sysfs_id": "/class/block/zram0",
+        "unix_device_names": [
+          "/dev/disk/by-label/zram0",
+          "/dev/disk/by-uuid/4114d50f-cf02-4088-8868-1e79bab0abf2",
+          "/dev/zram0"
+        ],
+        "resources": [
+          {
+            "type": "size",
+            "unit": "sectors",
+            "value_1": 2035072,
+            "value_2": 4096
+          }
         ]
       }
     ],
@@ -2524,27 +2501,12 @@
         "driver_modules": [
           "xe"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "xe"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "xe"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "pci:v00008086d0000E20Bsv00001849sd00006020bc03sc00i00"
       }
     ],
     "hub": [
       {
-        "index": 68,
+        "index": 69,
         "attached_to": 29,
         "class_list": [
           "usb",
@@ -2566,7 +2528,7 @@
         },
         "vendor": {
           "hex": "1d6b",
-          "name": "Linux 7.1.3-arch2-2 xhci-hcd",
+          "name": "Linux 7.1.0 xhci-hcd",
           "value": 7531
         },
         "device": {
@@ -2580,7 +2542,7 @@
           "value": 0
         },
         "serial": "0000:0d:00.3",
-        "model": "Linux 7.1.3-arch2-2 xhci-hcd xHCI Host Controller",
+        "model": "Linux 7.1.0 xhci-hcd xHCI Host Controller",
         "sysfs_id": "/devices/pci0000:00/0000:00:08.1/0000:0d:00.3/usb3/3-0:1.0",
         "sysfs_bus_id": "3-0:1.0",
         "resources": [
@@ -2631,7 +2593,7 @@
         "module_alias": "usb:v1D6Bp0002d0701dc09dsc00dp01ic09isc00ip00in00"
       },
       {
-        "index": 72,
+        "index": 73,
         "attached_to": 29,
         "class_list": [
           "usb",
@@ -2653,7 +2615,7 @@
         },
         "vendor": {
           "hex": "1d6b",
-          "name": "Linux 7.1.3-arch2-2 xhci-hcd",
+          "name": "Linux 7.1.0 xhci-hcd",
           "value": 7531
         },
         "device": {
@@ -2667,7 +2629,7 @@
           "value": 0
         },
         "serial": "0000:0d:00.3",
-        "model": "Linux 7.1.3-arch2-2 xhci-hcd xHCI Host Controller",
+        "model": "Linux 7.1.0 xhci-hcd xHCI Host Controller",
         "sysfs_id": "/devices/pci0000:00/0000:00:08.1/0000:0d:00.3/usb4/4-0:1.0",
         "sysfs_bus_id": "4-0:1.0",
         "detail": {
@@ -2708,7 +2670,7 @@
         "module_alias": "usb:v1D6Bp0003d0701dc09dsc00dp03ic09isc00ip00in00"
       },
       {
-        "index": 75,
+        "index": 76,
         "attached_to": 35,
         "class_list": [
           "usb",
@@ -2730,7 +2692,7 @@
         },
         "vendor": {
           "hex": "1d6b",
-          "name": "Linux 7.1.3-arch2-2 xhci-hcd",
+          "name": "Linux 7.1.0 xhci-hcd",
           "value": 7531
         },
         "device": {
@@ -2744,7 +2706,7 @@
           "value": 0
         },
         "serial": "0000:01:00.0",
-        "model": "Linux 7.1.3-arch2-2 xhci-hcd xHCI Host Controller",
+        "model": "Linux 7.1.0 xhci-hcd xHCI Host Controller",
         "sysfs_id": "/devices/pci0000:00/0000:00:01.3/0000:01:00.0/usb1/1-0:1.0",
         "sysfs_bus_id": "1-0:1.0",
         "resources": [
@@ -2795,7 +2757,7 @@
         "module_alias": "usb:v1D6Bp0002d0701dc09dsc00dp01ic09isc00ip00in00"
       },
       {
-        "index": 80,
+        "index": 81,
         "attached_to": 35,
         "class_list": [
           "usb",
@@ -2817,7 +2779,7 @@
         },
         "vendor": {
           "hex": "1d6b",
-          "name": "Linux 7.1.3-arch2-2 xhci-hcd",
+          "name": "Linux 7.1.0 xhci-hcd",
           "value": 7531
         },
         "device": {
@@ -2831,7 +2793,7 @@
           "value": 0
         },
         "serial": "0000:01:00.0",
-        "model": "Linux 7.1.3-arch2-2 xhci-hcd xHCI Host Controller",
+        "model": "Linux 7.1.0 xhci-hcd xHCI Host Controller",
         "sysfs_id": "/devices/pci0000:00/0000:00:01.3/0000:01:00.0/usb2/2-0:1.0",
         "sysfs_bus_id": "2-0:1.0",
         "detail": {
@@ -2874,8 +2836,8 @@
     ],
     "keyboard": [
       {
-        "index": 66,
-        "attached_to": 68,
+        "index": 67,
+        "attached_to": 69,
         "class_list": [
           "keyboard",
           "usb"
@@ -2922,7 +2884,7 @@
           "/dev/input/by-id/usb-BY_Tech_Akko_Keyboard_2E000F001834323353545743-event-kbd",
           "/dev/input/by-path/pci-0000:0d:00.3-usb-0:3:1.0-event-kbd",
           "/dev/input/by-path/pci-0000:0d:00.3-usbv2-0:3:1.0-event-kbd",
-          "/dev/input/event4"
+          "/dev/input/event2"
         ],
         "resources": [
           {
@@ -2977,8 +2939,8 @@
         "module_alias": "usb:v38EEp0016d0108dc00dsc00dp00ic03isc01ip01in00"
       },
       {
-        "index": 67,
-        "attached_to": 68,
+        "index": 68,
+        "attached_to": 69,
         "class_list": [
           "keyboard",
           "usb"
@@ -3025,7 +2987,7 @@
           "/dev/input/by-id/usb-Rapoo_Rapoo_Gaming_Device_2507-54L-if01-event-kbd",
           "/dev/input/by-path/pci-0000:0d:00.3-usb-0:2:1.1-event-kbd",
           "/dev/input/by-path/pci-0000:0d:00.3-usbv2-0:2:1.1-event-kbd",
-          "/dev/input/event3"
+          "/dev/input/event1"
         ],
         "resources": [
           {
@@ -3080,8 +3042,8 @@
         "module_alias": "usb:v24AEp14A1d0105dc00dsc00dp00ic03isc01ip01in01"
       },
       {
-        "index": 70,
-        "attached_to": 68,
+        "index": 71,
+        "attached_to": 69,
         "class_list": [
           "keyboard",
           "usb"
@@ -3393,8 +3355,8 @@
     ],
     "mouse": [
       {
-        "index": 77,
-        "attached_to": 68,
+        "index": 78,
+        "attached_to": 69,
         "class_list": [
           "mouse",
           "usb"
@@ -3588,26 +3550,11 @@
         "driver_modules": [
           "r8169"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "r8169"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "r8169"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "pci:v000010ECd00008168sv00001043sd00008677bc02sc00i00"
       },
       {
-        "index": 73,
-        "attached_to": 72,
+        "index": 74,
+        "attached_to": 73,
         "class_list": [
           "network_controller",
           "usb",
@@ -3652,7 +3599,7 @@
         "sysfs_id": "/devices/pci0000:00/0000:00:08.1/0000:0d:00.3/usb4/4-4/4-4:1.0",
         "sysfs_bus_id": "4-4:1.0",
         "unix_device_names": [
-          "wlan1"
+          "wlan0"
         ],
         "resources": [
           {
@@ -3782,27 +3729,12 @@
         "driver_modules": [
           "mt7921u"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "mt7921u"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "mt7921u"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "usb:v0E8Dp7961d0100dc00dsc00dp00icFFiscFFipFFin00"
       }
     ],
     "network_interface": [
       {
-        "index": 81,
+        "index": 82,
         "attached_to": 0,
         "class_list": [
           "network_interface"
@@ -3824,7 +3756,48 @@
         ]
       },
       {
-        "index": 82,
+        "index": 83,
+        "attached_to": 74,
+        "class_list": [
+          "network_interface"
+        ],
+        "base_class": {
+          "hex": "0107",
+          "name": "Network Interface",
+          "value": 263
+        },
+        "sub_class": {
+          "hex": "000a",
+          "name": "WLAN",
+          "value": 10
+        },
+        "model": "WLAN network interface",
+        "sysfs_id": "/class/net/wlan0",
+        "sysfs_device_link": "/devices/pci0000:00/0000:00:08.1/0000:0d:00.3/usb4/4-4/4-4:1.0",
+        "unix_device_names": [
+          "wlan0"
+        ],
+        "resources": [
+          {
+            "type": "hwaddr",
+            "address": 57
+          },
+          {
+            "type": "phwaddr",
+            "address": 57
+          }
+        ],
+        "driver": "mt7921u",
+        "driver_module": "mt7921u",
+        "drivers": [
+          "mt7921u"
+        ],
+        "driver_modules": [
+          "mt7921u"
+        ]
+      },
+      {
+        "index": 84,
         "attached_to": 39,
         "class_list": [
           "network_interface"
@@ -3862,47 +3835,6 @@
         ],
         "driver_modules": [
           "r8169"
-        ]
-      },
-      {
-        "index": 83,
-        "attached_to": 73,
-        "class_list": [
-          "network_interface"
-        ],
-        "base_class": {
-          "hex": "0107",
-          "name": "Network Interface",
-          "value": 263
-        },
-        "sub_class": {
-          "hex": "000a",
-          "name": "WLAN",
-          "value": 10
-        },
-        "model": "WLAN network interface",
-        "sysfs_id": "/class/net/wlan1",
-        "sysfs_device_link": "/devices/pci0000:00/0000:00:08.1/0000:0d:00.3/usb4/4-4/4-4:1.0",
-        "unix_device_names": [
-          "wlan1"
-        ],
-        "resources": [
-          {
-            "type": "hwaddr",
-            "address": 57
-          },
-          {
-            "type": "phwaddr",
-            "address": 57
-          }
-        ],
-        "driver": "mt7921u",
-        "driver_module": "mt7921u",
-        "drivers": [
-          "mt7921u"
-        ],
-        "driver_modules": [
-          "mt7921u"
         ]
       }
     ],
@@ -4019,21 +3951,6 @@
         "driver_modules": [
           "ccp"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "ccp"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "ccp"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "pci:v00001022d00001486sv00001043sd00008808bc10sc80i00"
       },
       {
@@ -4206,21 +4123,6 @@
         "driver_modules": [
           "i2c_piix4"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "i2c_piix4"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "i2c_piix4"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "pci:v00001022d0000790Bsv00001043sd000087C0bc0Csc05i00"
       }
     ],
@@ -4286,21 +4188,6 @@
         "driver_modules": [
           "snd_hda_intel"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "snd_hda_intel"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "snd_hda_intel"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "pci:v00008086d0000E2F7sv00001849sd00006020bc04sc03i00"
       },
       {
@@ -4364,21 +4251,6 @@
         "driver_modules": [
           "snd_hda_intel"
         ],
-        "driver_info": {
-          "type": "module",
-          "db_entry_0": [
-            "snd_hda_intel"
-          ],
-          "active": true,
-          "modprobe": true,
-          "names": [
-            "snd_hda_intel"
-          ],
-          "module_args": [
-            ""
-          ],
-          "conf": ""
-        },
         "module_alias": "pci:v00001022d00001487sv00001043sd000086C7bc04sc03i00"
       }
     ],
@@ -4460,8 +4332,8 @@
     },
     "usb": [
       {
-        "index": 71,
-        "attached_to": 68,
+        "index": 72,
+        "attached_to": 69,
         "class_list": [
           "usb",
           "unknown"
@@ -4552,8 +4424,8 @@
         "module_alias": "usb:v2DC8p6013d0200dc00dsc00dp00ic03isc00ip00in00"
       },
       {
-        "index": 74,
-        "attached_to": 68,
+        "index": 75,
+        "attached_to": 69,
         "class_list": [
           "usb",
           "unknown"
@@ -4644,8 +4516,8 @@
         "module_alias": "usb:v24AEp14A1d0105dc00dsc00dp00ic03isc00ip00in02"
       },
       {
-        "index": 78,
-        "attached_to": 68,
+        "index": 79,
+        "attached_to": 69,
         "class_list": [
           "usb",
           "unknown"
