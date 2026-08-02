@@ -25,6 +25,7 @@ in
     ensureProfiles.profiles.home = {
       connection.id = "home";
       connection.type = "wifi";
+      connection.autoconnect-priority = 0;
 
       wifi.ssid = "TOTOE";
       wifi-security.key-mgmt = "wpa-psk";
@@ -32,8 +33,9 @@ in
     };
 
     ensureProfiles.profiles.home-5g = {
-      connection.id = "home";
+      connection.id = "home-5g";
       connection.type = "wifi";
+      connection.autoconnect-priority = 10;
 
       wifi.ssid = "TOTOE 5G";
       wifi-security.key-mgmt = "wpa-psk";
