@@ -39,15 +39,15 @@
     "super+v".action = toggle-window-floating;
     "super+shift+v".action = switch-focus-between-floating-and-tiling;
 
-    "super+1".action = focus-workspace "1";
-    "super+2".action = focus-workspace "2";
-    "super+3".action = focus-workspace "3";
-    "super+4".action = focus-workspace "4";
-    "super+5".action = focus-workspace "5";
-    "super+6".action = focus-workspace "6";
-    "super+7".action = focus-workspace "7";
-    "super+8".action = focus-workspace "8";
-    "super+9".action = focus-workspace "9";
-    "super+0".action = focus-workspace "10";
+    "super+1".action = focus-workspace 1;
+    "super+2".action = focus-workspace 2;
+    "super+3".action = focus-workspace 3;
+    "super+4".action = focus-workspace 4;
+    "super+5".action = focus-workspace 5;
+    "super+6".action = focus-workspace 6;
+    "super+7".action = focus-workspace 7;
+    "super+8".action = focus-workspace 8;
+    "super+9".action = focus-workspace 9;
+    "super+0".action = focus-workspace 10;
   };
 }
