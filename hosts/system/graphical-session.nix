@@ -16,7 +16,17 @@ in
 
     config = {
       common.default = singleton "kde";
+      niri.default = singleton "kde";
       niri."org.freedesktop.impl.portal.ScreenCast" = singleton "gnome";
+    };
+  };
+
+  systemd.user.services."plasma-xdg-desktop-portal-kde" = {
+    description = "Portal service (KDE implementation)";
+    serviceConfig = {
+      Type = "dbus";
+      BusName = "org.freedesktop.impl.portal.desktop.kde";
+      ExecStart = "${pkgs.kdePackages.xdg-desktop-portal-kde}/libexec/xdg-desktop-portal-kde";
     };
   };
 
