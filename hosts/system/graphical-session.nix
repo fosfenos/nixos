@@ -3,11 +3,7 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  qt = {
-    enable = true;
-    platformTheme = "kde";
-    style = "breeze";
-  };
+  qt.enable = true;
 
   xdg.portal = {
     enable = true;

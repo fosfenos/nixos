@@ -5,21 +5,9 @@ let
   inherit (lib.meta) getExe';
 in
 {
-  home.packages = [
-    pkgs.kdePackages.kservice
-    pkgs.kde-gruvbox
-  ];
+  home.packages = singleton pkgs.kdePackages.kservice;
 
   home.activation.rebuildKsycoca = entryAfter [ "linkGeneration" ] ''
     run ${getExe' pkgs.kdePackages.kservice "kbuildsycoca6"} --noincremental
-  '';
-
-  home.file.".config/kdeglobals".text = /* ini */ ''
-    [General]
-    ColorScheme=Gruvbox
-    Name=Gruvbox
-
-    [KDE]
-    widgetStyle=Breeze
   '';
 }
