@@ -3,7 +3,11 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  qt.enable = true;
+  qt = {
+    enable = true;
+    platformTheme = "kde";
+    style = "breeze";
+  };
 
   xdg.portal = {
     enable = true;
@@ -29,6 +33,9 @@ in
       ExecStart = "${pkgs.kdePackages.xdg-desktop-portal-kde}/libexec/xdg-desktop-portal-kde";
     };
   };
+
+  environment.etc."xdg/menus/applications.menu".source =
+    "${pkgs.kdePackages.plasma-workspace}/etc/xdg/menus/plasma-applications.menu";
 
   programs.dconf.enable = true;
   services.dbus.enable = true;

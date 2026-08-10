@@ -35,5 +35,6 @@
     ./power-menu.nix
     ./discord.nix
     ./gaming
+    ./kde-integration.nix
   ];
 }
