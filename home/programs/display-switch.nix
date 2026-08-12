@@ -15,13 +15,13 @@ let
       exit 1
     }
 
-    let dp-on = ($outputs | get "HDMI-A-4" | get logical) != null
-    let hdmi-on = ($outputs | get "HDMI-A-3" | get logical) != null
+    let dp_on = ($outputs | get "HDMI-A-4" | get logical) != null
+    let hdmi_on = ($outputs | get "HDMI-A-3" | get logical) != null
 
-    if $dp-on {
+    if $dp_on {
       ^${niri} msg output HDMI-A-4 off
       ^${niri} msg output HDMI-A-3 on
-    } else if $hdmi-on {
+    } else if $hdmi_on {
       ^${niri} msg output HDMI-A-3 off
       ^${niri} msg output HDMI-A-4 on
     } else {
