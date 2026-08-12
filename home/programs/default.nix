@@ -36,5 +36,6 @@
     ./discord.nix
     ./gaming
     ./kde-integration.nix
+    ./display-switch.nix
   ];
 }
