@@ -3,7 +3,7 @@
   home.packages = [
     # emulators
     pkgs.mednafen
-    pkgs.pcsx2
+    # pkgs.pcsx2
     pkgs.dolphin-emu
     pkgs.ppsspp-qt
     pkgs.mupen64plus

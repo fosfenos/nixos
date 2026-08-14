@@ -24,6 +24,9 @@ in
 
     connect-timeout = 5;
     download-attempts = 3;
+
+    cores = 0;
+    max-jobs = "auto";
   };
 
   systemd.tmpfiles.rules = singleton "d /nix/tmp 0755 root root -";

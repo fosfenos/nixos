@@ -15,7 +15,7 @@ in
         withVencord = true;
       }).overrideAttrs
       (old: {
-        nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.makeWrapper ];
+        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.makeWrapper ];
 
         postFixup = ''
           wrapProgram $out/opt/Discord/Discord \
