@@ -5,7 +5,11 @@
     builtins.elem (lib.getName pkg) [
       "steam"
       "steam-unwrapped"
+
       "discord"
       "discord-unwrapped"
+
+      "dwarf-fortress"
+      "phoebus"
     ];
 }
