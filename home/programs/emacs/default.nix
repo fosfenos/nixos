@@ -18,6 +18,7 @@
       epkgs.embark-consult
       epkgs.magit
       epkgs.eglot
+      epkgs.lsp-mode
       epkgs.corfu
       epkgs.yasnippet
       epkgs.projectile
