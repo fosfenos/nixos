@@ -5,12 +5,15 @@
     pkgs.dwarf-fortress-full
 
     # emulators
+    pkgs.ares
+
     pkgs.mednafen
-    # pkgs.pcsx2
+    pkgs.pcsx2
+    pkgs.rpcs3
+    pkgs.xemu
     pkgs.dolphin-emu
     pkgs.ppsspp-qt
-    pkgs.mupen64plus
-    pkgs.openmsx
+    pkgs.flycast
     pkgs.easyrpg-player
     pkgs.scummvm
     pkgs.dosbox-staging

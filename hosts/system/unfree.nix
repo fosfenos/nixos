@@ -11,5 +11,7 @@
 
       "dwarf-fortress"
       "phoebus"
+
+      "rpcs3"
     ];
 }
