@@ -1,4 +1,3 @@
-use std/clip
 use std null_device
 
 $env.config.history.file_format = "sqlite"
@@ -103,6 +102,8 @@ def nu-highlight-default [] {
 #
 # Perfect for sharing code snippets on Discord.
 def "nu-keybind commandline-copy" []: nothing -> nothing {
+  use std/clip
+
   commandline
   | nu-highlight-default
   | [
@@ -111,7 +112,7 @@ def "nu-keybind commandline-copy" []: nothing -> nothing {
     "```"
   ]
   | str join (char nl)
-  | clip copy --ansi
+  | clip copy52 --ansi
 }
 
 $env.config.keybindings ++= [

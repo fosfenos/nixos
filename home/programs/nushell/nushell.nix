@@ -73,6 +73,8 @@ in
 
       y = "yazi";
 
+      c = "clear";
+
       la = "ls --all";
       ll = "ls --long";
       lla = "ls --long --all";
