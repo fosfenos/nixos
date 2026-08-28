@@ -76,6 +76,11 @@
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
+  inputs.vpn-confinement = {
+    url = "github:Maroka-chan/VPN-Confinement";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+
   outputs =
     inputs@{
       self,
@@ -93,25 +98,29 @@
         hostConfig: homeConfig:
         nixpkgs.lib.nixosSystem {
           specialArgs = { inherit self inputs; };
-          modules = coreModules ++ [
-            hostConfig
-            home-manager.nixosModules.home-manager
-            {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
+          modules =
+            coreModules
+            ++ [
+              hostConfig
+            ]
+            ++ nixpkgs.lib.lists.optionals (homeConfig != null) [
+              home-manager.nixosModules.home-manager
+              {
+                home-manager.useGlobalPkgs = true;
+                home-manager.useUserPackages = true;
 
-              home-manager.extraSpecialArgs = {
-                inherit self inputs;
-              };
+                home-manager.extraSpecialArgs = {
+                  inherit self inputs;
+                };
 
-              home-manager.users.andi = import homeConfig;
-            }
-          ];
+                home-manager.users.andi = import homeConfig;
+              }
+            ];
         };
     in
     {
       nixosConfigurations = {
-        sibila = mkHost ./hosts/sibila/configuration.nix ./home/hosts/sibila.nix;
+        sibila = mkHost ./hosts/sibila/configuration.nix null;
         antigona = mkHost ./hosts/antigona/configuration.nix ./home/hosts/antigona;
 
         sibila-iso = nixpkgs.lib.nixosSystem {

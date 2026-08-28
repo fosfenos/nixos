@@ -10,19 +10,25 @@ let
 in
 {
   imports = [
+    inputs.vpn-confinement.nixosModules.default
+
     inputs.nixos-facter.nixosModules.facter
     (mkAliasOptionModule [ "hardware" "report" ] [ "facter" "reportPath" ])
 
     ../system
-    ./laptop.nix
     ./hardware.nix
+    ./power.nix
+    ./jellyfin.nix
+    ./qbittorent.nix
+    ./samba.nix
   ];
 
   networking.hostName = "sibila";
+  desktop.enable = false;
 
-  boot.initrd.availableKernelModules.e1000e = true;
+  boot.initrd.availableKernelModules = singleton "r8169";
 
-  age.identityPaths = singleton "/media/key/.secrets.key";
+  age.identityPaths = singleton "/etc/ssh/ssh_host_ed25519_key";
 
   secrets.password.file = ./password.age;
   users.users.root.hashedPasswordFile = config.secrets.password.path;
@@ -30,22 +36,19 @@ in
   secrets.andiPassword.file = ../../home/passwords/andi-password.age;
   users.users.andi.hashedPasswordFile = config.secrets.andiPassword.path;
 
-  persist.enable = true;
-  persist.passwordFile = "/media/key/.bcachefs.key";
+  users.groups.media = { };
+  users.users.andi.extraGroups = singleton "media";
 
-  persist.mountpoints = [
-    "/home/andi/animes"
-    "/home/andi/books"
-    "/home/andi/documents"
-    "/home/andi/films"
-    "/home/andi/games"
-    "/home/andi/music"
-    "/home/andi/nixos"
-    "/home/andi/pictures"
-    "/home/andi/projects"
-    "/home/andi/videos"
-    "/home/andi/.ssh"
-  ];
+  fileSystems."/srv/external0" = {
+    device = "/dev/disk/by-uuid/cd40d1bb-ddea-4fa2-a7c8-8ca543e2cfa7";
+    fsType = "ext4";
+
+    options = [
+      "nofail"
+      "x-systemd.automount"
+      "x-systemd.idle-timeout=60"
+    ];
+  };
 
   disko.devices.disk."main" = {
     device = "/dev/disk/by-id/wwn-0x5001b448b1115ce3";
@@ -65,14 +68,24 @@ in
       };
     };
 
-    content.partitions."bcachefs" = {
+    content.partitions."luks" = {
       priority = 200;
       size = "100%";
 
-      content.type = "bcachefs";
       content = {
-        filesystem = config.persist.filesystemName;
-        label = "ssd.sata";
+        type = "luks";
+        name = "sibila-root";
+        settings.allowDiscards = true;
+
+        content = {
+          type = "filesystem";
+          format = "btrfs";
+          mountpoint = "/";
+          mountOptions = [
+            "compress=zstd"
+            "noatime"
+          ];
+        };
       };
     };
   };

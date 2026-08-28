@@ -72,5 +72,6 @@ in
   home.packages = [
     pkgs.kdePackages.dolphin
     pkgs.kdePackages.ark
+    pkgs.kdePackages.kio-extras
   ];
 }

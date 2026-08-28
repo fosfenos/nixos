@@ -29,8 +29,6 @@ in
   secrets.andiPassword.file = ../../home/passwords/andi-password.age;
   users.users.andi.hashedPasswordFile = config.secrets.andiPassword.path;
 
-  services.syncthing.enable = false;
-
   disko.devices.disk."main" = {
     device = "/dev/disk/by-id/ata-HP_SSD_S700_120GB_HBSA10100305037";
     type = "disk";

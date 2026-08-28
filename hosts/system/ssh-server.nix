@@ -6,6 +6,8 @@ in
 {
   programs.mosh.enable = true;
 
+  fileSystems."/boot".neededForBoot = true;
+
   services.openssh = {
     enable = true;
     ports = singleton 2222;
@@ -29,7 +31,7 @@ in
   };
 
   users.users.root.openssh.authorizedKeys.keys =
-    singleton "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJbj2fGlpmNnF4KReSxbYiE2yA/wVzcAbaFIBUqh8m0o sibila@sibila";
+    singleton "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH1zcMIA9vrlmdD/JBk4CQQvOIwQpBBq55JOwjmrTeJ9 andi@antigona";
 
   boot.initrd.systemd.network = {
     enable = true;
@@ -43,7 +45,7 @@ in
     enable = true;
     port = head config.services.openssh.ports;
 
-    hostKeys = config.age.identityPaths |> map (path: "/sysroot${path}");
+    hostKeys = singleton "/sysroot/boot/ssh_host_ed25519_key";
     authorizedKeys = config.users.users.root.openssh.authorizedKeys.keys;
   };
 
