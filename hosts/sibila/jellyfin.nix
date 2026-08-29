@@ -11,5 +11,5 @@ in
     "media"
   ];
 
-  network.firewall.allowedTCPPorts = singleton 8096;
+  networking.firewall.allowedTCPPorts = singleton 8096;
 }

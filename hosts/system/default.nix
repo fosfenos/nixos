@@ -6,16 +6,18 @@ in
   programs.nano.enable = false;
 
   imports = [
+    ./desktop.nix
     ./persist.nix
     ./secrets.nix
     ./locale.nix
     ./fonts.nix
+    ./graphical-session.nix
+    ./greetd.nix
     ./linux-boot.nix
     ./linux-kernel.nix
-    ./desktop.nix
     ./users.nix
+    ./audio.nix
     ./documentation.nix
-    ./ssh-server.nix
     ./shells.nix
     ./sudo.nix
     ./nix.nix
@@ -23,7 +25,9 @@ in
     ./network
     ./bat.nix
     ./env.nix
+    ../../home/programs/web-browser/web-browser-sys.nix
     ./unfree.nix
+    ./steam.nix
     ./nuke-default-packages.nix
   ];
 

@@ -1,19 +1,22 @@
 {
   lib,
-  pkgs,
   config,
+  pkgs,
   ...
 }:
 let
   inherit (lib.lists) singleton;
+  inherit (lib.modules) mkIf;
 in
 {
-  programs.steam = {
-    enable = true;
+  config = mkIf config.desktop.enable {
+    programs.steam = {
+      enable = true;
 
-    gamescopeSession.enable = true;
-    extraCompatPackages = singleton pkgs.proton-ge-bin;
+      gamescopeSession.enable = true;
+      extraCompatPackages = singleton pkgs.proton-ge-bin;
+    };
+
+    programs.gamemode.enable = true;
   };
-
-  programs.gamemode.enable = true;
 }

@@ -16,10 +16,11 @@ in
     (mkAliasOptionModule [ "hardware" "report" ] [ "facter" "reportPath" ])
 
     ../system
+    ../system/ssh-server.nix
     ./hardware.nix
     ./power.nix
     ./jellyfin.nix
-    ./qbittorent.nix
+    ./qbittorrent.nix
     ./samba.nix
   ];
 

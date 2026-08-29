@@ -1,17 +1,22 @@
-{ ... }:
+{ lib, config, ... }:
+let
+  inherit (lib.modules) mkIf;
+in
 {
-  security.rtkit.enable = true;
+  config = mkIf config.desktop.enable {
+    security.rtkit.enable = true;
 
-  services.pipewire = {
-    enable = true;
+    services.pipewire = {
+      enable = true;
 
-    alsa.enable = true;
-    alsa.support32Bit = true;
+      alsa.enable = true;
+      alsa.support32Bit = true;
 
-    pulse.enable = true;
+      pulse.enable = true;
 
-    wireplumber.enable = true;
+      wireplumber.enable = true;
+    };
+
+    services.blueman.enable = true;
   };
-
-  services.blueman.enable = true;
 }
