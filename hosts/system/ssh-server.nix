@@ -20,7 +20,7 @@ in
       });
 
     settings = {
-      kbdInteractiveAuthentication = false;
+      KbdInteractiveAuthentication = false;
       PasswordAuthentication = false;
 
       AcceptEnv = [
