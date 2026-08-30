@@ -23,6 +23,7 @@
       epkgs.yasnippet
       epkgs.projectile
       epkgs.indent-bars
+      epkgs.envrc
 
       # utils
       epkgs.move-text
@@ -36,6 +37,9 @@
 
       # haskell
       epkgs.haskell-mode
+
+      # racket
+      epkgs.racket-mode
     ];
 
     extraConfig = builtins.readFile ./init.el;

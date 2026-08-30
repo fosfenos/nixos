@@ -6,7 +6,7 @@
 (setq gc-cons-threshold (* 100 1024 1024))
 
 ;; font
-(add-to-list 'default-frame-alist '(font . "JetBrainsMono Nerd Font-12"))
+(add-to-list 'default-frame-alist '(font . "JetBrainsMono Nerd Font-14"))
 
 ;; ux
 (custom-set-variables
@@ -43,9 +43,77 @@
 (marginalia-mode 1)
 (projectile-mode 1)
 (yas-global-mode 1)
-(add-hook 'prog-mode-hook #'eglot-ensure)
 (setq completion-styles '(orderless basic))
 
+;; https://blog.tjll.net/asynchronous-emacs-direnv-devshells/
+;; direnv devshells
+(require 'envrc)
+(envrc-global-mode 1)
+
+;; defer functions that need the devshell's exec-path (eglot-ensure,
+;; racket-xp-mode) until envrc finishes loading, with a modeline
+;; indicator while waiting
+(defface andi/direnv-defer-waiting-face
+  '((t :inherit warning))
+  "Face used for the modeline indicator while envrc is loading.")
+
+(defvar-local andi/direnv-defer--fns nil
+  "Functions to fire once envrc has finished applying the environment.")
+
+(defun andi/direnv-defer--maybe (original-fn)
+  "Call ORIGINAL-FN now, or defer it until envrc finishes loading."
+  (if (and (or (bound-and-true-p envrc-global-mode)
+               (bound-and-true-p envrc-mode))
+           (not (member envrc--status '(on error))))
+      (push original-fn andi/direnv-defer--fns)
+    (funcall original-fn)))
+
+(defun andi/direnv-defer--eglot-ensure (original-fn)
+  "If envrc is active and still loading, defer ORIGINAL-FN."
+  (andi/direnv-defer--maybe original-fn))
+
+(defun andi/direnv-defer--racket-xp-mode (original-fn &rest args)
+  "If envrc is active and still loading, defer ORIGINAL-FN with ARGS."
+  (andi/direnv-defer--maybe (lambda () (apply original-fn args))))
+
+(defun andi/direnv-defer--flush (buf &optional _result)
+  "Fire the deferred functions for BUF once envrc applies the environment."
+  (with-current-buffer buf
+    (dolist (fn andi/direnv-defer--fns)
+      (funcall fn))
+    (setq andi/direnv-defer--fns nil)))
+
+(defun andi/direnv-defer-mode-info ()
+  "Show a waiting icon if any buffer is pending on envrc."
+  (if (and (boundp 'andi/direnv-defer--fns)
+           andi/direnv-defer--fns)
+      (concat " [" (propertize "envrc ⌛ eglot" 'face 'andi/direnv-defer-waiting-face) "] ")
+    ""))
+
+(define-minor-mode andi/direnv-defer-mode
+  "Global minor mode that pauses functions needing the devshell's
+exec-path until envrc finishes loading it."
+  :global t
+  :init-value nil
+  (if andi/direnv-defer-mode
+      (progn
+        (advice-add 'eglot-ensure :around #'andi/direnv-defer--eglot-ensure)
+        (advice-add 'racket-xp-mode :around #'andi/direnv-defer--racket-xp-mode)
+        (advice-add 'envrc--apply :after #'andi/direnv-defer--flush)
+        (add-to-list 'global-mode-string '(:eval (andi/direnv-defer-mode-info))))
+    (advice-remove 'eglot-ensure #'andi/direnv-defer--eglot-ensure)
+    (advice-remove 'racket-xp-mode #'andi/direnv-defer--racket-xp-mode)
+    (advice-remove 'envrc--apply #'andi/direnv-defer--flush)
+    (setq global-mode-string
+          (remove '(:eval (andi/direnv-defer-mode-info)) global-mode-string))))
+
+(andi/direnv-defer-mode 1)
+
+(add-hook 'prog-mode-hook
+  (lambda ()
+    (unless (derived-mode-p 'racket-mode)
+      (eglot-ensure))))
+            
 ;; emacs dir
 (setq backup-directory-alist
       `((".*" . ,(expand-file-name "file-backups/" user-emacs-directory))))

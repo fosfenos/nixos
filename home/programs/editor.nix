@@ -105,14 +105,8 @@ in
     # CMAKE
     pkgs.cmake-language-server
 
-    # GO
-    pkgs.gopls
-
     # HTML
     pkgs.vscode-langservers-extracted
-
-    # KOTLIN
-    pkgs.kotlin-language-server
 
     # LATEX
     pkgs.texlab
@@ -130,18 +124,10 @@ in
     # PYTHON
     pkgs.basedpyright
 
-    # RUST
-    pkgs.rust-analyzer
-    pkgs.lldb
-
-    # HASKELL
-    pkgs.haskell-language-server
-    pkgs.fourmolu
-
-    # TYPESCRIPT & OTHERS
-    pkgs.deno
-
     # YAML
     pkgs.yaml-language-server
+
+    # TOML
+    pkgs.taplo
   ];
 }

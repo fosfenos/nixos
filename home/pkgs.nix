@@ -45,41 +45,6 @@
     pkgs.cowsay
     (pkgs.fortune.override { withOffensive = true; })
 
-    # dev tools
-
-    # c
-    pkgs.clang
-    pkgs.clang-tools
-    pkgs.lld
-
-    # go
-    pkgs.go
-
-    # rust
-    pkgs.cargo-deny
-    pkgs.cargo-expand
-    pkgs.cargo-fuzz
-    pkgs.cargo-nextest
-
-    pkgs.evcxr
-
-    pkgs.taplo
-
-    pkgs.cargo
-    pkgs.clippy
-    pkgs.rust-analyzer
-    pkgs.rustc
-    pkgs.rustfmt
-
-    # haskell
-    pkgs.ghc
-    pkgs.hlint
-    pkgs.ghcid
-
-    # python
-    pkgs.python3
-    pkgs.uv
-
     # debugging
     pkgs.hyperfine
     pkgs.typos
