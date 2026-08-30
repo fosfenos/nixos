@@ -90,7 +90,6 @@
       self,
       nixpkgs,
       home-manager,
-      lanzaboote,
       ...
     }:
     let
