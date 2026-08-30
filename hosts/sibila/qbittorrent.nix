@@ -38,9 +38,14 @@ in
 
   systemd.services.natpmp-init-table = {
     description = "Create nftables table for qBittorrent port foward";
-    serviceConfig.Type = "oneshot";
-    serviceConfig.RemainAfterExit = true;
-    serviceConfig.ExecStart = "${pkgs.nftables}/bin/nft add table inet qbt_pf; ${pkgs.nftables}/bin/nft add chain inet qbt_pf input { type filter hook input priority 0 \\; }";
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = [
+        "${pkgs.nftables}/bin/nft add table inet qbt_pf"
+        "${pkgs.nftables}/bin/nft add chain inet qbt_pf input { type filter hook input priority 0 ; }"
+      ];
+    };
     vpnConfinement = {
       enable = true;
       vpnNamespace = "wg";
