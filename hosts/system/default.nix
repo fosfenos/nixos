@@ -6,6 +6,7 @@ in
   programs.nano.enable = false;
 
   imports = [
+    ./secureboot.nix
     ./desktop.nix
     ./persist.nix
     ./secrets.nix

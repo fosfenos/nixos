@@ -26,6 +26,7 @@ in
 
   networking.hostName = "sibila";
   desktop.enable = false;
+  secureboot.enable = true;
 
   boot.initrd.availableKernelModules = singleton "r8169";
 

@@ -76,6 +76,11 @@
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
+  inputs.lanzaboote = {
+    url = "github:nix-community/lanzaboote/v1.1.0";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+
   inputs.vpn-confinement = {
     url = "github:Maroka-chan/VPN-Confinement";
   };
@@ -85,6 +90,7 @@
       self,
       nixpkgs,
       home-manager,
+      lanzaboote,
       ...
     }:
     let

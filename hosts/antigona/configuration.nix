@@ -19,6 +19,8 @@ in
 
   networking.hostName = "antigona";
 
+  secureboot.enable = true;
+
   boot.initrd.availableKernelModules.e1000e = true;
 
   age.identityPaths = singleton "/etc/ssh/ssh_host_ed25519_key";
