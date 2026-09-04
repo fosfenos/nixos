@@ -23,6 +23,7 @@
       epkgs.yasnippet
       epkgs.projectile
       epkgs.indent-bars
+      epkgs.apheleia
       epkgs.envrc
 
       # utils
