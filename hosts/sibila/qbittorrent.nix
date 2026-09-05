@@ -27,13 +27,13 @@ in
     vpnNamespace = "wg";
   };
 
+  systemd.services.qbittorrent.serviceConfig.ExecStartPre = lib.mkForce [ ];
   systemd.services.qbittorrent.serviceConfig.SupplementaryGroups = singleton "media";
 
   services.qbittorrent = {
     enable = true;
     webuiPort = 8080;
     profileDir = "/var/lib/qbittorrent";
-    serverConfig.WebUI.LocalHostAuth = false;
   };
 
   systemd.services.natpmp-init-table = {
