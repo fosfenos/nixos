@@ -2,6 +2,7 @@
   lib,
   config,
   pkgs,
+  inputs,
   ...
 }:
 let
@@ -56,7 +57,7 @@ in
 
     environment.systemPackages = [
       pkgs.kdePackages.qtwayland
-      pkgs.xwayland-satellite
+      inputs.niri.packages.${pkgs.system}.xwayland-satellite-stable
     ];
   };
 }
