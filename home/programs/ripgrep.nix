@@ -1,12 +1,22 @@
 { lib, pkgs, ... }:
 let
-  inherit (lib.lists) singleton;
+  inherit (lib.cli) toCommandLine;
+  inherit (lib.strings) concatLines;
+
+  ripgrepConfig = {
+    line-number = true;
+    smart-case = true;
+  };
 in
 {
-  home.packages = singleton pkgs.ripgrep;
+  home.packages = [ pkgs.ripgrep ];
 
-  xdg.configFile."ripgrep/config".text = ''
-    --line-number
-    --smart-case
-  '';
+  xdg.configFile."ripgrep/config".text =
+    ripgrepConfig
+    |> toCommandLine (name: {
+      option = "--${name}";
+      sep = null;
+      explicitBool = false;
+    })
+    |> concatLines;
 }

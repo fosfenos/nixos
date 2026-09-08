@@ -43,7 +43,7 @@ in
       RemainAfterExit = true;
       ExecStart = [
         "${pkgs.nftables}/bin/nft add table inet qbt_pf"
-        "${pkgs.nftables}/bin/nft add chain inet qbt_pf input { type filter hook input priority 0 ; }"
+        "${pkgs.nftables}/bin/nft add chain inet qbt_pf input '{ type filter hook input priority 0 ; }'"
       ];
     };
     vpnConfinement = {
