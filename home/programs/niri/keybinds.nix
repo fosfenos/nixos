@@ -4,6 +4,7 @@
     "super+return".action = spawn "ghostty";
     "super+d".action = spawn "dolphin";
     "super+b".action = spawn "helium";
+    "super+a".action = spawn "pwvucontrol";
 
     "super+shift+o".action = toggle-overview;
     "super+shift+q".action = close-window;

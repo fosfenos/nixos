@@ -1,6 +1,12 @@
-{ lib, config, ... }:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 let
   inherit (lib.modules) mkIf;
+  inherit (lib.lists) singleton;
 in
 {
   config = mkIf config.desktop.enable {
@@ -18,5 +24,7 @@ in
     };
 
     services.blueman.enable = true;
+
+    environment.systemPackages = singleton pkgs.pwvucontrol;
   };
 }
