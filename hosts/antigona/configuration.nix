@@ -15,6 +15,7 @@ in
 
     ../system
     ./hardware.nix
+    ./sibila.nix
   ];
 
   networking.hostName = "antigona";
@@ -78,17 +79,6 @@ in
       "bind"
       "x-systemd.requires-mounts-for=/mnt/cornucopia/disk0"
       "x-systemd.mkdir"
-    ];
-  };
-
-  fileSystems."/mnt/cornucopia/external0" = {
-    device = "/dev/disk/by-uuid/cd40d1bb-ddea-4fa2-a7c8-8ca543e2cfa7";
-    fsType = "ext4";
-
-    options = [
-      "nofail"
-      "x-systemd.automount"
-      "x-systemd.idle-timeout=60"
     ];
   };
 

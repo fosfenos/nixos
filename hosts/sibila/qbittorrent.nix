@@ -6,6 +6,11 @@
 }:
 let
   inherit (lib.lists) singleton;
+  inherit (lib.meta) getExe';
+  inherit (lib.modules) mkForce;
+  inherit (lib.strings) fileContents;
+
+  natpmpRenew = pkgs.writers.writeNuBin "natpmp-renew" <| fileContents ./scripts/natpmp-renew.nu;
 in
 {
   secrets.wgConf.file = ./wg0.conf.age;
@@ -17,8 +22,8 @@ in
     accessibleFrom = singleton "192.168.100.0/24";
 
     portMappings = singleton {
-      from = 8080;
-      to = 8080;
+      from = config.services.qbittorrent.webuiPort;
+      to = config.services.qbittorrent.webuiPort;
     };
   };
 
@@ -27,8 +32,10 @@ in
     vpnNamespace = "wg";
   };
 
-  systemd.services.qbittorrent.serviceConfig.ExecStartPre = lib.mkForce [ ];
+  systemd.services.qbittorrent.serviceConfig.ExecStartPre = mkForce [ ];
   systemd.services.qbittorrent.serviceConfig.SupplementaryGroups = singleton "media";
+  systemd.services.qbittorrent.serviceConfig.UMask = "0002";
+  systemd.services.qbittorrent.unitConfig.RequiresMountsFor = "/srv/external0";
 
   services.qbittorrent = {
     enable = true;
@@ -36,40 +43,35 @@ in
     profileDir = "/var/lib/qbittorrent";
   };
 
-  systemd.services.natpmp-init-table = {
-    description = "Create nftables table for qBittorrent port foward";
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStart = [
-        "${pkgs.nftables}/bin/nft add table inet qbt_pf"
-        "${pkgs.nftables}/bin/nft add chain inet qbt_pf input '{ type filter hook input priority 0 ; }'"
-      ];
-    };
-    vpnConfinement = {
-      enable = true;
-      vpnNamespace = "wg";
-    };
-  };
-
   systemd.services.natpmp-renew = {
-    after = singleton "natpmp-init-table.service";
-    requires = singleton "natpmp-init-table.service";
+    description = "Renew the Proton VPN port forward and point qBittorrent at it";
+
+    environment = {
+      QBITTORRENT_WEBUI_PORT = toString config.services.qbittorrent.webuiPort;
+      VPN_INTERFACE = "${config.systemd.services.qbittorrent.vpnConfinement.vpnNamespace}0";
+    };
+
     path = [
+      pkgs.iptables
       pkgs.libnatpmp
-      pkgs.nftables
     ];
-    serviceConfig.RuntimeDirectory = "qbittorrent-natpmp";
-    serviceConfig.ExecStart = "${pkgs.writers.writeNuBin "natpmp-renew" (builtins.readFile ./scripts/natpmp-renew.nu)}/bin/natpmp-renew";
+
+    serviceConfig.Type = "oneshot";
+    serviceConfig.ExecStart = getExe' natpmpRenew "natpmp-renew";
+
     vpnConfinement = {
       enable = true;
-      vpnNamespace = "wg";
+      inherit (config.systemd.services.qbittorrent.vpnConfinement) vpnNamespace;
     };
   };
 
   systemd.timers.natpmp-renew = {
     wantedBy = singleton "timers.target";
-    timerConfig.OnBootSec = "30s";
-    timerConfig.OnUnitActiveSec = "45s";
+
+    timerConfig = {
+      OnBootSec = "30s";
+      OnUnitActiveSec = "45s";
+      AccuracySec = "1s";
+    };
   };
 }

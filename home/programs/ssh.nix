@@ -16,7 +16,6 @@
       };
 
       "sibila" = {
-        HostName = "192.168.100.143";
         Port = "2222";
         User = "root";
         IdentityFile = "~/.ssh/andi";

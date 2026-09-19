@@ -19,9 +19,7 @@ in
     ../system/ssh-server.nix
     ./hardware.nix
     ./power.nix
-    ./jellyfin.nix
     ./qbittorrent.nix
-    ./samba.nix
   ];
 
   networking.hostName = "sibila";
@@ -41,15 +39,14 @@ in
   users.groups.media = { };
   users.users.andi.extraGroups = singleton "media";
 
+  users.users.andi.openssh.authorizedKeys.keys = config.users.users.root.openssh.authorizedKeys.keys;
+  services.openssh.sftpFlags = singleton "-u 0002";
+
   fileSystems."/srv/external0" = {
     device = "/dev/disk/by-uuid/cd40d1bb-ddea-4fa2-a7c8-8ca543e2cfa7";
     fsType = "ext4";
 
-    options = [
-      "nofail"
-      "x-systemd.automount"
-      "x-systemd.idle-timeout=60"
-    ];
+    options = singleton "nofail";
   };
 
   disko.devices.disk."main" = {

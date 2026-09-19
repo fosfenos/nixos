@@ -1,8 +1,4 @@
-{ lib, pkgs, ... }:
-let
-  inherit (lib.lists) singleton;
-  inherit (lib.meta) getExe;
-in
+{ ... }:
 {
   zramSwap.enable = true;
 
@@ -20,13 +16,4 @@ in
   };
 
   networking.networkmanager.wifi.powersave = false;
-
-  systemd.services.powertop-autotune = {
-    description = "Aplica otimizações de energia do powertop no boot";
-    wantedBy = singleton "multi-user.target";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${getExe pkgs.powertop} --auto-tune";
-    };
-  };
 }

@@ -62,7 +62,7 @@
     # url = "github:sodiboo/niri-flake";
     url = "github:epireyn/niri-flake";
     inputs.nixpkgs.follows = "nixpkgs";
-    inputs.xwayland-satellite-stable.url = "github:Supreeeme/xwayland-satellite/v0.8.1";
+    inputs.xwayland-satellite-stable.url = "github:Supreeeme/xwayland-satellite/v0.8.3";
   };
   inputs.helium = {
     url = "github:amaanq/helium-flake";

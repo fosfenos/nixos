@@ -41,6 +41,11 @@ in
     };
   };
 
+  services.chrony = {
+    enable = true;
+    extraConfig = "makestep 1 3";
+  };
+
   boot.initrd.network.ssh = {
     enable = true;
     port = head config.services.openssh.ports;
