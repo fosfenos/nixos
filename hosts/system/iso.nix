@@ -2,7 +2,6 @@
   lib,
   inputs,
   config,
-  pkgs,
   ...
 }:
 let
@@ -23,26 +22,12 @@ in
     hardware.enableAllFirmware = false;
     hardware.enableRedistributableFirmware = true;
 
-    environment.systemPackages = [
-      pkgs.bcachefs-tools
-      pkgs.btrfs-progs
-    ];
-
-    boot.supportedFilesystems = [
-      "bcachefs"
-      "btrfs"
-    ];
-
-    boot.kernelModules = [
-      "bcachefs"
-      "btrfs"
-    ];
+    boot.supportedFilesystems = singleton "btrfs";
 
     users.users.root.initialHashedPassword = "";
     users.users.root.hashedPasswordFile = mkForce null;
     services.getty.autologinUser = "root";
 
-    persist.enable = mkForce false;
     services.greetd.enable = mkForce false;
   };
 }

@@ -44,7 +44,7 @@
     url = "github:nix-community/nixos-facter-modules";
   };
   inputs.disko = {
-    url = "github:RGBCube/disko/fix-bcachefs-unlock";
+    url = "github:nix-community/disko";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
@@ -125,6 +125,8 @@
         };
     in
     {
+      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-tree;
+
       nixosConfigurations = {
         sibila = mkHost ./hosts/sibila/configuration.nix null;
         antigona = mkHost ./hosts/antigona/configuration.nix ./home/hosts/antigona;

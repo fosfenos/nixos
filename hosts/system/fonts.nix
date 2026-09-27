@@ -1,6 +1,12 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 let
   inherit (lib.lists) singleton;
+  inherit (lib.modules) mkIf;
 in
 {
   console = {
@@ -9,10 +15,10 @@ in
     packages = singleton pkgs.terminus_font;
   };
 
-  fonts.packages = [
+  fonts.packages = mkIf config.desktop.enable [
     pkgs.lexend
     pkgs.nerd-fonts.jetbrains-mono
-    
+
     pkgs.noto-fonts
     pkgs.noto-fonts-cjk-sans
     pkgs.noto-fonts-lgc-plus

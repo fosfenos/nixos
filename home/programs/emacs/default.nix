@@ -1,14 +1,17 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
+let
+  inherit (lib.strings) fileContents;
+in
 {
   programs.emacs = {
     enable = true;
     package = pkgs.emacs-pgtk;
 
     extraPackages = epkgs: [
-      # theme
+      # THEME
       epkgs.gruvbox-theme
 
-      # general
+      # GENERAL
       epkgs.meow
       epkgs.vertico
       epkgs.orderless
@@ -26,23 +29,23 @@
       epkgs.apheleia
       epkgs.envrc
 
-      # utils
+      # UTILS
       epkgs.move-text
 
-      # nix
+      # NIX
       epkgs.nix-mode
       epkgs.nixfmt
 
-      # rust
+      # RUST
       epkgs.rustic
 
-      # haskell
+      # HASKELL
       epkgs.haskell-mode
 
-      # racket
+      # RACKET
       epkgs.racket-mode
     ];
 
-    extraConfig = builtins.readFile ./init.el;
+    extraConfig = fileContents ./init.el;
   };
 }

@@ -1,10 +1,10 @@
 { pkgs, ... }:
 {
   home.packages = [
-    # games
+    # GAMES
     pkgs.dwarf-fortress-full
 
-    # emulators
+    # EMULATORS
     pkgs.ares
 
     pkgs.mednafen
@@ -18,7 +18,7 @@
     pkgs.scummvm
     pkgs.dosbox-staging
 
-    # compability
+    # COMPABILITY
     pkgs.wineWow64Packages.staging
     pkgs.winetricks
 

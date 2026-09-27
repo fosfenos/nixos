@@ -20,7 +20,7 @@ in
 
   home.packages = singleton pkgs.keepassxc;
 
-  xdg.configFile."keepassxc/keepassxc.ini".text = ''
+  xdg.configFile."keepassxc/keepassxc.ini".text = /* ini */ ''
     [General]
     ConfigVersion=2
     BackupBeforeSave=true

@@ -28,13 +28,10 @@ in
 
   boot.initrd.availableKernelModules = singleton "r8169";
 
-  age.identityPaths = singleton "/etc/ssh/ssh_host_ed25519_key";
+  services.zapret.enable = false;
 
   secrets.password.file = ./password.age;
   users.users.root.hashedPasswordFile = config.secrets.password.path;
-
-  secrets.andiPassword.file = ../../home/passwords/andi-password.age;
-  users.users.andi.hashedPasswordFile = config.secrets.andiPassword.path;
 
   users.groups.media = { };
   users.users.andi.extraGroups = singleton "media";

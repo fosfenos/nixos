@@ -5,17 +5,17 @@
   ];
 
   home.packages = [
-    # kubernetes
+    # KUBERNETES
     pkgs.kubectl
     pkgs.kubernetes-helm
 
-    # media
+    # MEDIA
     pkgs.mpv
     pkgs.yt-dlp
     pkgs.streamlink
     pkgs.obs-studio
 
-    # shell utils
+    # SHELL UTILS
     pkgs.asciinema
     pkgs.fastfetch
     pkgs.fd
@@ -32,20 +32,20 @@
     pkgs.yazi
     pkgs.btop
 
-    # clipboard
+    # CLIPBOARD
     pkgs.wl-clipboard
     pkgs.cliphist
 
-    # screenshot
+    # SCREENSHOT
     pkgs.grim
     pkgs.slurp
     pkgs.swappy
 
-    # wisdom
+    # WISDOM
     pkgs.cowsay
     (pkgs.fortune.override { withOffensive = true; })
 
-    # debugging
+    # DEBUGGING
     pkgs.hyperfine
     pkgs.typos
     pkgs.gf

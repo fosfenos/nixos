@@ -5,7 +5,6 @@
   ...
 }:
 let
-  inherit (lib.lists) singleton;
   inherit (lib.modules) mkAliasOptionModule;
 in
 {
@@ -22,15 +21,10 @@ in
 
   secureboot.enable = true;
 
-  boot.initrd.availableKernelModules.e1000e = true;
-
-  age.identityPaths = singleton "/etc/ssh/ssh_host_ed25519_key";
+  programs.nh.flake = "${config.users.users.andi.home}/nixos";
 
   secrets.password.file = ./password.age;
   users.users.root.hashedPasswordFile = config.secrets.password.path;
-
-  secrets.andiPassword.file = ../../home/passwords/andi-password.age;
-  users.users.andi.hashedPasswordFile = config.secrets.andiPassword.path;
 
   disko.devices.disk."main" = {
     device = "/dev/disk/by-id/ata-HP_SSD_S700_120GB_HBSA10100305037";

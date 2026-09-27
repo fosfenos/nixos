@@ -3,13 +3,17 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  persist.mountpoints = singleton "/nix";
-
   environment.systemPackages = [
-    pkgs.nh
     pkgs.nix-index
     pkgs.nix-output-monitor
   ];
+
+  programs.nh = {
+    enable = true;
+
+    clean.enable = true;
+    clean.extraArgs = "--keep 5 --keep-since 14d --no-gcroots";
+  };
 
   nix.settings = {
 
@@ -34,13 +38,6 @@ in
   system.disableInstallerTools = true;
 
   nix.channel.enable = false;
-
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    persistent = true;
-    options = "--delete-older-than 3d";
-  };
 
   nix.optimise.automatic = true;
 

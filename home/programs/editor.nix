@@ -57,7 +57,7 @@ in
     };
   };
 
-  xdg.configFile."helix/languages.toml".text = ''
+  xdg.configFile."helix/languages.toml".text = /* toml */ ''
     [language-server.nil]
     command = "nil"
 

@@ -1,13 +1,21 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  self,
+  ...
+}:
 let
-  inherit (lib.lists) singleton;
+  inherit (lib.lists) head singleton;
+
+  keys = import ../../keys.nix;
+  port = toString <| head self.nixosConfigurations.sibila.config.services.openssh.ports;
 in
 {
   networking.hosts."192.168.100.143" = singleton "sibila";
 
   programs.ssh.knownHosts.sibila = {
-    hostNames = singleton "[sibila]:2222";
-    publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF8fvBbm/N5kxztdnH7dRJCuax2PjkJJproAlbXO0yzi";
+    hostNames = singleton "[sibila]:${port}";
+    publicKey = keys.sibila;
   };
 
   system.fsPackages = singleton pkgs.sshfs;
@@ -26,7 +34,7 @@ in
       "reconnect"
       "ServerAliveInterval=15"
       "ServerAliveCountMax=3"
-      "Port=2222"
+      "Port=${port}"
       "IdentityFile=/home/andi/.ssh/andi"
       "IdentitiesOnly=yes"
     ];

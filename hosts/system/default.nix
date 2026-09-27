@@ -1,6 +1,12 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 let
   inherit (lib.lists) singleton;
+  inherit (lib.modules) mkIf;
 in
 {
   programs.nano.enable = false;
@@ -8,7 +14,6 @@ in
   imports = [
     ./secureboot.nix
     ./desktop.nix
-    ./persist.nix
     ./secrets.nix
     ./locale.nix
     ./fonts.nix
@@ -24,13 +29,11 @@ in
     ./nix.nix
     ./keyboard.nix
     ./network
-    ./bat.nix
-    ./env.nix
-    ../../home/programs/web-browser/web-browser-sys.nix
+    ./web-browser.nix
     ./unfree.nix
     ./steam.nix
     ./nuke-default-packages.nix
   ];
 
-  environment.systemPackages = singleton pkgs.libnotify;
+  environment.systemPackages = mkIf config.desktop.enable <| singleton pkgs.libnotify;
 }

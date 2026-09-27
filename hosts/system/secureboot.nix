@@ -6,7 +6,7 @@
   ...
 }:
 let
-  inherit (lib.modules) mkIf mkForce;
+  inherit (lib.modules) mkIf;
   inherit (lib.options) mkEnableOption;
   inherit (lib.lists) singleton;
 
@@ -20,7 +20,7 @@ in
   config = mkIf cfg.enable {
     environment.systemPackages = singleton pkgs.sbctl;
 
-    boot.loader.systemd-boot.enable = mkForce false;
+    boot.loader.systemd-boot.enable = false;
 
     boot.lanzaboote = {
       enable = true;

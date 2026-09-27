@@ -15,7 +15,7 @@ in
 
   environment.shellAliases = genAttrs [ "ls" "ll" "l" ] (const null);
 
-  programs.bash.interactiveShellInit = ''
+  programs.bash.interactiveShellInit = /* bash */ ''
     if ! [ "$TERM" = "dumb" ] && [ -z "$BASH_EXECUTION_STRING" ]; then
       exec nu
     fi

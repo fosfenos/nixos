@@ -14,15 +14,15 @@ in
         withOpenASAR = true;
         withVencord = true;
       }).overrideAttrs
-      (old: {
-        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.makeWrapper ];
+        (old: {
+          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.makeWrapper ];
 
-        postFixup = ''
-          wrapProgram $out/opt/Discord/Discord \
-            --set ELECTRON_OZONE_PLATFORM_HINT "auto" \
-            --add-flags "--enable-features=UseOzonePlatform --ozone-platform=wayland"
-        '';
-      })
+          postFixup = /* bash */ ''
+            wrapProgram $out/opt/Discord/Discord \
+              --set ELECTRON_OZONE_PLATFORM_HINT "auto" \
+              --add-flags "--enable-features=UseOzonePlatform --ozone-platform=wayland"
+          '';
+        })
     )
   ];
 }

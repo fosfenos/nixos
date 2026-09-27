@@ -8,7 +8,6 @@
     ./network-tools.nix
     ./editor.nix
     ./nushell
-    ./ssh-client.nix
     ./bat.nix
     ./ripgrep.nix
     ./niri

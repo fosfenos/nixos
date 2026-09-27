@@ -44,7 +44,7 @@ in
         name = "mame";
         paths = singleton mame;
         nativeBuildInputs = singleton makeWrapper;
-        postBuild = ''
+        postBuild = /* bash */ ''
           wrapProgram $out/bin/mame --add-flags "-inipath ${mameHome}"
         '';
       }

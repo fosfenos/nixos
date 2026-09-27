@@ -1,8 +1,12 @@
 { lib, ... }:
+let
+  inherit (lib.lists) elem;
+  inherit (lib.strings) getName;
+in
 {
   nixpkgs.config.allowUnfreePredicate =
     pkg:
-    builtins.elem (lib.getName pkg) [
+    elem (getName pkg) [
       "steam"
       "steam-unwrapped"
 

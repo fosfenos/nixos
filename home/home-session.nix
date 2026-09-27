@@ -31,7 +31,7 @@ in
     extraConfig.PROJECTS = mkDefault "${config.home.homeDirectory}/projects";
   };
 
-  home.activation.ensureDirs = ''
+  home.activation.ensureDirs = /* bash */ ''
     mkdir -p "${config.home.homeDirectory}/downloads"
   '';
 

@@ -1,9 +1,10 @@
 { lib, pkgs, ... }:
 let
+  inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
 in
 {
-  home.packages = lib.lists.singleton pkgs.playerctl;
+  home.packages = singleton pkgs.playerctl;
 
   programs.niri.settings.binds = {
     # Audio

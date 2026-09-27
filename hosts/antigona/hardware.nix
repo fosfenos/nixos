@@ -3,11 +3,12 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  # cpu
+  # CPU
   hardware.cpu.amd.updateMicrocode = true;
   boot.kernelParams = singleton "amd_pstate=active";
 
-  # gpu
+  # GPU
+  boot.kernelPackages = pkgs.linuxPackages_latest;
   hardware.graphics = {
     enable = true;
     enable32Bit = true;

@@ -1,9 +1,18 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   inherit (lib.lists) head singleton;
   inherit (lib.modules) mkForce;
+
+  keys = import ../../keys.nix;
 in
 {
+  environment.systemPackages = singleton pkgs.ghostty.terminfo;
+
   programs.mosh.enable = true;
 
   fileSystems."/boot".neededForBoot = true;
@@ -30,8 +39,7 @@ in
     };
   };
 
-  users.users.root.openssh.authorizedKeys.keys =
-    singleton "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH1zcMIA9vrlmdD/JBk4CQQvOIwQpBBq55JOwjmrTeJ9 andi@antigona";
+  users.users.root.openssh.authorizedKeys.keys = singleton keys.andi;
 
   boot.initrd.systemd.network = {
     enable = true;
