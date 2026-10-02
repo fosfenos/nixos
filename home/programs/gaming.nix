@@ -2,7 +2,7 @@
 {
   home.packages = [
     # GAMES
-    pkgs.dwarf-fortress-full
+    # pkgs.dwarf-fortress-full
 
     # EMULATORS
     pkgs.ares
