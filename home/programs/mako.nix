@@ -13,6 +13,10 @@
       border-radius = 4;
 
       default-timeout = 5000;
+
+      background-color = "#F2EDE8";
+      text-color = "#302B2B";
+      border-color = "#B8AAA2";
     };
   };
 }
