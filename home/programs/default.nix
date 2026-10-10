@@ -16,7 +16,6 @@
     ./wallpaper.nix
     ./screenshot.nix
     ./clipboard.nix
-    ./polkit-agent.nix
     ./git.nix
     ./difftastic.nix
     ./jujutsu.nix
