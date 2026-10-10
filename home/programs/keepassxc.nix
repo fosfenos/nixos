@@ -9,6 +9,7 @@ let
   inherit (lib.trivial) const flip;
   inherit (lib.attrsets) genAttrs;
   inherit (lib.meta) getExe';
+  inherit (lib.modules) mkForce;
   inherit (lib.strings) toJSON;
 
   common = import ./web-browser/web-browser-common.nix { inherit lib inputs; };
@@ -61,4 +62,6 @@ in
         path = getExe' pkgs.keepassxc "keepassxc-proxy";
         allowed_origins = singleton "chrome-extension://${common.extensions.keepassxc-browser.id}/";
       };
+
+  services.gnome-keyring.enable = mkForce false;
 }

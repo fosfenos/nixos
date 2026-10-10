@@ -18,7 +18,6 @@ in
 
       extraPortals = [
         pkgs.kdePackages.xdg-desktop-portal-kde
-        pkgs.xdg-desktop-portal-gtk
         pkgs.xdg-desktop-portal-gnome
       ];
 
@@ -57,7 +56,7 @@ in
 
     environment.systemPackages = [
       pkgs.kdePackages.qtwayland
-      inputs.niri.packages.${pkgs.system}.xwayland-satellite-stable
+      inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.xwayland-satellite-stable
     ];
   };
 }

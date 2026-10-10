@@ -1,11 +1,4 @@
-{
-  lib,
-  pkgs,
-  ...
-}:
-let
-  inherit (lib.meta) getExe';
-in
+{ pkgs, ... }:
 {
   systemd.user.services.polkit-agent = {
     Unit = {
@@ -18,7 +11,7 @@ in
     Install.WantedBy = [ "niri.service" ];
 
     Service = {
-      ExecStart = getExe' pkgs.kdePackages.polkit-kde-agent-1 "polkit-kde-authentication-agent-1";
+      ExecStart = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
       Restart = "on-failure";
     };
   };
