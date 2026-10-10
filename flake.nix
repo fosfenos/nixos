@@ -26,7 +26,6 @@
     http-connections = 50;
     show-trace = true;
     trusted-users = [
-      "root"
       "@build"
       "@wheel"
       "@admin"
@@ -61,6 +60,7 @@
   inputs.niri = {
     # url = "github:sodiboo/niri-flake";
     url = "github:epireyn/niri-flake";
+    inputs.xwayland-satellite-stable.url = "github:Supreeeme/xwayland-satellite/v0.8.3";
     inputs.nixpkgs.follows = "nixpkgs";
   };
   inputs.helium = {

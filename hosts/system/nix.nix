@@ -15,15 +15,7 @@ in
     clean.extraArgs = "--keep 5 --keep-since 14d --no-gcroots";
   };
 
-  nix.settings = {
-
-    experimental-features = [
-      "cgroups"
-      "flakes"
-      "nix-command"
-      "pipe-operators"
-    ];
-
+  nix.settings = (import ../../flake.nix).nixConfig // {
     build-dir = "/nix/tmp";
 
     connect-timeout = 5;
