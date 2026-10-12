@@ -29,7 +29,6 @@
     ./krita.nix
     ./documents-viewer.nix
     ./images-viewer.nix
-    ./gaming.nix
     ./power-menu.nix
     ./discord.nix
     ./gaming

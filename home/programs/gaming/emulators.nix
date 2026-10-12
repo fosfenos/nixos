@@ -1,27 +1,27 @@
 { pkgs, ... }:
 {
   home.packages = [
-    # GAMES
-    # pkgs.dwarf-fortress-full
-
-    # EMULATORS
+    # MULTI-SYSTEM
     pkgs.ares
-
     pkgs.mednafen
+
+    # SONY
     pkgs.pcsx2
     pkgs.rpcs3
-    pkgs.xemu
-    pkgs.dolphin-emu
     pkgs.ppsspp-qt
+
+    # NINTENDO
+    pkgs.dolphin-emu
+
+    # SEGA
     pkgs.flycast
+
+    # MICROSOFT
+    pkgs.xemu
+
+    # ENGINES
     pkgs.easyrpg-player
     pkgs.scummvm
     pkgs.dosbox-staging
-
-    # COMPABILITY
-    pkgs.wineWow64Packages.staging
-    pkgs.winetricks
-
-    pkgs.mangohud
   ];
 }
