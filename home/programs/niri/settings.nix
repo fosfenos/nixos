@@ -1,7 +1,12 @@
 {
+  lib,
   pkgs,
   ...
 }:
+let
+  inherit (lib.lists) singleton;
+  inherit (lib.meta) getExe;
+in
 {
   programs.niri = {
     enable = true;
@@ -64,6 +69,10 @@
       environment = {
         XDG_CURRENT_DESKTOP = "niri";
         GTK_IM_MODULE = "simple";
+      };
+
+      spawn-at-startup = singleton {
+        argv = singleton <| getExe pkgs.keepassxc;
       };
     };
   };
