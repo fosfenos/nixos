@@ -1,7 +1,6 @@
 { ... }:
 {
   imports = [
-    ./sudo.nix
     ./keepassxc.nix
     ./secrets-manager.nix
     ./ghostty.nix
