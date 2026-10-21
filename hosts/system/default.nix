@@ -36,4 +36,12 @@ in
   ];
 
   environment.systemPackages = mkIf config.desktop.enable <| singleton pkgs.libnotify;
+
+  # PKI
+  # eMudhra intermediate CA compromise (2026-10-20).
+  # Remove once nixpkgs cacert is built from NSS >= 3.131.1.
+  security.pki.caCertificateBlacklist = [
+    "Comodo AAA Services root"
+    "emSign ECC Root CA - G3"
+  ];
 }
