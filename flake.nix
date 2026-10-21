@@ -72,11 +72,6 @@
     flake = false;
   };
 
-  inputs.run0-sudo-shim = {
-    url = "github:LordGrimmauld/run0-sudo-shim";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-
   inputs.lanzaboote = {
     url = "github:nix-community/lanzaboote/v1.1.0";
     inputs.nixpkgs.follows = "nixpkgs";
@@ -96,7 +91,6 @@
     let
       coreModules = [
         inputs.disko.nixosModules.disko
-        inputs.run0-sudo-shim.nixosModules.default
       ];
 
       mkHost =
