@@ -28,6 +28,11 @@ in
 
   boot.initrd.availableKernelModules = singleton "r8169";
 
+  security.lockKernelModules = true;
+
+  # Loaded at boot so it stays available after module loading is locked.
+  boot.kernelModules = singleton "wireguard";
+
   services.zapret.enable = false;
 
   secrets.password.file = ./password.age;

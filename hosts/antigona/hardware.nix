@@ -1,9 +1,4 @@
-{
-  lib,
-  inputs,
-  pkgs,
-  ...
-}:
+{ lib, pkgs, ... }:
 let
   inherit (lib.lists) singleton;
 in
@@ -13,9 +8,7 @@ in
   boot.kernelParams = singleton "amd_pstate=active";
 
   # GPU
-  # boot.kernelPackages = pkgs.linuxPackages_latest;
-  boot.kernelPackages =
-    inputs.nixpkgs-kernel.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linuxPackages_latest;
+  boot.kernelPackages = pkgs.linuxPackages_latest;
   hardware.graphics = {
     enable = true;
     enable32Bit = true;
