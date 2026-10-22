@@ -35,6 +35,13 @@
     warn-dirty = false;
   };
 
+  # TEMPORARY: kernel built before nixpkgs enabled module signature
+  # verification support; newer kernels reject initrd modules under
+  # Secure Boot ("Key was rejected by  service"). Remove once fixed upstream.
+  inputs.nixpkgs-kernel = {
+    url = "github:NixOS/nixpkgs/55bfb4d7437bd4e09ab7cba58a43bd68eb310044";
+  };
+
   inputs.nixpkgs = {
     url = "github:NixOS/nixpkgs/nixos-unstable";
   };
