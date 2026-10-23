@@ -41,6 +41,10 @@ in
       content = {
         format = "vfat";
         mountpoint = "/boot";
+        mountOptions = [
+          "fmask=0077"
+          "dmaks=0077"
+        ];
       };
     };
 

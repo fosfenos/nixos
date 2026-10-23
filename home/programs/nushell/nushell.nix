@@ -65,6 +65,7 @@ in
 {
   programs.nushell = {
     enable = true;
+    loadSessionVariables = true;
 
     extraConfig = nuConfig;
 
