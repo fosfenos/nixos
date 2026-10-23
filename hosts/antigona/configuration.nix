@@ -43,7 +43,7 @@ in
         mountpoint = "/boot";
         mountOptions = [
           "fmask=0077"
-          "dmaks=0077"
+          "dmask=0077"
         ];
       };
     };
