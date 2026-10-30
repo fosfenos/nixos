@@ -27,20 +27,16 @@ in
       bottom = 16;
     };
 
-    outputs."HDMI-A-4" = {
+    outputs."Dell Inc. DELL S2421HN D9QSF14" = {
       mode = {
         width = 1920;
         height = 1080;
         refresh = 74.973;
       };
       scale = 1.0;
-      position = {
-        x = 0;
-        y = 0;
-      };
     };
 
-    outputs."HDMI-A-3" = {
+    outputs."PNP(HB@) HBTV-42D03FD 0x000003E9" = {
       enable = false;
       mode = {
         width = 1920;
@@ -48,10 +44,6 @@ in
         refresh = 60.000;
       };
       scale = 1.0;
-      position = {
-        x = 1920;
-        y = 0;
-      };
     };
   };
 }

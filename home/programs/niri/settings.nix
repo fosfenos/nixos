@@ -20,7 +20,12 @@ in
       overview.workspace-shadow.enable = false;
       overview.backdrop-color = "#24181C";
 
-      gestures.hot-corners.enable = false;
+      gestures.hot-corners = {
+        top-left = false;
+        top-right = false;
+        bottom-left = false;
+        bottom-right = false;
+      };
 
       screenshot-path = "/home/andi/cornucopia/pictures/screenshots/%Y-%m-%d_%H-%M-%S.png";
 
@@ -54,9 +59,6 @@ in
           middle-emulation = true;
           accel-profile = "adaptive";
         };
-
-        focus-follows-mouse.enable = false;
-        warp-mouse-to-focus.enable = false;
       };
 
       cursor = {

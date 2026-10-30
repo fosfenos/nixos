@@ -1,32 +1,93 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
+  inherit (lib.attrsets) mapAttrsToList;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
+  inherit (lib.trivial) mapNullable;
 
-  niri = getExe' pkgs.niri "niri";
+  niri = getExe config.programs.niri.package;
   notify-send = getExe' pkgs.libnotify "notify-send";
 
-  toggleDisplay = pkgs.writers.writeNuBin "toggle-display" ''
-    let outputs = (^${niri} msg --json outputs | from json)
-    let names = ($outputs | columns)
+  # niri-flake renders only `off` for disabled outputs, dropping mode and
+  # scale, so the script applies them when enabling an output.
+  # Remove once the fork renders those settings alongside `off`.
+  outputs =
+    pkgs.writers.writeJSON "niri-outputs.json"
+    <| mapAttrsToList (name: output: {
+      inherit name;
+      inherit (output) scale;
+      mode = mapNullable (
+        {
+          width,
+          height,
+          refresh,
+          ...
+        }:
+        {
+          inherit width height refresh;
+        }
+      ) output.mode;
+    }) config.programs.niri.settings.outputs;
 
-    if not ("HDMI-A-4" in $names) or not ("HDMI-A-3" in $names) {
-      ^${notify-send} "Toggle Display" "HDMI-A-4 ou HDMI-A-3 não está conectado — troca cancelada."
+  toggleDisplay = pkgs.writers.writeNuBin "toggle-display" /* nu */ ''
+    def notify [message: string] {
+      ^${notify-send} "Toggle Display" $message
+    }
+
+    # Outputs declared in the niri settings, identified as "make model serial"
+    let declared = open ${outputs}
+
+    # Connected outputs, resolved to their current connector
+    let connected = (
+      ^${niri} msg --json outputs
+      | from json
+      | values
+      | each {|output|
+          {
+            id: $"($output.make) ($output.model) ($output.serial | default 'Unknown')"
+            connector: $output.name
+            enabled: ($output.logical != null)
+          }
+        }
+    )
+
+    let missing = $declared | where name not-in ($connected | get id) | get name
+    if ($missing | is-not-empty) {
+      notify $"Não conectado: ($missing | str join ', ') — troca cancelada."
       exit 1
     }
 
-    let dp_on = ($outputs | get "HDMI-A-4" | get logical) != null
-    let hdmi_on = ($outputs | get "HDMI-A-3" | get logical) != null
-
-    if $dp_on {
-      ^${niri} msg output HDMI-A-4 off
-      ^${niri} msg output HDMI-A-3 on
-    } else if $hdmi_on {
-      ^${niri} msg output HDMI-A-3 off
-      ^${niri} msg output HDMI-A-4 on
-    } else {
-      ^${notify-send} "Toggle Display" "Nenhum dos dois displays está ligado — troca cancelada."
+    let states = $declared | each {|output|
+      $connected | where id == $output.name | first | merge $output
     }
+    let active = $states | enumerate | where {|row| $row.item.enabled }
+
+    if ($active | length) != 1 {
+      notify "É preciso exatamente uma tela ligada — troca cancelada."
+      exit 1
+    }
+
+    let current = $active | first
+    let next = $states | get (($current.index + 1) mod ($states | length))
+
+    # Enable the next output first so niri never runs without an output
+    ^${niri} msg output $next.connector on
+
+    if $next.mode != null {
+      let refresh = if $next.mode.refresh != null { $"@($next.mode.refresh)" } else { "" }
+      ^${niri} msg output $next.connector mode $"($next.mode.width)x($next.mode.height)($refresh)"
+    }
+
+    if $next.scale != null {
+      ^${niri} msg output $next.connector scale ($next.scale | into string)
+    }
+
+    ^${niri} msg output $current.item.connector off
   '';
 in
 {

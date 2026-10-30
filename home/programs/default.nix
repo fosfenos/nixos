@@ -33,5 +33,6 @@
     ./gaming
     ./kde-integration.nix
     ./display-switch.nix
+    # ./autolith.nix
   ];
 }
