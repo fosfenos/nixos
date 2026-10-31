@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (lib.lists) singleton;
+  inherit (lib.lists) head singleton;
   inherit (lib.modules) mkIf;
 in
 {
@@ -24,4 +24,13 @@ in
     pkgs.noto-fonts-lgc-plus
     pkgs.noto-fonts-color-emoji
   ];
+
+  fonts.fontconfig.defaultFonts.sansSerif = mkIf config.desktop.enable <| singleton "Lexend";
+
+  programs.dconf.profiles.user.databases =
+    mkIf config.desktop.enable
+    <| singleton {
+      settings."org/gnome/desktop/interface".font-name =
+        "${head config.fonts.fontconfig.defaultFonts.sansSerif} 9";
+    };
 }
