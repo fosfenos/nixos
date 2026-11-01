@@ -81,8 +81,6 @@
     url = "github:Maroka-chan/VPN-Confinement";
   };
 
-  # inputs.autolith.url = "github:lambda-symbolics/autolith";
-
   outputs =
     inputs@{
       self,

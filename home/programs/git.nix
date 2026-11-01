@@ -21,7 +21,7 @@ in
       receive.fsckObjects = true;
       transfer.fsckObjects = true;
 
-      url."ssh://git@github.com/".insteadOf = "https://github.com/";
+      url."ssh://git@github.com/".pushInsteadOf = "https://github.com/";
     }
   );
 }
