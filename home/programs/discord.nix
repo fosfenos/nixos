@@ -11,8 +11,15 @@ in
   home.packages = [
     (
       (pkgs.discord.override {
-        withOpenASAR = true;
+        # OpenAsar disabled: its module updater unconditionally purges
+        # `modules/pending`, which is read-only now that nixpkgs ships Discord's
+        # modules prebuilt from the store, aborting startup before any window opens.
+        # Revisit only if GooseMod/OpenAsar#251 reaches nixpkgs AND there is a
+        # concrete need (nixpkgs already disables Discord's own updater).
+        # withOpenASAR = true;
         withVencord = true;
+        # Chromium rejects Vulkan with --ozone-platform=wayland; force the GL path
+        commandLineArgs = "--disable-features=Vulkan";
       }).overrideAttrs
         (old: {
           nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.makeWrapper ];
