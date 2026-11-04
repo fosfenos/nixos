@@ -34,6 +34,8 @@ in
         Type = "dbus";
         BusName = "org.freedesktop.impl.portal.desktop.kde";
         ExecStart = "${pkgs.kdePackages.xdg-desktop-portal-kde}/libexec/xdg-desktop-portal-kde";
+
+        UnsetEnvironment = "QT_QPA_PLATFORMTHEME";
       };
     };
 
