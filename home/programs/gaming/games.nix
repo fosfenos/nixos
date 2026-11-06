@@ -1,4 +1,6 @@
 { pkgs, ... }:
 {
-  home.packages = [ ];
+  home.packages = [
+    pkgs.uzdoom
+  ];
 }
