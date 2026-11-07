@@ -1,5 +1,9 @@
 { pkgs, ... }:
 {
+  imports = [
+    ./mame.nix
+  ];
+
   home.packages = [
     # MULTI-SYSTEM
     pkgs.ares

@@ -11,13 +11,16 @@ in
   home.packages = [
     (
       (pkgs.discord.override {
-        # OpenAsar disabled: its module updater unconditionally purges
+        # TODO: OpenAsar disabled: its module updater unconditionally purges
         # `modules/pending`, which is read-only now that nixpkgs ships Discord's
         # modules prebuilt from the store, aborting startup before any window opens.
         # Revisit only if GooseMod/OpenAsar#251 reaches nixpkgs AND there is a
         # concrete need (nixpkgs already disables Discord's own updater).
-        # withOpenASAR = true;
-        withVencord = true;
+        withOpenASAR = false;
+        # TODO: re-enable once nixpkgs ships a Vencord release compatible with
+        # Discord's 2026-11-06 web client (webpack patching throws
+        # "i.A is not a constructor", leaving the client stuck on the splash).
+        withVencord = false;
         # Chromium rejects Vulkan with --ozone-platform=wayland; force the GL path
         commandLineArgs = "--disable-features=Vulkan";
       }).overrideAttrs
