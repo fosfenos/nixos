@@ -56,8 +56,38 @@ in
       pkgs.libnatpmp
     ];
 
-    serviceConfig.Type = "oneshot";
-    serviceConfig.ExecStart = getExe' natpmpRenew "natpmp-renew";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = getExe' natpmpRenew "natpmp-renew";
+
+      # SANDBOX
+      # Only what iptables needs inside the VPN namespace.
+      CapabilityBoundingSet = [
+        "CAP_NET_ADMIN"
+        "CAP_NET_RAW"
+      ];
+      NoNewPrivileges = true;
+
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+
+      ProtectClock = true;
+      ProtectControlGroups = true;
+      ProtectHostname = true;
+      ProtectKernelLogs = true;
+      ProtectKernelTunables = true;
+
+      RestrictAddressFamilies = [
+        "AF_INET"
+        "AF_NETLINK"
+        "AF_UNIX"
+      ];
+      RestrictSUIDSGID = true;
+      SystemCallArchitectures = "native";
+      SystemCallFilter = singleton "@system-service";
+    };
 
     vpnConfinement = {
       enable = true;

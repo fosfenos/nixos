@@ -41,7 +41,21 @@ in
     };
   };
 
-  services.resolved.enable = true;
+  services.resolved = {
+    enable = true;
+
+    settings.Resolve = {
+      # Fail closed: never fall back to plaintext DNS.
+      DNSOverTLS = "true";
+      # Route every lookup through the global servers below, not the DHCP-provided ones.
+      Domains = singleton "~.";
+    };
+  };
+
+  networking.nameservers = [
+    "1.1.1.2#security.cloudflare-dns.com"
+    "1.0.0.2#security.cloudflare-dns.com"
+  ];
 
   networking.nftables.enable = true;
 

@@ -2,18 +2,6 @@
   description = "Andi's NixOS!";
 
   nixConfig = {
-    extra-substituters = [
-      "https://cache.garnix.io/"
-      "https://nix-community.cachix.org/"
-      "https://niri.cachix.org/"
-    ];
-
-    extra-trusted-public-keys = [
-      "cache.garnix.io:CTFPyKSLcx5RMJKfLo5EEPUObbA78b0YQ2DTCJXqr9g="
-      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-      "niri.cachix.org-1:Wv00m07PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964="
-    ];
-
     experimental-features = [
       "cgroups"
       "flakes"
@@ -62,6 +50,7 @@
     url = "github:epireyn/niri-flake";
     inputs.xwayland-satellite-stable.url = "github:Supreeeme/xwayland-satellite/v0.8.3";
     inputs.nixpkgs.follows = "nixpkgs";
+    inputs.nixpkgs-stable.follows = "nixpkgs";
   };
   inputs.helium = {
     url = "github:amaanq/helium-flake";
@@ -75,6 +64,7 @@
   inputs.lanzaboote = {
     url = "github:nix-community/lanzaboote/v1.1.0";
     inputs.nixpkgs.follows = "nixpkgs";
+    inputs.pre-commit.follows = "";
   };
 
   inputs.vpn-confinement = {

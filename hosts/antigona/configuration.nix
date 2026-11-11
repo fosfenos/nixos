@@ -2,10 +2,14 @@
   lib,
   inputs,
   config,
+  self,
   ...
 }:
 let
+  inherit (lib.attrsets) attrValues;
+  inherit (lib.lists) elem foldl' singleton;
   inherit (lib.modules) mkAliasOptionModule;
+  inherit (lib.trivial) flip;
 in
 {
   imports = [
@@ -22,6 +26,21 @@ in
   secureboot.enable = true;
 
   programs.nh.flake = "${config.users.users.andi.home}/nixos";
+
+  # Keep every flake input source in the system closure, so `nh clean`
+  # never collects them and rebuilds keep working offline.
+  system.extraDependencies =
+    let
+      collect =
+        collected: parent:
+        (parent.inputs or { })
+        |> attrValues
+        |> flip foldl' collected (
+          collected: child:
+          if elem "${child}" collected then collected else collect (singleton "${child}" ++ collected) child
+        );
+    in
+    collect [ ] self;
 
   secrets.password.file = ./password.age;
   users.users.root.hashedPasswordFile = config.secrets.password.path;

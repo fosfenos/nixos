@@ -15,6 +15,8 @@ in
     packages = singleton pkgs.terminus_font;
   };
 
+  fonts.fontconfig.enable = config.desktop.enable;
+
   fonts.packages = mkIf config.desktop.enable [
     pkgs.lexend
     pkgs.nerd-fonts.jetbrains-mono
