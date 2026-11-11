@@ -157,11 +157,11 @@ in
 
     templates.git_push_bookmark = # python
       ''
-        "rgbcube/change-" ++ change_id.short()
+        "quimera/change-" ++ change_id.short()
       '';
 
     remotes."*" = {
-      auto-track-bookmarks = "rgbcube/*";
+      auto-track-bookmarks = "quimera/*";
       push-new-bookmarks = true;
     };
 

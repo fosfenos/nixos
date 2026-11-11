@@ -17,5 +17,7 @@ in
       "phoebus"
 
       "rpcs3"
+
+      "claude-code"
     ];
 }
