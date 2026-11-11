@@ -8,6 +8,76 @@ let
   inherit (lib.meta) getExe;
   inherit (lib.strings) concatMapStrings;
 
+  # Read-only nix frontend for the agent: allowlisted subcommands, forced
+  # --read-only / --no-write-lock-file, denied escape arguments, no IFD.
+  nixs = pkgs.callPackage (
+    { nix, writers }:
+    writers.writeNuBin "nixs" /* nu */ ''
+      def is-denied [ ]: string -> bool {
+        let argument = $in
+
+        let exact = [
+          "--arg-from-file"
+          "--arg-from-stdin"
+          "--commit-lock-file"
+          "--debugger"
+          "--eval-store"
+          "--include"
+          "--inputs-from"
+          "--option"
+          "--output-lock-file"
+          "--override-flake"
+          "--override-input"
+          "--recreate-lock-file"
+          "--reference-lock-file"
+          "--repair"
+          "--store"
+          "--to"
+          "--update-input"
+          "--write-to"
+          "-I"
+        ]
+
+        let prefixes = $exact | each {|argument|
+          if ($argument | str starts-with "--") {
+            $"($argument)="
+          } else {
+            $argument
+          }
+        }
+
+        ($argument in $exact) or ($prefixes | any {|prefix| $argument | str starts-with $prefix })
+      }
+
+      def --wrapped main [...arguments: string] {
+        let command = match $arguments {
+          ["--version"] => ["--version"]
+          ["help", ..$rest] => ["help", ...$rest]
+          ["config", "show", ..$rest] => ["config", "show", ...$rest]
+          ["eval", ..$rest] => ["eval", "--read-only", ...$rest]
+          ["registry", "list"] => ["registry", "list"]
+          ["flake", "archive", ..$rest] => ["flake", "archive", "--no-write-lock-file", ...$rest]
+          ["flake", "metadata", ..$rest] => ["flake", "metadata", "--no-write-lock-file", ...$rest]
+          ["flake", "show", ..$rest] => ["flake", "show", "--no-write-lock-file", ...$rest]
+          ["store", "info"] => ["store", "info"]
+          ["path-info", ..$rest] => ["path-info", ...$rest]
+          _ => {
+            print --stderr $"unsupported command: ($arguments | str join ' ')"
+            exit 64
+          }
+        }
+
+        let denied = $command | where { is-denied }
+        if ($denied | is-not-empty) {
+          print --stderr $"denied arguments: ($denied | str join ', ')"
+          exit 2
+        }
+
+        exec ${getExe nix} --option allow-import-from-derivation false ...$command
+      }
+    ''
+  ) { };
+
   statusLine = pkgs.writers.writeNuBin "claude-code-statusline" /* nu */ ''
     def format-duration [ms: int] {
       let total_s = $ms // 1000
@@ -235,6 +305,40 @@ let
     "jj version*"
     "jj workspace list*"
     "jj workspace root*"
+
+    "gh auth status*"
+    "gh cache list*"
+    "gh gist list*"
+    "gh gist view*"
+    "gh issue list*"
+    "gh issue status*"
+    "gh issue view*"
+    "gh label list*"
+    "gh pr checks*"
+    "gh pr diff*"
+    "gh pr list*"
+    "gh pr status*"
+    "gh pr view*"
+    "gh release list*"
+    "gh release view*"
+    "gh repo list*"
+    "gh repo view*"
+    "gh ruleset check*"
+    "gh ruleset list*"
+    "gh ruleset view*"
+    "gh run list*"
+    "gh run view*"
+    "gh search *"
+    "gh status*"
+    "gh variable get*"
+    "gh variable list*"
+    "gh workflow list*"
+    "gh workflow view*"
+
+    "cargo clippy*"
+    "cargo nextest*"
+
+    "nixs *"
   ];
 
   # Double slash: absolute filesystem path in Claude Code permission rules.
@@ -250,21 +354,38 @@ let
       justification = "Use `jj` for version control.";
     }
     {
+      commands = singleton "cargo check*";
+      justification = "Use `cargo clippy` instead of `cargo check`.";
+    }
+    {
+      commands = singleton "cargo test*";
+      justification = "Use `cargo nextest` instead of `cargo test`.";
+    }
+    {
       commands = [
         "find /nix/store"
         "find /nix/store *"
         "find /nix/store/"
         "find /nix/store/ *"
       ];
-      justification = "Never `find` over the entire `/nix/store`. Search specific store paths obtained from `nix flake archive --json` instead.";
+      justification = "Never `find` over the entire `/nix/store`. Search specific store paths obtained from `nixs flake archive --json` instead.";
     }
   ];
 in
 {
+  home.packages = singleton nixs;
+
   programs.claude-code.enable = true;
 
-  programs.claude-code.memory.text = concatMapStrings (instruction: "- ${instruction}\n") (
-    singleton "Prefer nix3 commands over nix2 commands."
+  programs.claude-code.context = concatMapStrings (instruction: "- ${instruction}\n") (
+    [
+      "Use `nixs eval`."
+      "Use `nixs flake archive`."
+      "Use `nixs flake metadata`."
+      "Use `nixs flake show`."
+      "Use `nixs path-info`."
+      "Prefer nix3 commands over nix2 commands."
+    ]
     ++ map ({ justification, ... }: justification) forbidden.rules
   );
 
@@ -282,14 +403,42 @@ in
         "LSP"
         "WebFetch"
         "WebSearch"
+        "TaskCreate"
+        "TaskUpdate"
+        "TaskGet"
+        "TaskList"
+        "TaskOutput"
+        "TaskStop"
       ];
     permissions.deny = concatMap (
       { commands, ... }: map (command: "Bash(${command})") commands
     ) forbidden.rules;
 
+    # BETTER
+    alwaysThinkingEnabled = true;
+    env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING = "1";
+    env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1";
+    env.DISABLE_AUTO_COMPACT = "1";
+    env.ENABLE_TOOL_SEARCH = "auto:5";
+    env.MAX_THINKING_TOKENS = "31999";
+
+    # LESS
+    skipWebFetchPreflight = true;
+    env.CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1";
     env.DISABLE_AUTOUPDATER = "1";
     env.DISABLE_ERROR_REPORTING = "1";
+    env.DISABLE_INSTALLATION_CHECKS = "1";
     env.DISABLE_TELEMETRY = "1";
+
+    # UNDOCUMENTED
+    env.CLAUDE_BASH_NO_LOGIN = "1";
+    env.CLAUDE_CODE_EAGER_FLUSH = "1";
+    env.CLAUDE_CODE_FORCE_GLOBAL_CACHE = "1";
+    env.CLAUDE_CODE_HIDE_ACCOUNT_INFO = "1";
+    env.CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY = "20";
+    env.CLAUDE_CODE_PLAN_V2_AGENT_COUNT = "5";
+    env.CLAUDE_CODE_PLAN_V2_EXPLORE_AGENT_COUNT = "5";
+    env.ENABLE_MCP_LARGE_OUTPUT_FILES = "1";
 
     # TOOLS
     hooks.WorktreeCreate = singleton {
@@ -305,9 +454,19 @@ in
       };
     };
 
+    enabledPlugins."clangd-lsp@claude-plugins-official" = true;
+    enabledPlugins."code-review@claude-plugins-official" = true;
+    enabledPlugins."code-simplifier@claude-plugins-official" = true;
+    enabledPlugins."kotlin-lsp@claude-plugins-official" = true;
+    enabledPlugins."ralph-loop@claude-plugins-official" = true;
+    enabledPlugins."rust-analyzer-lsp@claude-plugins-official" = true;
+
     # VISUAL
     attribution.commit = "";
     attribution.pr = "";
+
+    env.CLAUDE_CODE_DISABLE_TERMINAL_TITLE = "1";
+    env.DISABLE_COST_WARNINGS = "1";
 
     statusLine.type = "command";
     statusLine.command = getExe statusLine;
