@@ -171,7 +171,7 @@ in
       "rad"
     ];
     git.push = "origin";
-    git.sign-on-push = true;
+    revsets.git-sign-on-push = "~signed() & mine()";
 
     signing.backend = "ssh";
     signing.behavior = "drop"; # To not error on leftover signatures from the past.
