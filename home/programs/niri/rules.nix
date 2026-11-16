@@ -19,6 +19,33 @@
         matches = [ { is-focused = false; } ];
         opacity = 0.90;
       }
+
+      {
+        matches = [
+          {
+            app-id = "^org\\.kde\\.haruna$";
+            is-focused = false;
+          }
+        ];
+        opacity = 1.0;
+      }
+
+      {
+        matches = [ { app-id = "^org\\.keepassxc\\.KeePassXC$"; } ];
+        block-out-from = "screencast";
+      }
+    ];
+
+    layer-rules = [
+      {
+        matches = [ { namespace = "^notifications$"; } ];
+        block-out-from = "screencast";
+      }
+
+      {
+        matches = [ { namespace = "^wallpaper$"; } ];
+        place-within-backdrop = true;
+      }
     ];
   };
 }

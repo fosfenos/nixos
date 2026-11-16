@@ -59,7 +59,7 @@ in
 
     environment.systemPackages = [
       pkgs.kdePackages.qtwayland
-      inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.xwayland-satellite-stable
+      inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.xwayland-satellite-unstable
     ];
   };
 }

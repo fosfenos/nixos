@@ -1,5 +1,6 @@
 {
   lib,
+  inputs,
   pkgs,
   ...
 }:
@@ -10,15 +11,12 @@ in
 {
   programs.niri = {
     enable = true;
-    package = pkgs.niri;
+    package = inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.niri-unstable;
 
     settings = {
       prefer-no-csd = true;
-
       hotkey-overlay.skip-at-startup = true;
-
       overview.workspace-shadow.enable = false;
-      overview.backdrop-color = "#24181C";
 
       gestures.hot-corners = {
         top-left = false;

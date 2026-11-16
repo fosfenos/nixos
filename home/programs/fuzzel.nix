@@ -1,6 +1,7 @@
 {
   lib,
   pkgs,
+  config,
   ...
 }:
 let
@@ -14,6 +15,8 @@ in
     settings = {
       main = {
         terminal = getExe pkgs.ghostty;
+        # Spawn through niri, so apps are children of the compositor, not of the launcher.
+        launch-prefix = "${getExe config.programs.niri.package} msg action spawn --";
         layer = "overlay";
       };
 
