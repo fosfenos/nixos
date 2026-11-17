@@ -1,0 +1,566 @@
+# MIGRATION.md — Context for AI assistants
+
+This file tells an AI assistant working **locally in this repository** what the
+owner is trying to achieve, what has already been decided, what is still open,
+and how to work. Read it fully before proposing structural changes.
+
+Authority order when instructions conflict:
+
+1. The owner's message in the current session.
+2. The project rules (style and tooling rules, summarized in §12).
+3. This file.
+4. Upstream documentation and examples. **Do not assume this repository follows
+   upstream examples.** Adapt to the architecture described here.
+
+If a decision is marked **OPEN** below, do not pick it silently. Present the
+options with trade-offs and ask.
+
+---
+
+## 1. Owner and environment
+
+- Owner: Andi. Works alone on this repository.
+- Two hosts:
+  - **antigona** — primary desktop (Ryzen 5700X, Intel Arc B580, 120 GB SSD +
+    1 TB HDD). The only machine where the repository is cloned and the only
+    deployment source.
+  - **sibila** — Dell laptop (i3-6006U, HD 520) repurposed as a 24/7 headless
+    server (seedbox, storage). No repository clone; deployed remotely from
+    antigona over SSH (port 2222, root by key).
+- There is **no other development machine**. Ignore any older note that
+  mentions an Arch Linux build machine or a USB key that provides boot keys;
+  both are obsolete.
+- Shell: **nushell**. Every command you suggest must be idiomatic nushell
+  (`glob`, not `find`; `o+e>|`, not `2>&1`; nushell pipelines and structured
+  data). Do not write bash one-liners for the owner to run.
+- Version control: **jj (Jujutsu)**. Never use `git`. New files must be tracked
+  with `jj file track <path>` before any flake evaluation can see them.
+- Forge: Codeberg.
+- System management: **nh** (`nh os build`, `nh os test`, `nh os switch`,
+  `nh os boot`, `nh clean`). Avoid `nixos-rebuild` and never suggest `nix-env`.
+- Privilege escalation: `run0`. There is no `sudo` on the hosts.
+- Nix access for the agent: `nixs`, a read-only wrapper around `nix` with
+  `allow-import-from-derivation = false`. Allowed: `nixs eval`,
+  `nixs flake archive`, `nixs flake metadata`, `nixs flake show`,
+  `nixs path-info`. Use nix3 commands only.
+- Never `find` over `/nix/store`. Run `nixs flake archive --json` once and then
+  search the literal store paths it printed.
+
+---
+
+## 2. Values (why the system is built this way)
+
+These are the criteria to judge every proposal against.
+
+- **Single source of truth.** The flake describes the whole infrastructure. No
+  second reconciliation loop, no state that must be fixed by hand, no silent
+  overrides. "A NixOS configuration is a growing list of things you have decided
+  to never fix manually again." Any recurring manual step is a candidate for
+  automation or declarative description.
+- **Declarative over imperative.** If a declarative equivalent exists, the
+  imperative one is wrong here. Activation scripts are a last resort; prefer
+  systemd units, tmpfiles rules and generated files.
+- **Immutability.** The running system should be a pure function of the flake.
+  Mutable runtime state is a liability to be minimized, isolated and declared
+  (see impermanence, §8). Distinguish runtime-mutable files (e.g. Chromium
+  `Preferences`) from declarative configuration; never place the former under
+  managed config files.
+- **Functional style.** No `rec`, no hidden mutation, no `builtins.` in modules.
+  Data flows through the module system; values are computed, not duplicated.
+  Prefer pipelines (`|>`, `<|`) and small pure functions.
+- **No IFD.** Evaluation must never build derivations to obtain data. Any design
+  that needs `importJSON (some derivation)` or generated Nix code (e.g.
+  crate2nix `generatedCargoNix`) is rejected for the core configuration.
+- **Simplicity over abstraction.** A module exists only when it is a distinct
+  logical unit or gives real reuse. Do not split files to make them shorter. Do
+  not wrap a single upstream option in a custom option: the import is the
+  toggle. Custom options only where there is real composition logic.
+- **Single rigid criterion over case-by-case.** When a line is drawn (e.g. "all
+  toolchain LSPs live in per-project environments"), it applies everywhere.
+  Deliberate exceptions are documented in a README, never embedded silently.
+- **`mkForce` is not a conflict silencer.** It can drop contributions from other
+  modules. Use `mkDefault` on shared definitions and plain assignment for
+  per-host values.
+- **Security by construction.** Secure Boot (Lanzaboote) on both hosts,
+  `security.protectKernelImage`, `security.lockKernelModules` on sibila,
+  qBittorrent confined to a VPN namespace (`vpn-confinement`), no graphical
+  polkit agent, no GUI apps that need privilege elevation. Pending TODO:
+  re-enable `module.sig_enforce=1` and `lockdown=confidentiality` once NixOS
+  embeds module-signing certificates in the kernel. Keep the attack surface
+  small: a service stays only if it solves a real problem for the owner.
+- **Reproducibility and redeployability.** Installing a clean machine should
+  take one command and no manual steps.
+- **Long-term direction.** Interest in formal design, efficiency, sandboxing per
+  application/project, and operating-system ideas closer to the Xerox systems
+  (environment as a coherent, introspectable whole).
+
+---
+
+## 3. Current state (before migration)
+
+All paths are relative to the repository root (`nixos/`).
+
+| Area | Current implementation |
+| --- | --- |
+| Entry point | `flake.nix` with a `mkHost hostConfig homeConfig` function; `specialArgs = { inherit self inputs; }` |
+| Outputs | `nixosConfigurations.{antigona,sibila,antigona-iso,sibila-iso}`, `formatter` |
+| Shared NixOS modules | `hosts/system/*.nix`, all imported by `hosts/system/default.nix` |
+| Flags | `desktop.enable`, `secureboot.enable`, `iso.enable` |
+| Per-host | `hosts/<host>/configuration.nix`, `hardware.nix`, `report.json` (nixos-facter) |
+| Home | Home Manager under `home/` (~35 files; heavy use of `home.packages`, `xdg.configFile`, `xdg.mimeApps`, niri-flake's HM `programs.niri.settings`, 4 `home.activation` scripts) |
+| Secrets | agenix; `secrets.nix` + `keys.nix`; host identity `/etc/ssh/ssh_host_ed25519_key`; personal identity `~/.ssh/andi` |
+| Host identity duplication | sibila's IP `192.168.100.143` hard-coded in `hosts/antigona/sibila.nix`; SSH port read across configurations via `self.nixosConfigurations.sibila`; keys in `keys.nix`; host enum in `home/hosts.nix` |
+| Disks | antigona: btrfs, no encryption, no disko. sibila: disko, LUKS2 + btrfs, remote unlock via dropbear in initrd |
+| Dev environments | separate `nix-devshells/` flake with per-language templates, each with its own `flake.lock` |
+| AI tooling | Claude Code configured in `home/programs/slop.nix` (permissions, `nixs`, forbidden commands) |
+
+Untouched by the migration: antigona's 1 TB HDD (`/mnt/cornucopia/disk0`,
+ext4) and sibila's external disk (`/srv/external0`, ext4).
+
+---
+
+## 4. Target architecture: flake-parts + Dendritic Pattern
+
+### 4.1 Principles
+
+- The top-level configuration is **flake-parts**.
+- **Every Nix file that is not an entry point is a flake-parts module**, named
+  `*.mod.nix`, discovered and imported automatically.
+- Each top-level module implements **one feature across every configuration it
+  applies to** (system, `$HOME`, persistence, firewall, unfree allowance), and
+  its path names that feature. Files can be moved, renamed or split freely.
+- Lower-level modules (NixOS, hjem) are stored as **option values** of the
+  top-level configuration (`deferredModule`), and merged by name.
+- **No `specialArgs` / `extraSpecialArgs`.** Values are shared by reading the
+  top-level `config` and `inputs` from the enclosing flake-parts module.
+- Exceptions to auto-import, documented in a README:
+  - `*.pkg.nix` — `callPackage`-style package files.
+  - `entities.nix` — plain data (public keys) that must also be readable by the
+    agenix CLI from `secrets.nix`.
+
+### 4.2 Entry points
+
+- `flake.nix` holds only `nixConfig`, `inputs`, and
+  `outputs = inputs: import ./flake.output.nix inputs;`. The indirection lets
+  Nix prompt for the `pipe-operators` experimental feature before it has to
+  parse files that use it.
+- `flake.output.nix` calls `flake-parts.lib.mkFlake`, extends `lib`
+  (`lib.extend`, merging every file under `lib/`), and imports every
+  `**/*.mod.nix`.
+
+### 4.3 Target layout
+
+```
+nixos/
+  flake.nix
+  flake.output.nix
+  entities.nix                 # plain data: people and host public keys
+  secrets.nix                  # agenix; imports ./entities.nix
+  lib/                         # lib.extend: types.dns.{label,name,rrset}, helpers
+  options/                     # flake-outputs, dns, unfree
+  hosts/antigona/              # antigona.mod.nix, hardware.mod.nix, report.json
+  hosts/sibila/                # sibila.mod.nix, qbittorrent.mod.nix, power.mod.nix, report.json
+  modules/                     # one file per feature
+  packages/                    # one .mod.nix per package; environments.mod.nix
+```
+
+### 4.4 Module outputs
+
+`options/flake-outputs.mod.nix` redeclares `flake.nixosModules` (and a
+`flake.homeModules` with `_class = "hjem"`) so every stored module gets a
+stable `key` (`_file#kind.name`) for deduplication and a `_class` for type
+safety. Upstream flake-parts does not set `key`, so the same module imported
+twice is not deduplicated.
+
+### 4.5 Flags become aggregate modules (recommended, confirm before phase 3)
+
+The Dendritic Pattern treats `enable` options as an anti-pattern: importing a
+module enables its feature. The owner's flags are replaced by a **small number
+of aggregate names**, and features write into the aggregate they belong to:
+
+| Today | Target |
+| --- | --- |
+| always imported by `hosts/system/default.nix` | `flake.nixosModules.base` |
+| `desktop.enable = true` | host imports `flake.nixosModules.desktop` |
+| `desktop.enable = false` + `ssh-server.nix` | host imports `flake.nixosModules.server` |
+| `secureboot.enable = true` | host imports `flake.nixosModules.secureboot` |
+| `iso.enable = true` | `flake.nixosModules.iso`, used only by `.IMAGE` |
+
+Avoid "lower-level module name proliferation": do not create one named module
+per feature that hosts must list. A flag remains acceptable only when **one**
+module must vary internally in a way an aggregate cannot express.
+
+### 4.6 Feature module example
+
+```nix
+# nixos/modules/audio.mod.nix
+{
+  flake.nixosModules.desktop =
+    { pkgs, ... }:
+    {
+      services.pipewire.enable = true;
+
+      home.packages = [ pkgs.helvum ];
+
+      preservation.preserveAt."/persist".users.andi.directories = [ ".local/state/wireplumber" ];
+    };
+}
+```
+
+`home` is a NixOS-level alias (`mkAliasOptionModule [ "home" ] [ "hjem" "users" "andi" ]`).
+System config, `$HOME` config and persistence of a feature live in one file.
+
+---
+
+## 5. Host identity: the DNS tree
+
+### 5.1 Idea
+
+Hosts are not defined as `nixosConfigurations` by hand. Each host is a node in
+a DNS-shaped attribute tree under `flake.dns`, with labels in **reverse
+order** (root first, like Java package names):
+`sibila.home.arpa` → `flake.dns.arpa.home.sibila`.
+
+The node holds DNS data (records) and the machine's NixOS module (`SYSTEM`).
+Everything else — the evaluated system, deploy script, installer, ISO,
+`/etc/hosts` entries, SSH `known_hosts`, SSH client config — is **derived from
+the node in the same evaluation**, with no IFD and no second evaluation.
+
+Reference implementation to adapt: `options/dns.mod.nix` and `lib/dns.nix`
+from the ncc inspiration files (a trie of DNS records with `RECORDS`,
+`ZONE_RECORDS`, `ZONE_RECORDS_RENDERED`).
+
+### 5.2 Conventions
+
+- Zone: `home.arpa` (RFC 8375, reserved for home networks). **OPEN**, see §10.
+- Child labels are lowercase. **Uppercase attribute names are reserved** for
+  record types (`A`, `AAAA`, `CNAME`, `TXT`) and derived/meta options
+  (`SYSTEM`, `NIXOS`, `DEPLOY`, ...). An uppercase child label is a type error.
+- `FQDN` is a root-first label list derived from the option location
+  (`options.FQDN.loc |> init |> drop 2`, dropping `flake` and `dns`).
+- Start with only `A`, `AAAA`, `CNAME`, `TXT`. Do **not** port the SSHFP
+  generation from the inspiration's `lib/systems.nix`: it uses
+  `importJSON` of a derivation (IFD). SSH host keys go into
+  `programs.ssh.knownHosts` directly from `entities.nix`.
+
+### 5.3 Node options to add
+
+| Option | Kind | Meaning |
+| --- | --- | --- |
+| `SYSTEM` | `nullOr deferredModule` | NixOS module of the machine at this name; multiple files may define it and they merge |
+| `SSH_HOST_KEY` | `nullOr str` | Host public key, from `entities.nix` |
+| `HOSTNAME` | readOnly `str` | FQDN rendered without trailing dot |
+| `NIXOS` | readOnly `nullOr raw` | `lib.nixosSystem` of `SYSTEM` plus `networking.hostName`/`networking.domain` derived from `FQDN` |
+| `DEPLOY` | readOnly `nullOr package` | Nushell script with the system `toplevel` in its closure: `nix copy` to `ssh-ng://root@HOSTNAME`, set the system profile, run `switch-to-configuration` (`--mode switch|boot|test`) |
+| `INSTALL` | readOnly `nullOr package` | disko script + `nix copy` + `nixos-install --system <toplevel>`, run from a live ISO |
+| `IMAGE` | readOnly `nullOr package` | `(NIXOS.extendModules { modules = [ nixosModules.iso ]; }).config.system.build.isoImage` |
+| `SYSTEMS` | readOnly | List of descendant nodes with `SYSTEM != null` |
+
+Usage:
+
+```nu
+nix run .#dns.arpa.home.sibila.DEPLOY
+nix run .#dns.arpa.home.sibila.DEPLOY -- --mode test
+nix build .#dns.arpa.home.sibila.IMAGE
+```
+
+### 5.4 Projections
+
+- `flake.nixosConfigurations.<label>` = each node's `NIXOS`, so `nh os switch`
+  keeps working locally on antigona.
+- `flake.nixosModules.base` receives `networking.hosts`,
+  `programs.ssh.knownHosts` and the SSH client config (port 2222, user root)
+  generated from the tree. The hard-coded IP in `hosts/antigona/sibila.nix` and
+  the cross-configuration read of `self.nixosConfigurations.sibila` disappear.
+- sibila's initrd dropbear `authorizedKeys` come from `entities.nix`.
+
+### 5.5 Pitfall
+
+Never use `lib.attrsets.collect` (or any generic recursive walk) over the DNS
+tree. It would descend into `NIXOS` and evaluate whole systems. Walk only
+freeform children, as the inspiration's `ZONE_RECORDS` does
+(`filterAttrs (name: _: !(options ? ${name}))`).
+
+### 5.6 Host definition example
+
+```nix
+# nixos/hosts/sibila/sibila.mod.nix
+{ config, ... }:
+{
+  flake.dns.arpa.home.sibila = {
+    A = "192.168.100.143";
+    SSH_HOST_KEY = (import ../../entities.nix).hosts.sibila;
+
+    SYSTEM.imports = [
+      config.flake.nixosModules.base
+      config.flake.nixosModules.server
+      config.flake.nixosModules.secureboot
+    ];
+  };
+}
+```
+
+---
+
+## 6. `$HOME`: hjem instead of Home Manager
+
+### 6.1 What hjem is
+
+hjem only manages files, packages and session variables in `$HOME`
+(`hjem.users.<name>.{files,xdg.config.files,xdg.data.files,packages,environment.sessionVariables}`),
+linked atomically by **smfh** from a manifest via a systemd service. It has no
+`programs.*` module collection. Each Home Manager program module becomes a
+package plus a config file written by hand (formats via `generator` + `value`,
+e.g. `lib.generators.toINI`, `pkgs.formats.*`).
+
+### 6.2 Translation table
+
+| Home Manager | Target |
+| --- | --- |
+| `home.packages` | `home.packages` (alias of `hjem.users.andi.packages`) |
+| `xdg.configFile`, `xdg.dataFile`, `home.file` | `home.xdg.config.files`, `home.xdg.data.files`, `home.files` |
+| niri-flake HM `programs.niri.settings` | `config.kdl` written directly as `/* kdl */ ''...''`; niri-flake's NixOS module still provides package and session (**OPEN**, §10) |
+| `xdg.mimeApps`, `xdg.userDirs`, `xdg.desktopEntries` | `mimeapps.list` and `user-dirs.dirs` via generators; `.desktop` files as files |
+| `services.mako/swayidle/cliphist`, `systemd.user.services.*` | NixOS `systemd.user.services` with `wantedBy = [ "graphical-session.target" ]` |
+| `programs.{ghostty,fuzzel,helix,zathura,swaylock,swappy,emacs,nushell,ssh,claude-code}` | package + config file; `direnv` and `zoxide` via NixOS modules |
+| `home.sessionVariables` | NixOS `environment.sessionVariables` (nushell does not source hjem's POSIX env script) |
+| `home.activation.*` | directory creation → `systemd.user.tmpfiles.rules`; commands (e.g. `kbuildsycoca6`) → user oneshot service ordered after hjem's linker |
+| `home.pointerCursor`, `gtk.enable` | `icons/default/index.theme`, `gtk-3.0/settings.ini`, `XCURSOR_*` |
+
+### 6.3 Rules
+
+- During migration, Home Manager and hjem may coexist but must **never manage
+  the same file**. Migrate file by file; remove the HM definition in the same
+  change.
+- With an ephemeral `$HOME`, set hjem's clobbering so files are (re)linked
+  every boot even without the previous manifest.
+- Do not introduce hjem-rum: it re-adds the abstraction layer being removed and
+  declares itself beta.
+- Verify by comparing generated files (HM `home-files` vs the hjem manifest:
+  `nixs eval .#nixosConfigurations.antigona.config.hjem.users.andi.files --json`).
+
+---
+
+## 7. Development environments: `buildEnv` packages, not devShells
+
+### 7.1 Decision
+
+Per-language environments are **packages** built with `pkgs.buildEnv`, in the
+main flake (`perSystem.packages.<language>` after the flake-parts migration,
+`packages.x86_64-linux.<language>` before it). This follows ncc's
+`packages/environments/environments.mod.nix`.
+
+- One `nixpkgs` pin shared with the system. The separate `nix-devshells/` flake,
+  its per-template `flake.lock` files and `scripts/update-templates.nu` are to
+  be removed once projects switch over.
+- A single package needs no `buildEnv` (`racket = pkgs.racket;`).
+- Environment variables cannot be exported by `buildEnv`; set them with
+  `makeWrapper`/`wrapProgram` in `postBuild` (e.g. `RUST_SRC_PATH` on
+  `rust-analyzer`).
+- Global system closure keeps only document-format LSPs (nil, nixfmt, texlab,
+  markdown-oxide, yaml-language-server, vscode-langservers-extracted). All
+  toolchain-coupled compilers and LSPs live in environments.
+
+### 7.2 Use
+
+Interactive:
+
+```nu
+nix shell .#rust
+```
+
+Per project with direnv (nix-direnv's `use flake` loads devShells, not
+packages):
+
+```bash
+nix build --out-link .direnv/env path:<repo>/nixos#rust
+PATH_add .direnv/env/bin
+watch_file <repo>/nixos/flake.lock
+```
+
+The out-link is a GC root, so `nh clean` keeps the environment. Emacs picks it
+up through `envrc`.
+
+### 7.3 Limits
+
+`buildEnv` does not run `mkShell` setup hooks (no `NIX_CFLAGS_COMPILE`, no
+`PKG_CONFIG_PATH`). Projects that link against nixpkgs libraries (e.g. the
+CHIP-8 SDL frontend) keep a `devShell` in **their own** flake. Code that lives
+inside this repository may follow ncc's `lib.rust.package` idea (package,
+devShell and checks from one source), but **without** crate2nix
+`generatedCargoNix`, which is IFD. Rust projects use Bazel (`rules_rust`,
+`rules_nixpkgs`); the Rust compiler pinned by `rules_rust` is a documented
+exception to the flake lock.
+
+---
+
+## 8. Storage: bcachefs + impermanence
+
+### 8.1 History (do not repeat old mistakes)
+
+- antigona previously moved **away** from a tmpfs root because an allowlist
+  model (persist only what is listed) was more friction than a denylist model at
+  the time. sibila moved away from impermanence when it became a 24/7 server.
+- The owner now wants impermanence again, after a RAM upgrade planned for
+  December 2026. Treat this phase as deliberate and not yet started.
+
+### 8.2 Target layout per host
+
+ESP (vfat) at `/boot`; one encrypted partition holding bcachefs with
+subvolumes `/nix` and `/persist`; `/` on tmpfs. Declared with disko inside the
+host's `SYSTEM`, so `.INSTALL` formats and installs in one command.
+
+### 8.3 Constraints already known
+
+- **Encryption: LUKS2 under bcachefs, not bcachefs native encryption.** LUKS2
+  integrates with `systemd-cryptsetup-generator` and
+  `systemd-tty-ask-password-agent` (remote initrd unlock over dropbear on
+  sibila) and has keyslots (a second slot with a memorized recovery passphrase
+  is a requirement for sibila). Native bcachefs encryption has one key and no
+  mature remote-unlock hooks. Same criterion on both hosts.
+- **bcachefs is an out-of-tree module since Linux 6.18.** NixOS installs it
+  automatically when a bcachefs filesystem is declared. antigona uses
+  `linuxPackages_latest` for the Arc B580 (`xe` driver): before each
+  `nix flake update`, confirm the bcachefs module builds for the new kernel; if
+  not, pin the kernel until it does. Re-enabling `module.sig_enforce=1` will
+  require the bcachefs module to be signed too.
+- `security.lockKernelModules` on sibila is compatible: the module loads in the
+  initrd before locking.
+- disko: the inspiration uses `RGBCube/disko/fix-bcachefs-unlock`; test upstream
+  disko in a VM first, switch to the fork only if unlocking fails.
+
+### 8.4 Persistence
+
+Use **preservation** (nix-community): mounts in the systemd initrd, no
+activation scripts. Each feature declares its own persisted paths in its own
+`.mod.nix` (see §4.6). Required baseline:
+
+| Path | Why | Host |
+| --- | --- | --- |
+| `/etc/ssh/ssh_host_ed25519_key` | agenix identity; point `age.identityPaths` at `/persist/...` directly to avoid mount-order races | both |
+| `/var/lib/sbctl` | Secure Boot keys; losing them breaks Lanzaboote signing | both |
+| `/var/lib/nixos` | UID/GID allocation map | both |
+| `/etc/machine-id`, `/var/lib/systemd`, `/var/log` | systemd state and journal | both |
+| `/var/lib/qbittorrent` (+ any kept service state) | service state | sibila |
+| `~/.ssh/andi`, Helium profile (`~/.config/net.imput.helium`), KeePassXC database, jj repositories, `~/games`, nushell history, Emacs state | user data | antigona |
+
+A missing path only shows up after the next reboot: test every change in a VM
+(`virtualisation.vmVariantWithDisko`) before deploying.
+
+---
+
+## 9. Migration phases
+
+Work happens on a separate jj bookmark (`dendritic`). Every phase ends with both
+hosts deployable and a `jj commit`.
+
+1. **Preparation.** Build and record the current `toplevel` store paths of both
+   hosts as a baseline.
+2. **flake-parts skeleton.** `flake.output.nix`, auto-import, `lib.extend`,
+   `options/flake-outputs.mod.nix`; move `mkHost` unchanged into a `.mod.nix`.
+   Done when `dix` against the baseline shows no difference.
+3. **Dendritic modules.** Convert `hosts/system/*` and `hosts/<host>/*` into
+   feature `.mod.nix` files writing into `nixosModules.{base,desktop,server,secureboot,iso}`;
+   remove `specialArgs` and flags. Done when `dix` is empty or every difference
+   is explained, and `nix flake check` passes.
+4. **DNS tree.** `options/dns.mod.nix`, `entities.nix`, hosts as nodes,
+   derived `nixosConfigurations`, generated hosts/SSH config; delete the IP
+   literal and the `*-iso` configurations. Done when
+   `nix run .#dns.arpa.home.sibila.DEPLOY` deploys sibila and `.IMAGE` builds.
+5. **hjem.** Add the input and the `home` alias; migrate `home/` file by file;
+   remove the `home-manager` input at the end. Done when no reference to Home
+   Manager remains and the niri session starts with identical config files.
+6. **Environments.** Add `packages/environments.mod.nix`; switch project
+   `.envrc` files; delete `nix-devshells/`. (Can be done before the migration in
+   the current `flake.nix`.)
+7. **bcachefs + preservation** (after the RAM upgrade). VM test of `.INSTALL`,
+   then sibila (tests remote unlock), then antigona, with backups of `/home`,
+   `/var/lib/sbctl` and `/var/lib/qbittorrent`. Done when both hosts survive two
+   consecutive reboots without losing declared state.
+
+Finally: document exceptions in READMEs, delete `keys.nix` and `mkHost`, merge
+the bookmark.
+
+---
+
+## 10. Open decisions (ask before choosing)
+
+| Decision | Options | Current recommendation | Needed by |
+| --- | --- | --- | --- |
+| Flags | keep `enable` options · aggregate modules | aggregates | phase 3 |
+| DNS zone | `home.arpa` · `.internal` · own domain | `home.arpa` | phase 4 |
+| Data for agenix | `entities.nix` exception · generate `secrets.nix` | `entities.nix` | phase 4 |
+| `DEPLOY` mechanism | `toplevel` in closure + `nix copy` + `switch-to-configuration` · wrapper around `nh os switch --target-host` | `toplevel` in closure for remote hosts; `nh` stays for local antigona | phase 4 |
+| niri configuration | hand-written KDL · evaluate niri-flake's settings module standalone · nixpkgs `programs.niri` | hand-written KDL | phase 5 |
+| `/home` | tmpfs + allowlist · persisted subvolume | tmpfs + allowlist, start generous | phase 7 |
+| sibila services | keep Jellyfin + Samba · storage + seedbox only | owner is evaluating removal | any |
+
+---
+
+## 11. How to respond
+
+For every proposal:
+
+1. Explain the problem.
+2. Explain the solution conceptually.
+3. Show the code.
+4. Justify why it is idiomatic in the Nix ecosystem.
+5. State the impact on: boot, initrd, encryption, persistence, maintenance,
+   reproducibility, deployment.
+
+Also:
+
+- Deliver code changes as **unified diffs** (`patch -p1` compatible), never full
+  file replacements. The owner applies them by hand to read them.
+- Always give the **full path** of every file to edit.
+- Compare alternatives whenever more than one reasonable solution exists.
+- Check whether the existing mechanisms (aggregate modules, DNS tree, flags
+  where still present) can express the change before proposing new modules,
+  helpers or layers.
+- No broad refactors without a concrete technical benefit.
+- Prefer changes that make installing a new machine simpler.
+- When context is missing, ask; do not invent architecture details.
+- Verify claims about Nix behavior with `nixs eval` / `nixs flake show` instead
+  of guessing.
+
+---
+
+## 12. Code style (summary of the project rules)
+
+- Dendritic Pattern: flake-parts `*.mod.nix` auto-discovery.
+- `let inherit (lib.<full.path>) foo;` (e.g. `lib.lists.head`), never
+  `inherit (lib) foo` unless `foo` has no submodule path.
+- No `builtins.` in modules. Never `rec`; use `lib.fixedPoints.fix` if needed.
+- Prefer `lib.lists.singleton` over one-element lists.
+- Prefer `<|` when the parenthesized expression is the last argument
+  (`mkIf cond <| toJSON { ... }`); not with `if`, `let` or lambdas on the right.
+- Prefer `foo.bar = mkIf cond value;` over `foo = mkIf cond { bar = value; };`.
+- Never put values in `let` that duplicate module options; reference
+  `config.*`. `let` is for computed derivations, helpers and `getExe` shortcuts.
+- `${getExe pkgs.x}` instead of bare command names in aliases and scripts.
+- `/* lang */` before every multi-line code string (`/* nu */ ''`, `/* bash */ ''`, `/* kdl */ ''`).
+- Section comments uppercase without period (`# DOCK`). All comments in English.
+- Empty line between unrelated options. Module key order: environment
+  variables, aliases, packages, XDG config, program-specific configuration.
+- Inline packages via `pkgs.callPackage ({ ... }: ...) { }`; inline sources via
+  `writeText` directly in `src`.
+- A package that is its own concern gets its own `.mod.nix` with its `perSystem`
+  definition.
+- Long-form CLI flags in files and scripts.
+- Never `toString` a path that must keep derivation context; use `"${path}"`.
+- KDE applications (without Plasma) on Linux: Dolphin, Ark, etc.
+- Use `jq` rather than Python to process JSON.
+
+---
+
+## 13. References
+
+- Dendritic Pattern: https://github.com/mightyiam/dendritic
+- flake-parts: https://flake.parts
+- hjem: https://github.com/feel-co/hjem
+- preservation: https://github.com/nix-community/preservation
+- RFC 8375 (`home.arpa`): https://www.rfc-editor.org/rfc/rfc8375
+- bcachefs on NixOS after Linux 6.18: https://discourse.nixos.org/t/bcachefs-with-future-kernel-versions/71713
+- Inspiration (ncc): `options/dns.mod.nix`, `options/flake-outputs.mod.nix`,
+  `lib/dns.nix`, `lib/systems.nix`, `packages/deploy-and-rollback/deploy.mod.nix`,
+  `packages/environments/environments.mod.nix`
