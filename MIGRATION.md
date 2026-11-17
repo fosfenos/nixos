@@ -71,10 +71,20 @@ These are the criteria to judge every proposal against.
 - **No IFD.** Evaluation must never build derivations to obtain data. Any design
   that needs `importJSON (some derivation)` or generated Nix code (e.g.
   crate2nix `generatedCargoNix`) is rejected for the core configuration.
-- **Simplicity over abstraction.** A module exists only when it is a distinct
-  logical unit or gives real reuse. Do not split files to make them shorter. Do
-  not wrap a single upstream option in a custom option: the import is the
-  toggle. Custom options only where there is real composition logic.
+- **Good abstraction, not less abstraction.** Abstraction is welcome, and
+  encouraged, when it is good:
+  - it names a real concept of the domain (a host is a DNS node, a feature is a
+    module, an environment is a package);
+  - it has an explicit contract: typed options, documented semantics,
+    `readOnly` derived values;
+  - it removes duplication or makes invalid states unrepresentable (e.g. the
+    type check that rejects uppercase DNS labels);
+  - it composes through the module system instead of around it.
+
+  Reject abstraction that only hides code, renames upstream options, wraps a
+  single upstream option (the import is the toggle), splits files just to make
+  them shorter, or exists for hypothetical future reuse. The test: after the
+  abstraction, is the system easier to reason about as a whole?
 - **Single rigid criterion over case-by-case.** When a line is drawn (e.g. "all
   toolchain LSPs live in per-project environments"), it applies everywhere.
   Deliberate exceptions are documented in a README, never embedded silently.
