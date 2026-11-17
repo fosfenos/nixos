@@ -212,7 +212,7 @@ module must vary internally in a way an aggregate cannot express.
 
       home.packages = [ pkgs.helvum ];
 
-      preservation.preserveAt."/persist".users.andi.directories = [ ".local/state/wireplumber" ];
+      persist.mountpoints = [ "/var/lib/alsa" ];
     };
 }
 ```
@@ -414,20 +414,74 @@ exception to the flake lock.
 - The owner now wants impermanence again, after a RAM upgrade planned for
   December 2026. Treat this phase as deliberate and not yet started.
 
-### 8.2 Target layout per host
+### 8.2 Model: one bcachefs subvolume per persisted directory (from ncc)
 
-ESP (vfat) at `/boot`; one encrypted partition holding bcachefs with
-subvolumes `/nix` and `/persist`; `/` on tmpfs. Declared with disko inside the
-host's `SYSTEM`, so `.INSTALL` formats and installs in one command.
+The design follows ncc's `persist.mod.nix`. There is **no `/persist` directory,
+no bind mounts and no impermanence/preservation module**:
+
+- `/` is a tmpfs (`disko.devices.nodev."root"`, `size=25%`, `mode=755`).
+- One bcachefs filesystem per host (`disko.devices.bcachefs_filesystems."<host>.persist"`).
+- Every entry of `persist.mountpoints` becomes **its own subvolume, mounted
+  directly at its real path** (`/nix` → subvolume mounted at `/nix`,
+  `/var/lib/sbctl` → subvolume mounted at `/var/lib/sbctl`).
+- ESP (vfat) at `/boot` is a separate disko partition.
+- Everything is declared with disko inside the host's `SYSTEM`, so `.INSTALL`
+  formats and installs in one command.
+
+The module is `flake.nixosModules.persist`, included in an aggregate
+(`flake.nixosModules.hardware = config.flake.nixosModules.persist;` in ncc).
+Options:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `persist.filesystemName` | `"${config.networking.hostName}.persist"` | disko bcachefs filesystem name |
+| `persist.passwordFile` | `null` | bcachefs native-encryption key file; **stays `null` here** (see §8.3) |
+| `persist.extraFormatArgs` | `--compression=zstd:9 --background_compression=zstd:9` | `bcachefs format` arguments |
+| `persist.mountpoints` | `[ ]` | `listOf path`; merges across modules; each item = one subvolume |
+| `persist.mountOptions` | `[ "lazytime" ]` | mount options for every subvolume |
+
+Mechanics to keep exactly:
+
+- **Mount ordering.** The first mountpoint (the anchor) does an exclusive open
+  of the filesystem; every other mount gets `After=` the anchor's `.mount`
+  unit, so later mounts reuse the open filesystem instead of fighting for the
+  lock. Implemented as `overrideStrategy = "asDropin"` drop-ins rendered with
+  `lib.generators.toINI`.
+- **Both stages.** The same drop-ins are generated for the initrd
+  (`boot.initrd.systemd.units`, paths prefixed with `/sysroot`) and for stage 2
+  (`systemd.units`). Everything is mounted before switch-root, so activation
+  (agenix) already sees persisted files. Requires systemd in the initrd.
+- **Unlock suppression.** Only when `passwordFile != null`: nixpkgs's
+  per-mountpoint `unlock-bcachefs-*.service` units are added to
+  `boot.initrd.systemd.suppressedUnits`, and each mount reads the key through
+  `Mount.StandardInput = file:...` with `RequiresMountsFor` on the key file.
+  Not used here.
+- **disko fork.** `bcachefs_filesystems` with unlock relies on
+  `github:RGBCube/disko/fix-bcachefs-unlock` (the `disko` input in ncc).
+
+Who declares what: **each feature declares its own directories** with
+`persist.mountpoints = [ ... ];` in its `.mod.nix` (§4.6). ncc also derives
+`/var/lib/<name>` automatically from NixOS modular services
+(`config.system.services` with `limits.storage`); that line only produces
+entries once services are written as modular services, so it is optional here.
 
 ### 8.3 Constraints already known
 
-- **Encryption: LUKS2 under bcachefs, not bcachefs native encryption.** LUKS2
-  integrates with `systemd-cryptsetup-generator` and
-  `systemd-tty-ask-password-agent` (remote initrd unlock over dropbear on
-  sibila) and has keyslots (a second slot with a memorized recovery passphrase
-  is a requirement for sibila). Native bcachefs encryption has one key and no
-  mature remote-unlock hooks. Same criterion on both hosts.
+- **Encryption: LUKS2 under bcachefs, not bcachefs native encryption.** This is
+  where this repository deliberately diverges from ncc. ncc uses native
+  encryption with a key file read from another device (`passwordFile`). Here
+  `persist.passwordFile = null` and disko wraps the bcachefs member device in a
+  `luks` content. Reasons: LUKS2 integrates with
+  `systemd-cryptsetup-generator` and `systemd-tty-ask-password-agent` (remote
+  initrd unlock over dropbear on sibila) and has keyslots (a second slot with a
+  memorized recovery passphrase is a requirement for sibila). Native bcachefs
+  encryption has one key and no mature remote-unlock hooks; with
+  `passwordFile = null` and native encryption on, the N per-mountpoint unlock
+  units might prompt repeatedly (unverified). Same criterion on both hosts.
+- **Compression.** `zstd:9` foreground compression is heavy for sibila's
+  i3-6006U. Consider `--compression=lz4` with `--background_compression=zstd:9`
+  there, via `persist.extraFormatArgs` in the host. Torrent media is
+  incompressible and lives on the external disk anyway.
 - **bcachefs is an out-of-tree module since Linux 6.18.** NixOS installs it
   automatically when a bcachefs filesystem is declared. antigona uses
   `linuxPackages_latest` for the Arc B580 (`xe` driver): before each
@@ -436,26 +490,42 @@ host's `SYSTEM`, so `.INSTALL` formats and installs in one command.
   require the bcachefs module to be signed too.
 - `security.lockKernelModules` on sibila is compatible: the module loads in the
   initrd before locking.
-- disko: the inspiration uses `RGBCube/disko/fix-bcachefs-unlock`; test upstream
-  disko in a VM first, switch to the fork only if unlocking fails.
+- Test `.INSTALL` with the disko fork in a VM before touching a real disk.
 
-### 8.4 Persistence
+### 8.4 Persisted directories
 
-Use **preservation** (nix-community): mounts in the systemd initrd, no
-activation scripts. Each feature declares its own persisted paths in its own
-`.mod.nix` (see §4.6). Required baseline:
+Only **directories** can be persisted (each is a subvolume). Single files must
+move into a persisted directory:
 
-| Path | Why | Host |
+- **SSH host key / agenix identity.** Set `services.openssh.hostKeys` to
+  `/var/lib/ssh/ssh_host_ed25519_key`, persist `/var/lib/ssh`, and set
+  `age.identityPaths` to the same path. Do **not** mount `/etc/ssh`: NixOS
+  writes `sshd_config`/`ssh_config` there.
+- **`machine-id`.** Persist `/var/lib/systemd` and either declare a fixed
+  `machine-id` or accept a new one each boot. **OPEN**, §10.
+
+Required baseline (`persist.mountpoints`):
+
+| Directory | Why | Host |
 | --- | --- | --- |
-| `/etc/ssh/ssh_host_ed25519_key` | agenix identity; point `age.identityPaths` at `/persist/...` directly to avoid mount-order races | both |
+| `/nix` | store; not added by the module, must be listed | both |
+| `/var/lib/ssh` | SSH host key = agenix identity | both |
 | `/var/lib/sbctl` | Secure Boot keys; losing them breaks Lanzaboote signing | both |
 | `/var/lib/nixos` | UID/GID allocation map | both |
-| `/etc/machine-id`, `/var/lib/systemd`, `/var/log` | systemd state and journal | both |
+| `/var/lib/systemd`, `/var/log` | systemd state and journal | both |
 | `/var/lib/qbittorrent` (+ any kept service state) | service state | sibila |
-| `~/.ssh/andi`, Helium profile (`~/.config/net.imput.helium`), KeePassXC database, jj repositories, `~/games`, nushell history, Emacs state | user data | antigona |
+| `/home` (or selected user directories) | user data: `~/.ssh/andi`, Helium profile, KeePassXC database, jj repositories, `~/games`, nushell history, Emacs state | antigona |
 
-A missing path only shows up after the next reboot: test every change in a VM
-(`virtualisation.vmVariantWithDisko`) before deploying.
+User directories as separate subvolumes are owned by root when disko creates
+them; they need `systemd.tmpfiles.rules` to set owner and mode. Persisting
+`/home` as one subvolume avoids that. **OPEN**, §10.
+
+Maintenance cost of this model: adding a directory to an **already installed**
+system requires creating the subvolume by hand
+(`bcachefs subvolume create`) or reinstalling, because disko only creates
+subvolumes at format time. A missing directory only shows up after the next
+reboot: test every change in a VM (`virtualisation.vmVariantWithDisko`) before
+deploying.
 
 ---
 
@@ -483,7 +553,7 @@ hosts deployable and a `jj commit`.
 6. **Environments.** Add `packages/environments.mod.nix`; switch project
    `.envrc` files; delete `nix-devshells/`. (Can be done before the migration in
    the current `flake.nix`.)
-7. **bcachefs + preservation** (after the RAM upgrade). VM test of `.INSTALL`,
+7. **bcachefs + persist module** (after the RAM upgrade). VM test of `.INSTALL`,
    then sibila (tests remote unlock), then antigona, with backups of `/home`,
    `/var/lib/sbctl` and `/var/lib/qbittorrent`. Done when both hosts survive two
    consecutive reboots without losing declared state.
@@ -502,7 +572,9 @@ the bookmark.
 | Data for agenix | `entities.nix` exception · generate `secrets.nix` | `entities.nix` | phase 4 |
 | `DEPLOY` mechanism | `toplevel` in closure + `nix copy` + `switch-to-configuration` · wrapper around `nh os switch --target-host` | `toplevel` in closure for remote hosts; `nh` stays for local antigona | phase 4 |
 | niri configuration | hand-written KDL · evaluate niri-flake's settings module standalone · nixpkgs `programs.niri` | hand-written KDL | phase 5 |
-| `/home` | tmpfs + allowlist · persisted subvolume | tmpfs + allowlist, start generous | phase 7 |
+| `/home` | one subvolume for all of `/home` · one subvolume per selected user directory (needs tmpfiles for ownership) | one subvolume for `/home`; narrow later if desired | phase 7 |
+| `machine-id` | persist `/var/lib/systemd` + fixed `machine-id` · new id each boot | fixed `machine-id` (stable journal identity) | phase 7 |
+| sibila compression | `zstd:9` (ncc default) · `lz4` foreground + `zstd:9` background | `lz4` + background `zstd:9` | phase 7 |
 | sibila services | keep Jellyfin + Samba · storage + seedbox only | owner is evaluating removal | any |
 
 ---
@@ -568,9 +640,9 @@ Also:
 - Dendritic Pattern: https://github.com/mightyiam/dendritic
 - flake-parts: https://flake.parts
 - hjem: https://github.com/feel-co/hjem
-- preservation: https://github.com/nix-community/preservation
 - RFC 8375 (`home.arpa`): https://www.rfc-editor.org/rfc/rfc8375
 - bcachefs on NixOS after Linux 6.18: https://discourse.nixos.org/t/bcachefs-with-future-kernel-versions/71713
 - Inspiration (ncc): `options/dns.mod.nix`, `options/flake-outputs.mod.nix`,
   `lib/dns.nix`, `lib/systems.nix`, `packages/deploy-and-rollback/deploy.mod.nix`,
-  `packages/environments/environments.mod.nix`
+  `packages/environments/environments.mod.nix`, `persist.mod.nix`, `flake.nix`
+  (disko fork input)
