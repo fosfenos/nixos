@@ -22,7 +22,7 @@ in
     "claude-code"
   ];
 
-  flake.nixosModules.antigona = {
+  flake.dns.arpa.home.antigona.SYSTEM = {
     imports = singleton inputs.home-manager.nixosModules.home-manager;
 
     home-manager.useGlobalPkgs = true;

@@ -1,5 +1,5 @@
 {
-  flake.nixosModules.antigona =
+  flake.dns.arpa.home.antigona.SYSTEM =
     { pkgs, ... }:
     {
       boot.kernelPackages = pkgs.linuxPackages_latest;

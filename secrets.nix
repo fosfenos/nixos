@@ -1,5 +1,7 @@
 let
-  inherit (import ./keys.nix) antigona sibila andi;
+  inherit (import ./entities.nix) people hosts;
+  inherit (people) andi;
+  inherit (hosts) antigona sibila;
 in
 {
   # SIBILA

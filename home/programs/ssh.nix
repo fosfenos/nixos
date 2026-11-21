@@ -1,5 +1,4 @@
 {
-  self,
   config,
   lib,
   pkgs,
@@ -7,7 +6,7 @@
 }:
 let
   inherit (lib.hm.dag) entryAfter;
-  inherit (lib.lists) head singleton;
+  inherit (lib.lists) singleton;
 in
 {
   programs.nushell.shellAliases.mosh = "mosh --no-init";
@@ -39,9 +38,8 @@ in
         IdentitiesOnly = true;
       };
 
-      "sibila" = {
-        Port = toString <| head self.nixosConfigurations.sibila.config.services.openssh.ports;
-        User = "root";
+      # Port and user come from the system SSH config generated from the DNS tree.
+      "sibila sibila.home.arpa" = {
         IdentityFile = "~/.ssh/andi";
         IdentitiesOnly = true;
       };

@@ -6,7 +6,7 @@ let
   inherit (lib.strings) fileContents;
 in
 {
-  flake.nixosModules.sibila =
+  flake.dns.arpa.home.sibila.SYSTEM =
     { config, pkgs, ... }:
     let
       natpmpRenew = pkgs.writers.writeNuBin "natpmp-renew" <| fileContents ./scripts/natpmp-renew.nu;

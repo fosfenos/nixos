@@ -1,22 +1,13 @@
-{ lib, self, ... }:
+{ lib, ... }:
 let
-  inherit (lib.lists) head singleton;
-
-  keys = import ../../keys.nix;
-  # TRANSITIONAL: cross-configuration read, replaced by the DNS tree in phase 4.
-  port = toString <| head self.nixosConfigurations.sibila.config.services.openssh.ports;
+  inherit (lib.lists) singleton;
 in
 {
-  flake.nixosModules.antigona =
+  # sibila's external disk over SSH. Address, port and host key come from the
+  # DNS tree (`modules/dns-hosts.mod.nix`).
+  flake.dns.arpa.home.antigona.SYSTEM =
     { pkgs, ... }:
     {
-      networking.hosts."192.168.100.143" = singleton "sibila";
-
-      programs.ssh.knownHosts.sibila = {
-        hostNames = singleton "[sibila]:${port}";
-        publicKey = keys.sibila;
-      };
-
       system.fsPackages = singleton pkgs.sshfs;
 
       fileSystems."/mnt/cornucopia/external0" = {
@@ -33,7 +24,6 @@ in
           "reconnect"
           "ServerAliveInterval=15"
           "ServerAliveCountMax=3"
-          "Port=${port}"
           "IdentityFile=/home/andi/.ssh/andi"
           "IdentitiesOnly=yes"
         ];

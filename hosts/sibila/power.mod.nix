@@ -1,5 +1,5 @@
 {
-  flake.nixosModules.sibila = {
+  flake.dns.arpa.home.sibila.SYSTEM = {
     zramSwap.enable = true;
 
     powerManagement.cpuFreqGovernor = "schedutil";

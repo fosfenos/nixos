@@ -2,8 +2,6 @@
 let
   inherit (lib.lists) head singleton;
   inherit (lib.modules) mkForce;
-
-  keys = import ../keys.nix;
 in
 {
   flake.nixosModules.server =
@@ -37,7 +35,7 @@ in
         };
       };
 
-      users.users.root.openssh.authorizedKeys.keys = singleton keys.andi;
+      users.users.root.openssh.authorizedKeys.keys = singleton (import ../entities.nix).people.andi;
 
       boot.initrd.systemd.network = {
         enable = true;

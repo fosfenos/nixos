@@ -1,85 +1,94 @@
-{ inputs, lib, ... }:
+top@{ inputs, lib, ... }:
 let
   inherit (lib.lists) singleton;
 in
 {
-  flake.nixosModules.sibila =
-    { config, ... }:
-    {
-      imports = singleton inputs.vpn-confinement.nixosModules.default;
+  flake.dns.arpa.home.sibila = {
+    A = "192.168.100.143";
+    SSH_HOST_KEY = (import ../../entities.nix).hosts.sibila;
 
-      networking.hostName = "sibila";
+    SYSTEM =
+      { config, ... }:
+      {
+        imports = [
+          top.config.flake.nixosModules.base
+          top.config.flake.nixosModules.server
+          top.config.flake.nixosModules.secureboot
 
-      boot.initrd.availableKernelModules = singleton "r8169";
+          inputs.vpn-confinement.nixosModules.default
+        ];
 
-      security.lockKernelModules = true;
+        boot.initrd.availableKernelModules = singleton "r8169";
 
-      # Loaded at boot so it stays available after module loading is locked.
-      boot.kernelModules = singleton "wireguard";
+        security.lockKernelModules = true;
 
-      services.zapret.enable = false;
+        # Loaded at boot so it stays available after module loading is locked.
+        boot.kernelModules = singleton "wireguard";
 
-      secrets.password.file = ./password.age;
-      users.users.root.hashedPasswordFile = config.secrets.password.path;
+        services.zapret.enable = false;
 
-      users.groups.media = { };
-      users.users.andi.extraGroups = singleton "media";
+        secrets.password.file = ./password.age;
+        users.users.root.hashedPasswordFile = config.secrets.password.path;
 
-      users.users.andi.openssh.authorizedKeys.keys = config.users.users.root.openssh.authorizedKeys.keys;
-      services.openssh.sftpFlags = singleton "-u 0002";
+        users.groups.media = { };
+        users.users.andi.extraGroups = singleton "media";
 
-      fileSystems."/srv/external0" = {
-        device = "/dev/disk/by-uuid/cd40d1bb-ddea-4fa2-a7c8-8ca543e2cfa7";
-        fsType = "ext4";
+        users.users.andi.openssh.authorizedKeys.keys = config.users.users.root.openssh.authorizedKeys.keys;
+        services.openssh.sftpFlags = singleton "-u 0002";
 
-        options = singleton "nofail";
-      };
+        fileSystems."/srv/external0" = {
+          device = "/dev/disk/by-uuid/cd40d1bb-ddea-4fa2-a7c8-8ca543e2cfa7";
+          fsType = "ext4";
 
-      disko.devices.disk."main" = {
-        device = "/dev/disk/by-id/wwn-0x5001b448b1115ce3";
-        type = "disk";
-
-        content.type = "gpt";
-
-        content.partitions."boot" = {
-          priority = 100;
-          size = "1G";
-          type = "EF00";
-
-          content.type = "filesystem";
-          content = {
-            format = "vfat";
-            mountpoint = "/boot";
-            mountOptions = [
-              "fmask=0077"
-              "dmask=0077"
-            ];
-          };
+          options = singleton "nofail";
         };
 
-        content.partitions."luks" = {
-          priority = 200;
-          size = "100%";
+        disko.devices.disk."main" = {
+          device = "/dev/disk/by-id/wwn-0x5001b448b1115ce3";
+          type = "disk";
 
-          content = {
-            type = "luks";
-            name = "sibila-root";
-            settings.allowDiscards = true;
+          content.type = "gpt";
 
+          content.partitions."boot" = {
+            priority = 100;
+            size = "1G";
+            type = "EF00";
+
+            content.type = "filesystem";
             content = {
-              type = "filesystem";
-              format = "btrfs";
-              mountpoint = "/";
+              format = "vfat";
+              mountpoint = "/boot";
               mountOptions = [
-                "compress=zstd"
-                "noatime"
+                "fmask=0077"
+                "dmask=0077"
               ];
             };
           };
-        };
-      };
 
-      hardware.report = ./report.json;
-      system.stateVersion = "25.11";
-    };
+          content.partitions."luks" = {
+            priority = 200;
+            size = "100%";
+
+            content = {
+              type = "luks";
+              name = "sibila-root";
+              settings.allowDiscards = true;
+
+              content = {
+                type = "filesystem";
+                format = "btrfs";
+                mountpoint = "/";
+                mountOptions = [
+                  "compress=zstd"
+                  "noatime"
+                ];
+              };
+            };
+          };
+        };
+
+        hardware.report = ./report.json;
+        system.stateVersion = "25.11";
+      };
+  };
 }
