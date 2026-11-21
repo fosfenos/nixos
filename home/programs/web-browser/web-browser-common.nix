@@ -167,7 +167,6 @@ let
   extensions.vimium-c.id = "hfjbmagddngcpeloejdejnfgbamkjaeg";
 
   # SERVICES
-  extensions.floccus.id = "fnaicdffflnofjppbagibeoednhnbjhg";
   extensions.kagi.id = "cdglnehniifkbagbbombnjghhcihifij";
   extensions.kagi-privacy-pass = {
     id = "mendokngpagmkejfpmeellpppjgbpdaj";
@@ -192,6 +191,9 @@ let
       usePasswordGeneratorIcons = true;
     });
   };
+
+  # TEMP: only for playing old flash shit.
+  extensions.ruffle-flash-emulator.id = "donbcfbmhbcapadipfkeojnmajbakjdc";
 
   policy = {
     # EXTENSIONS
