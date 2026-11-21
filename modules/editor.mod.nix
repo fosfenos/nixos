@@ -13,11 +13,10 @@ in
         VISUAL = getExe pkgs.helix;
       };
 
+      # Only document-format language servers are global; toolchain-coupled
+      # ones live in the environments (packages/environments.mod.nix).
       home.packages = [
         pkgs.helix
-
-        # CMAKE
-        pkgs.cmake-language-server
 
         # HTML
         pkgs.vscode-langservers-extracted
@@ -25,18 +24,12 @@ in
         # LATEX
         pkgs.texlab
 
-        # LUA
-        pkgs.lua-language-server
-
         # MARKDOWN
         pkgs.markdown-oxide
 
         # NIX
         pkgs.nixfmt
         pkgs.nil
-
-        # PYTHON
-        pkgs.basedpyright
 
         # YAML
         pkgs.yaml-language-server

@@ -57,6 +57,27 @@ nix build .#dns.arpa.home.sibila.INSTALL                  # run as root on the t
 `/etc/hosts`, SSH known hosts and the SSH client config of every machine are
 generated from the tree (`modules/dns-hosts.mod.nix`).
 
+## Development environments
+
+Toolchains are packages of this flake (`packages/environments.mod.nix`):
+`clang`, `haskell`, `lua`, `python`, `racket`, `rust`.
+
+```nu
+nix shell .#rust
+```
+
+In a project, a one-line `.envrc` puts one on `PATH`; the out-link in
+`.direnv/` is a GC root and is rebuilt only when `flake.lock` or the
+environments change:
+
+```bash
+use environment rust
+```
+
+Only document-format language servers (nil, nixfmt, texlab, markdown-oxide,
+yaml-language-server, vscode-langservers-extracted, taplo) are installed
+globally.
+
 ## Exceptions
 
 Files that are not auto-imported modules:
@@ -71,7 +92,6 @@ Files that are not auto-imported modules:
 | `modules/emacs/custom.el` | Emacs `custom-file` kept in the repository; not read by Nix |
 | `hosts/*/report.json` | nixos-facter hardware reports |
 | `**/*.age` | agenix secrets |
-| `nix-devshells/` | separate flake, to be replaced by environment packages (MIGRATION.md phase 6) |
 
 Deliberate deviations from the style rules:
 

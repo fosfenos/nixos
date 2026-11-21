@@ -366,15 +366,18 @@ main flake (`perSystem.packages.<language>` after the flake-parts migration,
 `packages/environments/environments.mod.nix`.
 
 - One `nixpkgs` pin shared with the system. The separate `nix-devshells/` flake,
-  its per-template `flake.lock` files and `scripts/update-templates.nu` are to
-  be removed once projects switch over.
+  its per-template `flake.lock` files and `scripts/update-templates.nu` were
+  removed (projects created from those templates keep their own lock until
+  their `.envrc` is switched).
 - A single package needs no `buildEnv` (`racket = pkgs.racket;`).
 - Environment variables cannot be exported by `buildEnv`; set them with
   `makeWrapper`/`wrapProgram` in `postBuild` (e.g. `RUST_SRC_PATH` on
   `rust-analyzer`).
 - Global system closure keeps only document-format LSPs (nil, nixfmt, texlab,
-  markdown-oxide, yaml-language-server, vscode-langservers-extracted). All
-  toolchain-coupled compilers and LSPs live in environments.
+  markdown-oxide, yaml-language-server, vscode-langservers-extracted, taplo).
+  All toolchain-coupled compilers and LSPs live in environments
+  (`cmake-language-server` in `clang`, `basedpyright` in `python`,
+  `lua-language-server` in `lua`).
 
 ### 7.2 Use
 
@@ -385,16 +388,18 @@ nix shell .#rust
 ```
 
 Per project with direnv (nix-direnv's `use flake` loads devShells, not
-packages):
+packages), through `use_environment` defined in `programs.direnv.direnvrcExtra`
+(`modules/direnv.mod.nix`):
 
 ```bash
-nix build --out-link .direnv/env path:<repo>/nixos#rust
-PATH_add .direnv/env/bin
-watch_file <repo>/nixos/flake.lock
+use environment rust
 ```
 
-The out-link is a GC root, so `nh clean` keeps the environment. Emacs picks it
-up through `envrc`.
+It builds `<flake>#rust` into the out-link `.direnv/environment-rust`, adds its
+`bin` to `PATH`, and watches `flake.lock` and `packages/environments.mod.nix`;
+it rebuilds only when one of them is newer than the out-link. The out-link is
+a GC root, so `nh clean` keeps the environment. Emacs picks it up through
+`envrc`.
 
 ### 7.3 Limits
 
@@ -536,7 +541,7 @@ deploying.
 
 ## 9. Migration phases
 
-Status: phases 1–5 are done (November 2026). Phase 6 is open; phase 7 waits
+Status: phases 1–6 are done (November 2026). Phase 7 waits
 for the RAM upgrade. Lessons from phase 5: hjem's linker compares
 `canonicalize(target)` with `canonicalize(source)`, so a Home Manager link
 whose chain ends at the same store path counted as "already linked" and was
