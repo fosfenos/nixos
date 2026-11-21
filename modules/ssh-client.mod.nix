@@ -24,7 +24,7 @@ in
           IdentitiesOnly yes
           IdentityFile ~/.ssh/sibila-git
           User git
-        Host sibila sibila.home.arpa
+        Host sibila sibila.home.arpa sibila-initrd
           IdentitiesOnly yes
           IdentityFile ~/.ssh/andi
         Host *

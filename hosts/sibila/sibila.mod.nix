@@ -6,6 +6,7 @@ in
   flake.dns.arpa.home.sibila = {
     A = "192.168.100.143";
     SSH_HOST_KEY = (import ../../entities.nix).hosts.sibila;
+    INITRD_SSH_HOST_KEY = (import ../../entities.nix).initrd.sibila;
 
     SYSTEM =
       { config, ... }:
