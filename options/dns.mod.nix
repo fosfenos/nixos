@@ -146,9 +146,9 @@ let
                 ${getExe config.NIXOS.config.nix.package} copy --no-check-sigs --substitute-on-destination --to ssh-ng://root@${config.HOSTNAME} ${toplevel} ${pkgs.dix}
 
                 # Both closures only exist together on the target.
-                ${ssh} root@${config.HOSTNAME} ${getExe pkgs.dix} /run/current-system ${toplevel}
+                ${ssh} root@${config.HOSTNAME} ${getExe pkgs.dix} --color=always diff /run/current-system ${toplevel}
 
-                if $ask and (input "Activate? [y/N] " | str downcase) != "y" {
+                if $ask and (input "Activate? [y/N] " | str lowercase) != "y" {
                   return
                 }
 
