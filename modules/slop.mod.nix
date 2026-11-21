@@ -7,7 +7,7 @@ in
 {
   unfree = singleton "claude-code";
 
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     let
       # Read-only nix frontend for the agent: allowlisted subcommands, forced
@@ -375,12 +375,12 @@ in
       ];
     in
     {
-      home.packages = [
+      packages = [
         nixs
         pkgs.claude-code
       ];
 
-      home.files.".claude/CLAUDE.md".text = concatMapStrings (instruction: "- ${instruction}\n") (
+      files.".claude/CLAUDE.md".text = concatMapStrings (instruction: "- ${instruction}\n") (
         [
           "Use `nixs eval`."
           "Use `nixs flake archive`."
@@ -392,7 +392,7 @@ in
         ++ map ({ justification, ... }: justification) forbidden.rules
       );
 
-      home.files.".claude/settings.json".source =
+      files.".claude/settings.json".source =
         (pkgs.formats.json { }).generate "claude-code-settings.json"
           {
             "$schema" = "https://json.schemastore.org/claude-code-settings.json";

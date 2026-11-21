@@ -3,19 +3,19 @@ let
   inherit (lib.meta) getExe;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { config, pkgs, ... }:
     {
-      home.packages = [
+      packages = [
         pkgs.jjui
         pkgs.jujutsu
         pkgs.mergiraf
       ];
 
       # Other features (e.g. difftastic) add to `value`.
-      home.xdg.config.files."jj/config.toml".generator = (pkgs.formats.toml { }).generate "config.toml";
-      home.xdg.config.files."jj/config.toml".value = {
-        inherit (config.home.xdg.config.files."git/config".value) user;
+      xdg.config.files."jj/config.toml".generator = (pkgs.formats.toml { }).generate "config.toml";
+      xdg.config.files."jj/config.toml".value = {
+        inherit (config.xdg.config.files."git/config".value) user;
 
         aliases.".." = [
           "edit"
@@ -162,7 +162,7 @@ in
 
         signing.backend = "ssh";
         signing.behavior = "drop"; # To not error on leftover signatures from the past.
-        signing.key = "${config.home.directory}/.ssh/sibila-git.pub";
+        signing.key = "${config.directory}/.ssh/sibila-git.pub";
       };
     };
 }

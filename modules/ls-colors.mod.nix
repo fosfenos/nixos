@@ -4,6 +4,12 @@ let
   inherit (lib.meta) getExe;
 in
 {
+  flake.homeModules.cli =
+    { pkgs, ... }:
+    {
+      packages = singleton pkgs.vivid;
+    };
+
   flake.nixosModules.desktop =
     { pkgs, ... }:
     let
@@ -12,8 +18,6 @@ in
       '';
     in
     {
-      home.packages = singleton pkgs.vivid;
-
       # Read at shell startup, not at evaluation time (that would be IFD).
       programs.nushell.interactiveShellInit = /* nu */ ''
         $env.LS_COLORS = open --raw ${lsColors} | str trim

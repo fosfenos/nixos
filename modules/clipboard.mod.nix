@@ -2,23 +2,25 @@
 let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
+
+  clipboard-history =
+    pkgs:
+    pkgs.writeShellApplication {
+      name = "clipboard-history";
+      runtimeInputs = [
+        pkgs.cliphist
+        pkgs.fuzzel
+        pkgs.wl-clipboard
+      ];
+      text = /* bash */ ''
+        cliphist list | fuzzel --dmenu | cliphist decode | wl-copy
+      '';
+    };
 in
 {
   flake.nixosModules.desktop =
     { pkgs, ... }:
     let
-      clipboard-history = pkgs.writeShellApplication {
-        name = "clipboard-history";
-        runtimeInputs = [
-          pkgs.cliphist
-          pkgs.fuzzel
-          pkgs.wl-clipboard
-        ];
-        text = /* bash */ ''
-          cliphist list | fuzzel --dmenu | cliphist decode | wl-copy
-        '';
-      };
-
       cliphistService = description: typeArgument: {
         inherit description;
 
@@ -34,15 +36,19 @@ in
       };
     in
     {
-      home.packages = [
-        pkgs.wl-clipboard
-        pkgs.cliphist
-        clipboard-history
-      ];
-
       systemd.user.services.cliphist = cliphistService "Clipboard management daemon" "";
       systemd.user.services.cliphist-images = cliphistService "Clipboard management daemon - images" " --type image";
 
-      programs.niri.settings.binds."super+ctrl+v".action.spawn = getExe clipboard-history;
+      programs.niri.settings.binds."super+ctrl+v".action.spawn = getExe <| clipboard-history pkgs;
+    };
+
+  flake.homeModules.desktop =
+    { pkgs, ... }:
+    {
+      packages = [
+        pkgs.wl-clipboard
+        pkgs.cliphist
+        (clipboard-history pkgs)
+      ];
     };
 }

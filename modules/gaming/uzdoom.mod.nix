@@ -5,6 +5,12 @@ let
   inherit (lib.meta) getExe;
 in
 {
+  flake.homeModules.desktop =
+    { pkgs, ... }:
+    {
+      packages = singleton pkgs.uzdoom;
+    };
+
   flake.nixosModules.desktop =
     { config, pkgs, ... }:
     let
@@ -70,8 +76,6 @@ in
       ) { };
     in
     {
-      home.packages = singleton pkgs.uzdoom;
-
       # Reruns on switch whenever the Nix-owned sections change.
       systemd.services.uzdoom-ini = {
         description = "Merge the Nix-owned sections into uzdoom.ini";

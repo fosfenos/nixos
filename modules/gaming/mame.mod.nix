@@ -4,17 +4,17 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { config, pkgs, ... }:
     let
-      mameHome = "${config.home.directory}/.mame";
+      mameHome = "${config.directory}/.mame";
     in
     {
-      home.files.".mame/mame.ini" = {
+      files.".mame/mame.ini" = {
         generator = toKeyValue { mkKeyValue = mkKeyValueDefault { } " "; };
         value = {
           homepath = mameHome;
-          rompath = "${config.home.directory}/cornucopia/games/arcade";
+          rompath = "${config.directory}/cornucopia/games/arcade";
 
           cfg_directory = "${mameHome}/cfg";
           nvram_directory = "${mameHome}/nvram";
@@ -33,7 +33,7 @@ in
         };
       };
 
-      home.packages = singleton (
+      packages = singleton (
         pkgs.callPackage (
           {
             symlinkJoin,

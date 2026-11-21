@@ -18,19 +18,19 @@ let
   inherit (lib.trivial) flip;
 in
 {
-  flake.nixosModules.desktop =
-    { config, pkgs, ... }:
+  flake.homeModules.cli =
+    { config, osConfig, ... }:
     let
       # Session variables refer to these with POSIX syntax.
       variablesMap =
         {
-          HOME = config.home.directory;
-          USER = config.home.user;
+          HOME = config.directory;
+          USER = config.user;
 
-          XDG_CACHE_HOME = config.home.xdg.cache.directory;
-          XDG_CONFIG_HOME = config.home.xdg.config.directory;
-          XDG_DATA_HOME = config.home.xdg.data.directory;
-          XDG_STATE_HOME = config.home.xdg.state.directory;
+          XDG_CACHE_HOME = config.xdg.cache.directory;
+          XDG_CONFIG_HOME = config.xdg.config.directory;
+          XDG_DATA_HOME = config.xdg.data.directory;
+          XDG_STATE_HOME = config.xdg.state.directory;
         }
         |> concatMapAttrs (
           name: value: {
@@ -41,8 +41,9 @@ in
 
       render = value: if isList value then concatMapStringsSep ":" toString value else toString value;
 
+      # The system's session variables, then this user's.
       nuVariables =
-        config.environment.sessionVariables
+        osConfig.environment.sessionVariables // config.environment.sessionVariables
         |> flip removeAttrs [
           "XDG_CONFIG_DIRS"
           "XDG_DATA_DIRS"
@@ -59,6 +60,12 @@ in
         |> concatStrings;
     in
     {
+      xdg.config.files."nushell/config.nu".text = nuVariables + readFile ./config.nu;
+    };
+
+  flake.nixosModules.desktop =
+    { pkgs, ... }:
+    {
       programs.nushell.enable = true;
 
       # nh's vendor autoload uses a deprecated completer and warns on every shell.
@@ -70,8 +77,6 @@ in
         '';
         inherit (pkgs.nh) meta;
       };
-
-      home.xdg.config.files."nushell/config.nu".text = nuVariables + readFile ./config.nu;
 
       programs.nushell.interactiveShellInit = /* nu */ ''
         alias c = clear

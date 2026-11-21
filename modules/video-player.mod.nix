@@ -5,10 +5,10 @@ let
   inherit (lib.attrsets) genAttrs;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.xdg.mime-apps.default-applications = flip genAttrs (const "org.kde.haruna.desktop") [
+      xdg.mime-apps.default-applications = flip genAttrs (const "org.kde.haruna.desktop") [
         "audio/aac"
         "audio/ac3"
         "audio/flac"
@@ -30,6 +30,6 @@ in
         "video/x-ms-wmv"
       ];
 
-      home.packages = singleton pkgs.haruna;
+      packages = singleton pkgs.haruna;
     };
 }

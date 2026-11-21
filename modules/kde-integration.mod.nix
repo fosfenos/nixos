@@ -4,11 +4,15 @@ let
   inherit (lib.meta) getExe';
 in
 {
+  flake.homeModules.desktop =
+    { pkgs, ... }:
+    {
+      packages = singleton pkgs.kdePackages.kservice;
+    };
+
   flake.nixosModules.desktop =
     { pkgs, ... }:
     {
-      home.packages = singleton pkgs.kdePackages.kservice;
-
       # Inside the session, where XDG_DATA_DIRS includes the user profile.
       systemd.user.services.kbuildsycoca = {
         description = "Rebuild the KDE service cache";

@@ -1,8 +1,8 @@
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.packages = [
+      packages = [
         (pkgs.curl.override {
           gnutlsSupport = false;
           opensslSupport = true;

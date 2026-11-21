@@ -7,32 +7,32 @@ let
   inherit (lib.trivial) const;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { config, pkgs, ... }:
     {
-      home.packages = singleton pkgs.xdg-user-dirs;
+      packages = singleton pkgs.xdg-user-dirs;
 
       # Hosts override single entries (e.g. directories on another disk).
-      home.xdg.config.files."user-dirs.dirs" = {
+      xdg.config.files."user-dirs.dirs" = {
         generator = toKeyValue { mkKeyValue = name: value: ''${name}="${value}"''; };
         value = mapAttrs (const mkDefault) {
-          XDG_DESKTOP_DIR = config.home.directory;
-          XDG_DOCUMENTS_DIR = "${config.home.directory}/documents";
-          XDG_DOWNLOAD_DIR = "${config.home.directory}/downloads";
-          XDG_MUSIC_DIR = "${config.home.directory}/music";
-          XDG_PICTURES_DIR = "${config.home.directory}/pictures";
-          XDG_PROJECTS_DIR = "${config.home.directory}/projects";
-          XDG_PUBLICSHARE_DIR = "${config.home.directory}/Public";
-          XDG_TEMPLATES_DIR = "${config.home.directory}/Templates";
-          XDG_VIDEOS_DIR = "${config.home.directory}/videos";
+          XDG_DESKTOP_DIR = config.directory;
+          XDG_DOCUMENTS_DIR = "${config.directory}/documents";
+          XDG_DOWNLOAD_DIR = "${config.directory}/downloads";
+          XDG_MUSIC_DIR = "${config.directory}/music";
+          XDG_PICTURES_DIR = "${config.directory}/pictures";
+          XDG_PROJECTS_DIR = "${config.directory}/projects";
+          XDG_PUBLICSHARE_DIR = "${config.directory}/Public";
+          XDG_TEMPLATES_DIR = "${config.directory}/Templates";
+          XDG_VIDEOS_DIR = "${config.directory}/videos";
         };
       };
 
       # Do not let xdg-user-dirs-update rewrite the file.
-      home.xdg.config.files."user-dirs.conf".text = ''
+      xdg.config.files."user-dirs.conf".text = ''
         enabled=False
       '';
 
-      home.files.downloads.type = "directory";
+      files.downloads.type = "directory";
     };
 }

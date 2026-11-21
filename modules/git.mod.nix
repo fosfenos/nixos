@@ -3,20 +3,20 @@ let
   inherit (lib.generators) toGitINI toYAML;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.packages = [
+      packages = [
         pkgs.gh
         pkgs.gitMinimal
       ];
 
-      home.xdg.config.files."gh/config.yml".text = toYAML { } {
+      xdg.config.files."gh/config.yml".text = toYAML { } {
         version = 1;
       };
 
       # Other features (e.g. difftastic) add to `value`.
-      home.xdg.config.files."git/config" = {
+      xdg.config.files."git/config" = {
         generator = toGitINI;
         value = {
           user.name = "andi";

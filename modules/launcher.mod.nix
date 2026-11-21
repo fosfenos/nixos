@@ -5,17 +5,23 @@ let
 in
 {
   flake.nixosModules.desktop =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     {
-      home.packages = singleton pkgs.fuzzel;
+      programs.niri.settings.binds."super+p".action.spawn = getExe pkgs.fuzzel;
+    };
 
-      home.xdg.config.files."fuzzel/fuzzel.ini" = {
+  flake.homeModules.desktop =
+    { osConfig, pkgs, ... }:
+    {
+      packages = singleton pkgs.fuzzel;
+
+      xdg.config.files."fuzzel/fuzzel.ini" = {
         generator = (pkgs.formats.ini { }).generate "fuzzel.ini";
         value = {
           main = {
             terminal = getExe pkgs.ghostty;
             # Spawn through niri, so apps are children of the compositor, not of the launcher.
-            launch-prefix = "${getExe config.programs.niri.package} msg action spawn --";
+            launch-prefix = "${getExe osConfig.programs.niri.package} msg action spawn --";
             layer = "overlay";
           };
 
@@ -32,7 +38,5 @@ in
           };
         };
       };
-
-      programs.niri.settings.binds."super+p".action.spawn = getExe pkgs.fuzzel;
     };
 }

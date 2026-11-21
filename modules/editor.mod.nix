@@ -12,10 +12,14 @@ in
         EDITOR = getExe pkgs.helix;
         VISUAL = getExe pkgs.helix;
       };
+    };
 
+  flake.homeModules.cli =
+    { pkgs, ... }:
+    {
       # Only document-format language servers are global; toolchain-coupled
       # ones live in the environments (packages/environments.mod.nix).
-      home.packages = [
+      packages = [
         pkgs.helix
 
         # HTML
@@ -38,7 +42,7 @@ in
         pkgs.taplo
       ];
 
-      home.xdg.config.files."helix/config.toml" = {
+      xdg.config.files."helix/config.toml" = {
         generator = (pkgs.formats.toml { }).generate "helix-config.toml";
         value = {
           theme = "gruvbox_dark_hard";
@@ -90,7 +94,7 @@ in
         };
       };
 
-      home.xdg.config.files."helix/languages.toml".text = /* toml */ ''
+      xdg.config.files."helix/languages.toml".text = /* toml */ ''
         [language-server.nil]
         command = "nil"
 
@@ -115,23 +119,25 @@ in
         auto-format = true
         formatter = { command = "rustfmt" }
       '';
-
-      home.xdg.mime-apps.default-applications = flip genAttrs (const "Helix.desktop") [
-        "application/x-shellscript"
-        "text/english"
-        "text/plain"
-        "text/x-c"
-        "text/x-c++"
-        "text/x-c++hdr"
-        "text/x-c++src"
-        "text/x-chdr"
-        "text/x-csrc"
-        "text/x-java"
-        "text/x-makefile"
-        "text/x-moc"
-        "text/x-pascal"
-        "text/x-tcl"
-        "text/x-tex"
-      ];
     };
+
+  flake.homeModules.desktop = {
+    xdg.mime-apps.default-applications = flip genAttrs (const "Helix.desktop") [
+      "application/x-shellscript"
+      "text/english"
+      "text/plain"
+      "text/x-c"
+      "text/x-c++"
+      "text/x-c++hdr"
+      "text/x-c++src"
+      "text/x-chdr"
+      "text/x-csrc"
+      "text/x-java"
+      "text/x-makefile"
+      "text/x-moc"
+      "text/x-pascal"
+      "text/x-tcl"
+      "text/x-tex"
+    ];
+  };
 }

@@ -4,6 +4,12 @@ let
   inherit (lib.meta) getExe getExe';
 in
 {
+  flake.homeModules.desktop =
+    { pkgs, ... }:
+    {
+      packages = singleton pkgs.playerctl;
+    };
+
   flake.nixosModules.desktop =
     { config, pkgs, ... }:
     let
@@ -27,8 +33,6 @@ in
       services.blueman.enable = true;
 
       environment.systemPackages = singleton pkgs.pwvucontrol;
-
-      home.packages = singleton pkgs.playerctl;
 
       programs.niri.settings.binds = {
         "super+a".action.spawn = getExe pkgs.pwvucontrol;

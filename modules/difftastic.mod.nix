@@ -4,7 +4,7 @@ let
   inherit (lib.meta) getExe;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     let
       difft = pkgs.writeShellScriptBin "difft" /* bash */ ''
@@ -12,17 +12,17 @@ in
       '';
     in
     {
-      home.packages = singleton difft;
+      packages = singleton difft;
 
       # GIT INTEGRATION
-      home.xdg.config.files."git/config".value = {
+      xdg.config.files."git/config".value = {
         diff.external = getExe difft;
         diff.tool = "difftastic";
         difftool.difftastic.cmd = /* sh */ ''${getExe difft} "$LOCAL" "$REMOTE"'';
       };
 
       # JUJUTSU INTEGRATION
-      home.xdg.config.files."jj/config.toml".value.ui.diff-formatter = [
+      xdg.config.files."jj/config.toml".value.ui.diff-formatter = [
         (getExe difft)
         "--color"
         "always"

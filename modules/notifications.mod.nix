@@ -8,11 +8,15 @@ in
     { pkgs, ... }:
     {
       environment.systemPackages = singleton pkgs.libnotify;
+    };
 
+  flake.homeModules.desktop =
+    { pkgs, ... }:
+    {
       # D-Bus activated from the package's service file.
-      home.packages = singleton pkgs.mako;
+      packages = singleton pkgs.mako;
 
-      home.xdg.config.files."mako/config" = {
+      xdg.config.files."mako/config" = {
         generator = toKeyValue { };
         value = {
           layer = "overlay";

@@ -409,23 +409,26 @@ let
   inherit (lib.meta) getExe getExe';
   inherit (lib.strings) toJSON;
   inherit (lib.trivial) flip;
+
+  helium = pkgs: inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 {
   flake.nixosModules.desktop =
     { pkgs, ... }:
-    let
-      helium = inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
-    in
     {
       environment.etc."chromium/policies/managed/policies.json".text = toJSON policy;
 
-      environment.sessionVariables.BROWSER = getExe helium;
+      environment.sessionVariables.BROWSER = getExe <| helium pkgs;
 
-      home.packages = singleton helium;
+      programs.niri.settings.binds."super+b".action.spawn = getExe <| helium pkgs;
+    };
 
-      programs.niri.settings.binds."super+b".action.spawn = getExe helium;
+  flake.homeModules.desktop =
+    { pkgs, ... }:
+    {
+      packages = singleton <| helium pkgs;
 
-      home.xdg.mime-apps.default-applications = flip genAttrs (const "helium.desktop") [
+      xdg.mime-apps.default-applications = flip genAttrs (const "helium.desktop") [
         "application/rdf+xml"
         "application/rss+xml"
         "application/xhtml+xml"
@@ -438,13 +441,14 @@ in
       ];
 
       # KEEPASSXC
-      home.xdg.config.files."net.imput.helium/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json".text =
-        toJSON {
-          name = "org.keepassxc.keepassxc_browser";
-          description = "KeepassXC integration with native messaging support";
-          type = "stdio";
-          path = getExe' pkgs.keepassxc "keepassxc-proxy";
-          allowed_origins = singleton "chrome-extension://${extensions.keepassxc-browser.id}/";
-        };
+      xdg.config.files."net.imput.helium/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json".text =
+        toJSON
+          {
+            name = "org.keepassxc.keepassxc_browser";
+            description = "KeepassXC integration with native messaging support";
+            type = "stdio";
+            path = getExe' pkgs.keepassxc "keepassxc-proxy";
+            allowed_origins = singleton "chrome-extension://${extensions.keepassxc-browser.id}/";
+          };
     };
 }

@@ -1,8 +1,8 @@
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.packages = [
+      packages = [
         # KUBERNETES
         pkgs.kubectl
         pkgs.kubernetes-helm

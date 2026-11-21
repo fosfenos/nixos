@@ -6,6 +6,12 @@ let
   inherit (lib.types) str;
 in
 {
+  flake.homeModules.desktop =
+    { pkgs, ... }:
+    {
+      packages = singleton pkgs.swaybg;
+    };
+
   flake.nixosModules.desktop =
     { config, pkgs, ... }:
     {
@@ -15,8 +21,6 @@ in
       };
 
       config = {
-        home.packages = singleton pkgs.swaybg;
-
         systemd.user.services.swaybg = {
           description = "Wallpaper daemon";
 

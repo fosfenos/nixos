@@ -4,7 +4,7 @@ let
   inherit (lib.strings) fileContents;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     let
       packages = epkgs: [
@@ -48,7 +48,7 @@ in
     in
     {
       # `init.el` is loaded as `default.el`, before `~/.emacs.d/init.el`.
-      home.packages =
+      packages =
         singleton
         <| (pkgs.emacsPackagesFor pkgs.emacs-pgtk).emacsWithPackages (
           epkgs:

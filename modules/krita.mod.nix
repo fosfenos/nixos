@@ -5,15 +5,15 @@ let
   inherit (lib.attrsets) genAttrs;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.xdg.mime-apps.default-applications = flip genAttrs (const "org.kde.krita.desktop") [
+      xdg.mime-apps.default-applications = flip genAttrs (const "org.kde.krita.desktop") [
         "application/x-krita"
         "image/openraster"
         "application/x-krita-paintoppreset"
       ];
 
-      home.packages = singleton pkgs.krita;
+      packages = singleton pkgs.krita;
     };
 }

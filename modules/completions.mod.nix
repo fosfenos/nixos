@@ -8,14 +8,6 @@ in
     {
       environment.sessionVariables.CARAPACE_BRIDGES = "inshellisense,carapace,zsh,fish,bash";
 
-      home.packages = [
-        pkgs.carapace
-        pkgs.inshellisense
-        pkgs.zsh
-        pkgs.fish
-        pkgs.bash
-      ];
-
       programs.nushell.interactiveShellInit = /* nu */ ''
         source ${
           pkgs.runCommand "carapace.nu" { } /* bash */ ''
@@ -23,5 +15,17 @@ in
           ''
         }
       '';
+    };
+
+  flake.homeModules.cli =
+    { pkgs, ... }:
+    {
+      packages = [
+        pkgs.carapace
+        pkgs.inshellisense
+        pkgs.zsh
+        pkgs.fish
+        pkgs.bash
+      ];
     };
 }

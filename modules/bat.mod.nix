@@ -21,8 +21,12 @@ in
         alias cat = ${getExe pkgs.bat}
         alias less = ${getExe pkgs.bat} --plain
       '';
+    };
 
-      home.packages = [
+  flake.homeModules.cli =
+    { pkgs, ... }:
+    {
+      packages = [
         pkgs.bat
         pkgs.less
       ];

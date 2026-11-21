@@ -1,10 +1,10 @@
 {
   unfree = [ "rpcs3" ];
 
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.packages = [
+      packages = [
         # MULTI-SYSTEM
         pkgs.ares
         pkgs.mednafen

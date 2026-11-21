@@ -12,13 +12,21 @@ in
       # KeePassXC is the Secret Service provider (`FdoSecrets` below).
       services.gnome.gnome-keyring.enable = false;
 
-      home.packages = singleton pkgs.keepassxc;
+      programs.niri.settings.spawn-at-startup = singleton {
+        argv = singleton <| getExe pkgs.keepassxc;
+      };
+    };
 
-      home.xdg.mime-apps.default-applications = flip genAttrs (const "org.keepassxc.KeePassXC.desktop") [
+  flake.homeModules.desktop =
+    { pkgs, ... }:
+    {
+      packages = singleton pkgs.keepassxc;
+
+      xdg.mime-apps.default-applications = flip genAttrs (const "org.keepassxc.KeePassXC.desktop") [
         "application/x-keepass2"
       ];
 
-      home.xdg.config.files."keepassxc/keepassxc.ini".text = /* ini */ ''
+      xdg.config.files."keepassxc/keepassxc.ini".text = /* ini */ ''
         [General]
         ConfigVersion=2
         BackupBeforeSave=true
@@ -49,9 +57,5 @@ in
         ConfirmAccessItem=true
         UnlockBeforeSearch=true
       '';
-
-      programs.niri.settings.spawn-at-startup = singleton {
-        argv = singleton <| getExe pkgs.keepassxc;
-      };
     };
 }

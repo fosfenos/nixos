@@ -5,10 +5,10 @@ let
   inherit (lib.meta) getExe;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.xdg.mime-apps.default-applications =
+      xdg.mime-apps.default-applications =
         flip genAttrs (const "org.kde.dolphin.desktop") [
           "inode/directory"
         ]
@@ -73,12 +73,16 @@ in
           "application/x-stuffit"
         ];
 
-      programs.niri.settings.binds."super+d".action.spawn = getExe pkgs.kdePackages.dolphin;
-
-      home.packages = [
+      packages = [
         pkgs.kdePackages.dolphin
         pkgs.kdePackages.ark
         pkgs.kdePackages.kio-extras
       ];
+    };
+
+  flake.nixosModules.desktop =
+    { pkgs, ... }:
+    {
+      programs.niri.settings.binds."super+d".action.spawn = getExe pkgs.kdePackages.dolphin;
     };
 }

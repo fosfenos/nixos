@@ -5,16 +5,15 @@ let
   inherit (lib.strings) concatLines;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.cli =
     { config, pkgs, ... }:
     {
       # ripgrep reads a config file only from this variable.
-      environment.sessionVariables.RIPGREP_CONFIG_PATH =
-        config.home.xdg.config.files."ripgrep/config".target;
+      environment.sessionVariables.RIPGREP_CONFIG_PATH = config.xdg.config.files."ripgrep/config".target;
 
-      home.packages = singleton pkgs.ripgrep;
+      packages = singleton pkgs.ripgrep;
 
-      home.xdg.config.files."ripgrep/config".text =
+      xdg.config.files."ripgrep/config".text =
         {
           line-number = true;
           smart-case = true;

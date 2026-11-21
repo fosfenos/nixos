@@ -9,14 +9,14 @@ in
     "discord-unwrapped"
   ];
 
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.xdg.mime-apps.default-applications = flip genAttrs (const "discord.desktop") [
+      xdg.mime-apps.default-applications = flip genAttrs (const "discord.desktop") [
         "x-scheme-handler/discord"
       ];
 
-      home.packages = [
+      packages = [
         (
           (pkgs.discord.override {
             # TODO: OpenAsar disabled: its module updater unconditionally purges

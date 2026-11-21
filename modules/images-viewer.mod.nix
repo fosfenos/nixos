@@ -6,10 +6,10 @@ let
   inherit (lib.trivial) const flip;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { config, pkgs, ... }:
     {
-      home.packages = [
+      packages = [
         pkgs.imv
 
         (pkgs.makeDesktopItem {
@@ -25,14 +25,14 @@ in
             "Viewer"
           ];
           mimeTypes =
-            config.home.xdg.mime-apps.default-applications
+            config.xdg.mime-apps.default-applications
             |> filterAttrs (_: applications: applications == singleton "imv.desktop")
             |> attrNames;
           noDisplay = false;
         })
       ];
 
-      home.xdg.mime-apps.default-applications = flip genAttrs (const "imv.desktop") [
+      xdg.mime-apps.default-applications = flip genAttrs (const "imv.desktop") [
         "image/gif"
         "image/jpeg"
         "image/png"

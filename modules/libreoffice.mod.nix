@@ -4,10 +4,10 @@ let
   inherit (lib.attrsets) genAttrs;
 in
 {
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.xdg.mime-apps.default-applications =
+      xdg.mime-apps.default-applications =
         flip genAttrs (const "libreoffice-writer.desktop") [
           "application/clarisworks"
           "application/docbook+xml"
@@ -132,7 +132,7 @@ in
           "image/x-wmf"
         ];
 
-      home.packages = [
+      packages = [
         pkgs.libreoffice
         pkgs.hunspellDicts.en_US
         pkgs.hunspellDicts.en_GB-ize

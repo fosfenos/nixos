@@ -6,6 +6,14 @@ let
   inherit (lib.options) mkOption;
 in
 {
+  flake.homeModules.desktop =
+    { osConfig, ... }:
+    {
+      xdg.config.files."niri/config.kdl".source = osConfig.programs.niri.settings.validated {
+        inherit (osConfig.programs.niri) package;
+      };
+    };
+
   flake.nixosModules.desktop =
     {
       config,
@@ -35,10 +43,6 @@ in
         xdg.portal.config.niri = mkForce {
           default = singleton "kde";
           "org.freedesktop.impl.portal.ScreenCast" = singleton "gnome";
-        };
-
-        home.xdg.config.files."niri/config.kdl".source = config.programs.niri.settings.validated {
-          inherit (config.programs.niri) package;
         };
 
         programs.niri.settings = {

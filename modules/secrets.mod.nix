@@ -13,9 +13,9 @@ in
     age.identityPaths = mkDefault <| singleton "/etc/ssh/ssh_host_ed25519_key";
   };
 
-  flake.nixosModules.desktop =
+  flake.homeModules.desktop =
     { pkgs, ... }:
     {
-      home.packages = singleton pkgs.ragenix;
+      packages = singleton pkgs.ragenix;
     };
 }
