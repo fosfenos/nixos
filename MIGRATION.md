@@ -182,7 +182,7 @@ stable `key` (`_file#kind.name`) for deduplication and a `_class` for type
 safety. Upstream flake-parts does not set `key`, so the same module imported
 twice is not deduplicated.
 
-### 4.5 Flags become aggregate modules (recommended, confirm before phase 3)
+### 4.5 Flags become aggregate modules (decided)
 
 The Dendritic Pattern treats `enable` options as an anti-pattern: importing a
 module enables its feature. The owner's flags are replaced by a **small number
@@ -329,7 +329,7 @@ e.g. `lib.generators.toINI`, `pkgs.formats.*`).
 | --- | --- |
 | `home.packages` | `home.packages` (alias of `hjem.users.andi.packages`) |
 | `xdg.configFile`, `xdg.dataFile`, `home.file` | `home.xdg.config.files`, `home.xdg.data.files`, `home.files` |
-| niri-flake HM `programs.niri.settings` | `config.kdl` written directly as `/* kdl */ ''...''`; niri-flake's NixOS module still provides package and session (**OPEN**, §10) |
+| niri-flake HM `programs.niri.settings` | NixOS-level `programs.niri.settings` typed by `inputs.niri.lib.settings.make-type { inherit lib pkgs; }`; `home.xdg.config.files."niri/config.kdl".source = config.programs.niri.settings.validated { package = config.programs.niri.package; }` (`niri validate` at build time, no IFD); package and session from nixpkgs's `programs.niri` |
 | `xdg.mimeApps`, `xdg.userDirs`, `xdg.desktopEntries` | `mimeapps.list` and `user-dirs.dirs` via generators; `.desktop` files as files |
 | `services.mako/swayidle/cliphist`, `systemd.user.services.*` | NixOS `systemd.user.services` with `wantedBy = [ "graphical-session.target" ]` |
 | `programs.{ghostty,fuzzel,helix,zathura,swaylock,swappy,emacs,nushell,ssh,claude-code}` | package + config file; `direnv` and `zoxide` via NixOS modules |
@@ -567,11 +567,11 @@ the bookmark.
 
 | Decision | Options | Current recommendation | Needed by |
 | --- | --- | --- | --- |
-| Flags | keep `enable` options · aggregate modules | aggregates | phase 3 |
+| Flags | keep `enable` options · aggregate modules | **decided: aggregates** | phase 3 |
 | DNS zone | `home.arpa` · `.internal` · own domain | `home.arpa` | phase 4 |
 | Data for agenix | `entities.nix` exception · generate `secrets.nix` | `entities.nix` | phase 4 |
 | `DEPLOY` mechanism | `toplevel` in closure + `nix copy` + `switch-to-configuration` · wrapper around `nh os switch --target-host` | `toplevel` in closure for remote hosts; `nh` stays for local antigona | phase 4 |
-| niri configuration | hand-written KDL · evaluate niri-flake's settings module standalone · nixpkgs `programs.niri` | hand-written KDL | phase 5 |
+| niri configuration | hand-written KDL · niri-flake `lib.settings.make-type` as a NixOS option + nixpkgs `programs.niri` | **decided: `make-type` + nixpkgs `programs.niri`** | phase 5 |
 | `/home` | one subvolume for all of `/home` · one subvolume per selected user directory (needs tmpfiles for ownership) | one subvolume for `/home`; narrow later if desired | phase 7 |
 | `machine-id` | persist `/var/lib/systemd` + fixed `machine-id` · new id each boot | fixed `machine-id` (stable journal identity) | phase 7 |
 | sibila compression | `zstd:9` (ncc default) · `lz4` foreground + `zstd:9` background | `lz4` + background `zstd:9` | phase 7 |
@@ -592,8 +592,9 @@ For every proposal:
 
 Also:
 
-- Deliver code changes as **unified diffs** (`patch -p1` compatible), never full
-  file replacements. The owner applies them by hand to read them.
+- Apply code changes directly in the repository. Every edit goes through the
+  owner's approval prompt, which shows the diff; the owner approves or rejects
+  each one before it is written.
 - Always give the **full path** of every file to edit.
 - Compare alternatives whenever more than one reasonable solution exists.
 - Check whether the existing mechanisms (aggregate modules, DNS tree, flags
