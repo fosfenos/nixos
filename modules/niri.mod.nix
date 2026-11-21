@@ -28,12 +28,16 @@ in
         programs.niri.package = inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.niri-unstable;
         programs.niri.useNautilus = false;
 
-        # The nixpkgs module pulls in `services.graphical-desktop`; keep the
-        # session as it was before (no speech daemon, no default font set, no
-        # forced XDG autostart) and keep the KDE portal as default.
+        # No text-to-speech user here: drop the speech daemon and its voices
+        # that `services.graphical-desktop` enables by default.
         services.speechd.enable = false;
-        fonts.enableDefaultPackages = false;
+
+        # Window-manager-only sessions would otherwise run XDG autostart
+        # entries; startup programs are declared in `spawn-at-startup`.
         services.xserver.desktopManager.runXdgAutostartIfNone = false;
+
+        # The nixpkgs module replaces the portal choice for niri; keep KDE as
+        # default and GNOME only for screencasting.
         xdg.portal.config.niri = mkForce {
           default = singleton "kde";
           "org.freedesktop.impl.portal.ScreenCast" = singleton "gnome";
