@@ -1,7 +1,6 @@
 { lib, pkgs, ... }:
 let
   inherit (lib.meta) getExe;
-  inherit (lib.strings) readFile;
   inherit (lib.lists) singleton;
 
   lsColors = pkgs.runCommand "ls_colors.txt" { } ''
@@ -11,5 +10,8 @@ in
 {
   home.packages = singleton pkgs.vivid;
 
-  home.sessionVariables.LS_COLORS = readFile lsColors;
+  # Read at shell startup, not at evaluation time (that would be IFD).
+  programs.nushell.extraConfig = /* nu */ ''
+    $env.LS_COLORS = open --raw ${lsColors} | str trim
+  '';
 }
