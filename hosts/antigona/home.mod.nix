@@ -4,7 +4,6 @@
     {
       wallpaper = "${config.home.directory}/cornucopia/pictures/wallpapers/utena2.jpg";
 
-      # Personal files live on the HDD.
       home.xdg.config.files."user-dirs.dirs".value = {
         XDG_DOCUMENTS_DIR = "${config.home.directory}/cornucopia/documents";
         XDG_MUSIC_DIR = "${config.home.directory}/cornucopia/music";

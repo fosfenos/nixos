@@ -11,8 +11,6 @@ let
   inherit (lib.strings) concatMapStrings;
 in
 {
-  # Name resolution and SSH client trust for every machine in the DNS tree
-  # that has an address.
   flake.nixosModules.base =
     let
       addressed = config.flake.dns.SYSTEMS |> filter ({ A, ... }: A != [ ]);

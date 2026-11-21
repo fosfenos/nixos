@@ -72,8 +72,7 @@ in
     {
       home.packages = singleton pkgs.uzdoom;
 
-      # Rewrites the Nix-owned sections of the mutable uzdoom.ini after hjem
-      # links $HOME; reruns on switch whenever those sections change.
+      # Reruns on switch whenever the Nix-owned sections change.
       systemd.services.uzdoom-ini = {
         description = "Merge the Nix-owned sections into uzdoom.ini";
 

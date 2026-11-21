@@ -3,7 +3,6 @@ let
   inherit (lib.meta) getExe;
 in
 {
-  # External command completions through carapace, bridging other shells' specs.
   flake.nixosModules.desktop =
     { pkgs, ... }:
     {

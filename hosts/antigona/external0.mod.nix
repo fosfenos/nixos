@@ -3,8 +3,7 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  # sibila's external disk over SSH. Address, port and host key come from the
-  # DNS tree (`modules/dns-hosts.mod.nix`).
+  # Port and host key come from the DNS tree.
   flake.dns.arpa.home.antigona.SYSTEM =
     { pkgs, ... }:
     {

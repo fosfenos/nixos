@@ -130,7 +130,6 @@ let
               ssh = getExe pkgs.openssh;
             in
             pkgs.writers.writeNuBin "deploy-${config.HOSTNAME}" /* nu */ ''
-              # Deploys the system built in the same evaluation as this script.
               def main [--mode: string = "switch"] {
                 if $mode not-in [ switch boot test dry-activate ] {
                   error make { msg: $"unknown mode: ($mode)" }
@@ -182,8 +181,7 @@ let
       options.SYSTEMS = mkOption {
         type = listOf raw;
         readOnly = true;
-        # Walks only freeform children: a generic recursive walk would descend
-        # into `NIXOS` and evaluate whole systems.
+        # Only freeform children: walking into `NIXOS` would evaluate whole systems.
         default =
           optional (config.SYSTEM != null) config
           ++ (

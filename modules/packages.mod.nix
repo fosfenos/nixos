@@ -1,5 +1,4 @@
 {
-  # Tools that need nothing besides being installed.
   flake.nixosModules.desktop =
     { pkgs, ... }:
     {

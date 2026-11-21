@@ -18,8 +18,7 @@ in
         permissions = "700";
       };
 
-      # Port and user of the machines in the DNS tree come from the system SSH
-      # config (`modules/dns-hosts.mod.nix`).
+      # Port and user of DNS tree hosts come from the system SSH config.
       home.files.".ssh/config".text = /* sshconfig */ ''
         Host codeberg.org
           IdentitiesOnly yes

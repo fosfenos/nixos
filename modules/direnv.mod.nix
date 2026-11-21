@@ -14,10 +14,7 @@ in
         enable = true;
         nix-direnv.enable = true;
 
-        # `use environment rust` in a project's .envrc puts the environment
-        # package of this flake (packages/environments.mod.nix) on PATH. The
-        # out-link is a GC root; it is rebuilt only when the lock file or the
-        # environments change.
+        # `use environment <name>`: rebuilt only when the sources below change.
         direnvrcExtra = /* bash */ ''
           use_environment() {
             local name=$1

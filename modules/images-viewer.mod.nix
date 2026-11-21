@@ -24,7 +24,6 @@ in
             "2DGraphics"
             "Viewer"
           ];
-          # Every type imv is the default for.
           mimeTypes =
             config.home.xdg.mime-apps.default-applications
             |> filterAttrs (_: applications: applications == singleton "imv.desktop")

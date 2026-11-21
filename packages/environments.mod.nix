@@ -3,11 +3,7 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  # Per-language toolchains as plain packages (`nix shell .#rust`, or
-  # `use environment rust` in a project's .envrc). They share the system's
-  # nixpkgs pin. A single package needs no buildEnv. Projects that link
-  # against nixpkgs libraries need mkShell hooks and keep a devShell in their
-  # own flake.
+  # No mkShell hooks: projects linking nixpkgs libraries also need a devShell.
   perSystem =
     { pkgs, ... }:
     {

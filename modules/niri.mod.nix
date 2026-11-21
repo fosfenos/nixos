@@ -14,8 +14,6 @@ in
       ...
     }:
     {
-      # Typed with niri-flake's settings schema; other features add binds,
-      # outputs and startup programs here.
       options.programs.niri.settings = mkOption {
         type = inputs.niri.lib.settings.make-type { inherit lib pkgs; };
         default = { };
@@ -23,21 +21,17 @@ in
       };
 
       config = {
-        # Package and session from nixpkgs; niri-flake provides the build.
         programs.niri.enable = true;
         programs.niri.package = inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.niri-unstable;
         programs.niri.useNautilus = false;
 
-        # No text-to-speech user here: drop the speech daemon and its voices
-        # that `services.graphical-desktop` enables by default.
+        # Enabled by `services.graphical-desktop`; no text-to-speech here.
         services.speechd.enable = false;
 
-        # Window-manager-only sessions would otherwise run XDG autostart
-        # entries; startup programs are declared in `spawn-at-startup`.
+        # Startup programs are declared in `spawn-at-startup`.
         services.xserver.desktopManager.runXdgAutostartIfNone = false;
 
-        # The nixpkgs module replaces the portal choice for niri; keep KDE as
-        # default and GNOME only for screencasting.
+        # Replaces the portal choice of nixpkgs's niri module.
         xdg.portal.config.niri = mkForce {
           default = singleton "kde";
           "org.freedesktop.impl.portal.ScreenCast" = singleton "gnome";

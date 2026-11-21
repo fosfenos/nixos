@@ -59,13 +59,9 @@ in
         |> concatStrings;
     in
     {
-      # Integrations of other features (direnv, zoxide, completions, aliases)
-      # go to `programs.nushell.interactiveShellInit`, loaded after config.nu.
       programs.nushell.enable = true;
 
-      # `programs.nushell` links every package's share/nushell; nh's vendor
-      # autoload uses the deprecated positional completer and warns on every
-      # shell start. carapace completes nh instead, as before.
+      # nh's vendor autoload uses a deprecated completer and warns on every shell.
       programs.nh.package = pkgs.symlinkJoin {
         name = "nh";
         paths = singleton pkgs.nh;

@@ -19,7 +19,6 @@ in
         '';
       };
 
-      # Same daemon for text and images.
       cliphistService = description: typeArgument: {
         inherit description;
 

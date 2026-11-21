@@ -5,7 +5,6 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  # Cursor and icon theme for GTK, Qt (through the portal) and X11 clients.
   # The GTK 3 settings are the single definition of both themes.
   flake.nixosModules.desktop =
     { config, pkgs, ... }:

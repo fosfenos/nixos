@@ -10,7 +10,6 @@ in
   flake.nixosModules.desktop =
     { config, pkgs, ... }:
     {
-      # `xdg-user-dir` for scripts that look the directories up.
       home.packages = singleton pkgs.xdg-user-dirs;
 
       # Hosts override single entries (e.g. directories on another disk).

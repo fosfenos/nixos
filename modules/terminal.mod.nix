@@ -10,8 +10,6 @@ in
     {
       environment.sessionVariables.TERMINAL = getExe pkgs.ghostty;
 
-      # The package's systemd user unit and D-Bus service are found through
-      # the per-user profile in XDG_DATA_DIRS.
       home.packages = singleton pkgs.ghostty;
 
       home.xdg.config.files."xdg-terminals.list".text = ''
