@@ -1,37 +1,46 @@
-# TRANSITIONAL: Home Manager until phase 5 (hjem). The unfree names below move
-# into their feature modules as each `home/` file is migrated.
 {
-  inputs,
-  lib,
-  self,
-  ...
-}:
-let
-  inherit (lib.lists) singleton;
-in
-{
-  unfree = [
-    "discord"
-    "discord-unwrapped"
+  flake.dns.arpa.home.antigona.SYSTEM =
+    { config, ... }:
+    {
+      wallpaper = "${config.home.directory}/cornucopia/pictures/wallpapers/utena2.jpg";
 
-    "dwarf-fortress"
-    "phoebus"
+      # Personal files live on the HDD.
+      home.xdg.config.files."user-dirs.dirs".value = {
+        XDG_DOCUMENTS_DIR = "${config.home.directory}/cornucopia/documents";
+        XDG_MUSIC_DIR = "${config.home.directory}/cornucopia/music";
+        XDG_PICTURES_DIR = "${config.home.directory}/cornucopia/pictures";
+        XDG_PROJECTS_DIR = "${config.home.directory}/cornucopia/projects";
+      };
 
-    "rpcs3"
+      home.xdg.data.files."Steam".source = "${config.home.directory}/cornucopia/games/pc/steam";
 
-    "claude-code"
-  ];
+      programs.niri.settings = {
+        layout.gaps = 8;
+        layout.struts = {
+          left = 16;
+          right = 16;
+          top = 16;
+          bottom = 16;
+        };
 
-  flake.dns.arpa.home.antigona.SYSTEM = {
-    imports = singleton inputs.home-manager.nixosModules.home-manager;
+        outputs."Dell Inc. DELL S2421HN D9QSF14" = {
+          mode = {
+            width = 1920;
+            height = 1080;
+            refresh = 74.973;
+          };
+          scale = 1.0;
+        };
 
-    home-manager.useGlobalPkgs = true;
-    home-manager.useUserPackages = true;
-
-    home-manager.extraSpecialArgs = {
-      inherit self inputs;
+        outputs."PNP(HB@) HBTV-42D03FD 0x000003E9" = {
+          enable = false;
+          mode = {
+            width = 1920;
+            height = 1080;
+            refresh = 60.000;
+          };
+          scale = 1.0;
+        };
+      };
     };
-
-    home-manager.users.andi = import ../../home/hosts/antigona;
-  };
 }

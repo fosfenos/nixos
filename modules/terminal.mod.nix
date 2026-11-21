@@ -2,11 +2,14 @@
 let
   inherit (lib.generators) mkKeyValueDefault;
   inherit (lib.lists) singleton;
+  inherit (lib.meta) getExe;
 in
 {
   flake.nixosModules.desktop =
     { pkgs, ... }:
     {
+      environment.sessionVariables.TERMINAL = getExe pkgs.ghostty;
+
       # The package's systemd user unit and D-Bus service are found through
       # the per-user profile in XDG_DATA_DIRS.
       home.packages = singleton pkgs.ghostty;

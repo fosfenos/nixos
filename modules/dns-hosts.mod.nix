@@ -29,7 +29,12 @@ in
       networking.hosts =
         addressed
         |> concatMap (
-          { A, FQDN, HOSTNAME, ... }:
+          {
+            A,
+            FQDN,
+            HOSTNAME,
+            ...
+          }:
           map (address: {
             ${address} = [
               HOSTNAME
@@ -52,7 +57,13 @@ in
           {
             name = HOSTNAME;
             value = {
-              hostNames = [ HOSTNAME (last FQDN) ] ++ A |> map (host: "[${host}]:${sshPort node}");
+              hostNames =
+                [
+                  HOSTNAME
+                  (last FQDN)
+                ]
+                ++ A
+                |> map (host: "[${host}]:${sshPort node}");
               publicKey = SSH_HOST_KEY;
             };
           }

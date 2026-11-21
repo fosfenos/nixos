@@ -5,7 +5,11 @@ let
   inherit (inputs.nixpkgs.lib.lists) filter singleton;
   inherit (inputs.nixpkgs.lib.strings) hasSuffix;
 
-  lib = listFilesRecursive ./lib |> map import |> composeManyExtensions |> inputs.nixpkgs.lib.extend;
+  lib =
+    listFilesRecursive ./lib
+    |> map import
+    |> composeManyExtensions
+    |> inputs.nixpkgs.lib.extend;
 in
 inputs.flake-parts.lib.mkFlake
   {

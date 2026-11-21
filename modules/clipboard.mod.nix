@@ -1,0 +1,49 @@
+{ lib, ... }:
+let
+  inherit (lib.lists) singleton;
+  inherit (lib.meta) getExe getExe';
+in
+{
+  flake.nixosModules.desktop =
+    { pkgs, ... }:
+    let
+      clipboard-history = pkgs.writeShellApplication {
+        name = "clipboard-history";
+        runtimeInputs = [
+          pkgs.cliphist
+          pkgs.fuzzel
+          pkgs.wl-clipboard
+        ];
+        text = /* bash */ ''
+          cliphist list | fuzzel --dmenu | cliphist decode | wl-copy
+        '';
+      };
+
+      # Same daemon for text and images.
+      cliphistService = description: typeArgument: {
+        inherit description;
+
+        partOf = singleton "graphical-session.target";
+        after = singleton "graphical-session.target";
+        wantedBy = singleton "graphical-session.target";
+
+        serviceConfig = {
+          Type = "simple";
+          ExecStart = "${getExe' pkgs.wl-clipboard "wl-paste"}${typeArgument} --watch ${getExe pkgs.cliphist} -max-dedupe-search 10 -max-items 500 store";
+          Restart = "on-failure";
+        };
+      };
+    in
+    {
+      home.packages = [
+        pkgs.wl-clipboard
+        pkgs.cliphist
+        clipboard-history
+      ];
+
+      systemd.user.services.cliphist = cliphistService "Clipboard management daemon" "";
+      systemd.user.services.cliphist-images = cliphistService "Clipboard management daemon - images" " --type image";
+
+      programs.niri.settings.binds."super+ctrl+v".action.spawn = getExe clipboard-history;
+    };
+}

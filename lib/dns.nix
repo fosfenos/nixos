@@ -28,7 +28,9 @@ in
 
       # Child nodes of the tree; an undeclared name that is not a valid label
       # (e.g. a misspelled `SYSTEM`) is a type error instead of a new child.
-      children = elemType: addCheck (lazyAttrsOf elemType) (attrs: all final.types.dns.label.check (attrNames attrs));
+      children =
+        elemType:
+        addCheck (lazyAttrsOf elemType) (attrs: all final.types.dns.label.check (attrNames attrs));
     };
   };
 }

@@ -106,7 +106,11 @@ let
                 config.SYSTEM
                 {
                   networking.hostName = last config.FQDN;
-                  networking.domain = config.FQDN |> init |> reverseList |> concatStringsSep ".";
+                  networking.domain =
+                    config.FQDN
+                    |> init
+                    |> reverseList
+                    |> concatStringsSep ".";
                 }
               ];
             };
