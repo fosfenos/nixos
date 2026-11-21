@@ -106,7 +106,7 @@ These are the criteria to judge every proposal against.
 
 ---
 
-## 3. Current state (before migration)
+## 3. State before the migration (legacy, kept on `main`)
 
 All paths are relative to the repository root (`nixos/`).
 
@@ -318,7 +318,8 @@ freeform children, as the inspiration's `ZONE_RECORDS` does
 
 hjem only manages files, packages and session variables in `$HOME`
 (`hjem.users.<name>.{files,xdg.config.files,xdg.data.files,packages,environment.sessionVariables}`),
-linked atomically by **smfh** from a manifest via a systemd service. It has no
+linked from a manifest by the system service `hjem-activate@<user>` (hjem's own
+CLI, built on `smfh-core`). It has no
 `programs.*` module collection. Each Home Manager program module becomes a
 package plus a config file written by hand (formats via `generator` + `value`,
 e.g. `lib.generators.toINI`, `pkgs.formats.*`).
@@ -330,11 +331,15 @@ e.g. `lib.generators.toINI`, `pkgs.formats.*`).
 | `home.packages` | `home.packages` (alias of `hjem.users.andi.packages`) |
 | `xdg.configFile`, `xdg.dataFile`, `home.file` | `home.xdg.config.files`, `home.xdg.data.files`, `home.files` |
 | niri-flake HM `programs.niri.settings` | NixOS-level `programs.niri.settings` typed by `inputs.niri.lib.settings.make-type { inherit lib pkgs; }`; `home.xdg.config.files."niri/config.kdl".source = config.programs.niri.settings.validated { package = config.programs.niri.package; }` (`niri validate` at build time, no IFD); package and session from nixpkgs's `programs.niri` |
-| `xdg.mimeApps`, `xdg.userDirs`, `xdg.desktopEntries` | `mimeapps.list` and `user-dirs.dirs` via generators; `.desktop` files as files |
-| `services.mako/swayidle/cliphist`, `systemd.user.services.*` | NixOS `systemd.user.services` with `wantedBy = [ "graphical-session.target" ]` |
-| `programs.{ghostty,fuzzel,helix,zathura,swaylock,swappy,emacs,nushell,ssh,claude-code}` | package + config file; `direnv` and `zoxide` via NixOS modules |
-| `home.sessionVariables` | NixOS `environment.sessionVariables` (nushell does not source hjem's POSIX env script) |
-| `home.activation.*` | directory creation → `systemd.user.tmpfiles.rules`; commands (e.g. `kbuildsycoca6`) → user oneshot service ordered after hjem's linker |
+| `xdg.mimeApps` | hjem's own `home.xdg.mime-apps.default-applications` |
+| `xdg.userDirs` | `user-dirs.dirs` via `generator` + `value` (hosts override single entries) |
+| `xdg.desktopEntries` | `pkgs.makeDesktopItem` in `home.packages` |
+| `services.mako/cliphist`, `systemd.user.services.*` | package (D-Bus activation) or NixOS `systemd.user.services` with `wantedBy = [ "graphical-session.target" ]` |
+| `programs.{ghostty,fuzzel,helix,zathura,swappy,emacs,ssh,claude-code}` | package + config file |
+| `programs.nushell` (aliases, integrations) | `config.nu` via hjem; aliases and integrations (zoxide, carapace, vivid, direnv) in nixpkgs's `programs.nushell.interactiveShellInit` (vendor autoload, runs after `config.nu`) |
+| `programs.{direnv,zoxide}` | NixOS `programs.direnv` (with its nushell hook) and `programs.zoxide` |
+| `home.sessionVariables` | NixOS `environment.sessionVariables` (also rendered into `config.nu`) |
+| `home.activation.*` | directory creation → hjem `type = "directory"`; commands → system oneshot running as the user, `after = hjem-activate@<user>.service` (uzdoom) or user oneshot in the session when it needs the session environment (kbuildsycoca6) |
 | `home.pointerCursor`, `gtk.enable` | `icons/default/index.theme`, `gtk-3.0/settings.ini`, `XCURSOR_*` |
 
 ### 6.3 Rules
@@ -531,7 +536,16 @@ deploying.
 
 ## 9. Migration phases
 
-Work happens on a separate jj bookmark (`dendritic`). Every phase ends with both
+Status: phases 1–5 are done (November 2026). Phase 6 is open; phase 7 waits
+for the RAM upgrade. Lessons from phase 5: hjem's linker compares
+`canonicalize(target)` with `canonicalize(source)`, so a Home Manager link
+whose chain ends at the same store path counted as "already linked" and was
+then deleted by Home Manager's orphan cleanup; Home Manager was removed in one
+step instead of coexisting file by file.
+
+Work happens on the jj bookmark `dendritic`, which is the main line of this
+repository from now on. `main` is **not** merged into or from: it stays frozen
+as the legacy configuration and deployable fallback. Every phase ends with both
 hosts deployable and a `jj commit`.
 
 1. **Preparation.** Build and record the current `toplevel` store paths of both
@@ -558,8 +572,8 @@ hosts deployable and a `jj commit`.
    `/var/lib/sbctl` and `/var/lib/qbittorrent`. Done when both hosts survive two
    consecutive reboots without losing declared state.
 
-Finally: document exceptions in READMEs, delete `keys.nix` and `mkHost`, merge
-the bookmark.
+Finally: document exceptions in READMEs, delete `keys.nix` and `mkHost`. No
+merge into `main`.
 
 ---
 
@@ -568,9 +582,10 @@ the bookmark.
 | Decision | Options | Current recommendation | Needed by |
 | --- | --- | --- | --- |
 | Flags | keep `enable` options · aggregate modules | **decided: aggregates** | phase 3 |
-| DNS zone | `home.arpa` · `.internal` · own domain | `home.arpa` | phase 4 |
-| Data for agenix | `entities.nix` exception · generate `secrets.nix` | `entities.nix` | phase 4 |
-| `DEPLOY` mechanism | `toplevel` in closure + `nix copy` + `switch-to-configuration` · wrapper around `nh os switch --target-host` | `toplevel` in closure for remote hosts; `nh` stays for local antigona | phase 4 |
+| DNS zone | `home.arpa` · `.internal` · own domain | **decided: `home.arpa`** | phase 4 |
+| Data for agenix | `entities.nix` exception · generate `secrets.nix` | **decided: `entities.nix`** | phase 4 |
+| `DEPLOY` mechanism | `toplevel` in closure + `nix copy` + `switch-to-configuration` · wrapper around `nh os switch --target-host` | **decided: `toplevel` in closure for remote hosts; `nh` stays for local antigona** | phase 4 |
+| speech daemon | default of `services.graphical-desktop` · off | **decided: off** (`modules/niri.mod.nix`) | phase 5 |
 | niri configuration | hand-written KDL · niri-flake `lib.settings.make-type` as a NixOS option + nixpkgs `programs.niri` | **decided: `make-type` + nixpkgs `programs.niri`** | phase 5 |
 | `/home` | one subvolume for all of `/home` · one subvolume per selected user directory (needs tmpfiles for ownership) | one subvolume for `/home`; narrow later if desired | phase 7 |
 | `machine-id` | persist `/var/lib/systemd` + fixed `machine-id` · new id each boot | fixed `machine-id` (stable journal identity) | phase 7 |
