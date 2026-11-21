@@ -2,22 +2,14 @@
 {
   imports = [
     ./keepassxc.nix
-    ./secrets-manager.nix
-    ./ghostty.nix
-    ./network-tools.nix
     ./editor.nix
     ./nushell
     ./bat.nix
-    ./ripgrep.nix
     ./niri
-    ./mako.nix
     ./fuzzel.nix
     ./wallpaper.nix
     ./screenshot.nix
     ./clipboard.nix
-    ./git.nix
-    ./difftastic.nix
-    ./jujutsu.nix
     ./ssh.nix
     ./emacs
     ./file-explorer.nix

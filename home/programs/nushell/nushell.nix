@@ -69,7 +69,10 @@ in
 
     extraConfig = nuConfig;
 
-    shellAliases = {
+    # TRANSITIONAL: features declare aliases in NixOS `environment.shellAliases`.
+    shellAliases =
+      filterAttrs (_: alias: alias != null) osConfig.environment.shellAliases
+      // {
       e = "^$env.EDITOR";
 
       y = "yazi";

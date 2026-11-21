@@ -95,6 +95,26 @@
         "type": "github"
       }
     },
+    "hjem": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795054265,
+        "narHash": "sha256-IjFbnKzAkaG+tiZxwpP5CfTYVNxKKYSMioLynWAaGd0=",
+        "owner": "feel-co",
+        "repo": "hjem",
+        "rev": "2a28f37d253ea3866f85eabe482c68a84fc32ed5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "feel-co",
+        "repo": "hjem",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -238,6 +258,7 @@
         "disko": "disko",
         "flake-parts": "flake-parts",
         "helium": "helium",
+        "hjem": "hjem",
         "home-manager": "home-manager",
         "lanzaboote": "lanzaboote",
         "niri": "niri",
