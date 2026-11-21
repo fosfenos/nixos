@@ -26,8 +26,6 @@ in
         # Loaded at boot so it stays available after module loading is locked.
         boot.kernelModules = singleton "wireguard";
 
-        services.zapret.enable = false;
-
         secrets.password.file = ./password.age;
         users.users.root.hashedPasswordFile = config.secrets.password.path;
 
