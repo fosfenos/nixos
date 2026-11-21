@@ -7,7 +7,7 @@ let
     mapAttrs
     mapAttrsToList
     ;
-  inherit (lib.lists) isList;
+  inherit (lib.lists) isList singleton;
   inherit (lib.meta) getExe;
   inherit (lib.strings)
     concatMapStringsSep
@@ -62,6 +62,18 @@ in
       # Integrations of other features (direnv, zoxide, completions, aliases)
       # go to `programs.nushell.interactiveShellInit`, loaded after config.nu.
       programs.nushell.enable = true;
+
+      # `programs.nushell` links every package's share/nushell; nh's vendor
+      # autoload uses the deprecated positional completer and warns on every
+      # shell start. carapace completes nh instead, as before.
+      programs.nh.package = pkgs.symlinkJoin {
+        name = "nh";
+        paths = singleton pkgs.nh;
+        postBuild = /* bash */ ''
+          rm --recursive $out/share/nushell
+        '';
+        inherit (pkgs.nh) meta;
+      };
 
       home.xdg.config.files."nushell/config.nu".text = nuVariables + readFile ./config.nu;
 
