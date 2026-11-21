@@ -14,7 +14,7 @@ in
     };
 
   flake.homeModules.desktop =
-    { pkgs, ... }:
+    { osConfig, pkgs, ... }:
     {
       packages = singleton pkgs.ghostty;
 
@@ -33,7 +33,7 @@ in
         value = {
           theme = "Gruvbox Dark Hard";
 
-          font-family = "JetBrainsMono Nerd Font";
+          font-family = osConfig.theme.font.mono.name;
           font-size = 14;
 
           window-padding-x = 8;

@@ -5,12 +5,11 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  # The GTK 3 settings are the single definition of both themes.
+  # Cursor and icon theme for GTK, Qt (through the portal) and X11 clients.
   flake.homeModules.desktop =
-    { config, pkgs, ... }:
+    { osConfig, pkgs, ... }:
     let
-      gtkSettings = config.xdg.config.files."gtk-3.0/settings.ini".value.Settings;
-      cursorTheme = gtkSettings.gtk-cursor-theme-name;
+      inherit (osConfig.theme) cursor icons;
 
       defaultCursor =
         pkgs.writeText "index.theme"
@@ -18,37 +17,38 @@ in
           "Icon Theme" = {
             Name = "Default";
             Comment = "Default Cursor Theme";
-            Inherits = cursorTheme;
+            Inherits = cursor.name;
           };
         };
+
+      gtkSettings = {
+        gtk-cursor-theme-name = cursor.name;
+        gtk-cursor-theme-size = cursor.size;
+        gtk-icon-theme-name = icons.name;
+      };
     in
     {
       packages = [
-        pkgs.adwaita-icon-theme
-        pkgs.gruvbox-plus-icons
+        cursor.package
+        icons.package
       ];
 
       # CURSOR
       files.".icons/default/index.theme".source = defaultCursor;
-      files.".icons/${cursorTheme}".source = "${pkgs.adwaita-icon-theme}/share/icons/${cursorTheme}";
+      files.".icons/${cursor.name}".source = "${cursor.package}/share/icons/${cursor.name}";
 
       xdg.data.files."icons/default/index.theme".source = defaultCursor;
-      xdg.data.files."icons/${cursorTheme}".source =
-        "${pkgs.adwaita-icon-theme}/share/icons/${cursorTheme}";
+      xdg.data.files."icons/${cursor.name}".source = "${cursor.package}/share/icons/${cursor.name}";
 
       files.".Xresources".text = ''
-        Xcursor.size: ${toString gtkSettings.gtk-cursor-theme-size}
-        Xcursor.theme: ${cursorTheme}
+        Xcursor.size: ${toString cursor.size}
+        Xcursor.theme: ${cursor.name}
       '';
 
       # GTK
       xdg.config.files."gtk-3.0/settings.ini" = {
         generator = toINI { };
-        value.Settings = {
-          gtk-cursor-theme-name = "Adwaita";
-          gtk-cursor-theme-size = 16;
-          gtk-icon-theme-name = "Gruvbox-Plus-Dark";
-        };
+        value.Settings = gtkSettings;
       };
 
       xdg.config.files."gtk-4.0/settings.ini" = {
@@ -57,36 +57,36 @@ in
       };
 
       files.".gtkrc-2.0".text = ''
-        gtk-cursor-theme-name = "${gtkSettings.gtk-cursor-theme-name}"
-        gtk-cursor-theme-size = ${toString gtkSettings.gtk-cursor-theme-size}
-        gtk-icon-theme-name = "${gtkSettings.gtk-icon-theme-name}"
+        gtk-cursor-theme-name = "${cursor.name}"
+        gtk-cursor-theme-size = ${toString cursor.size}
+        gtk-icon-theme-name = "${icons.name}"
       '';
     };
 
   flake.nixosModules.desktop =
     { config, ... }:
     let
-      gtkSettings = config.home.xdg.config.files."gtk-3.0/settings.ini".value.Settings;
+      inherit (config.theme) cursor icons;
     in
     {
       environment.sessionVariables = {
-        XCURSOR_THEME = gtkSettings.gtk-cursor-theme-name;
-        XCURSOR_SIZE = gtkSettings.gtk-cursor-theme-size;
+        XCURSOR_THEME = cursor.name;
+        XCURSOR_SIZE = cursor.size;
 
-        GTK2_RC_FILES = "${config.home.directory}/.gtkrc-2.0";
+        GTK2_RC_FILES = "$HOME/.gtkrc-2.0";
       };
 
       programs.dconf.profiles.user.databases = singleton {
         settings."org/gnome/desktop/interface" = {
-          cursor-size = mkInt32 gtkSettings.gtk-cursor-theme-size;
-          cursor-theme = gtkSettings.gtk-cursor-theme-name;
-          icon-theme = gtkSettings.gtk-icon-theme-name;
+          cursor-size = mkInt32 cursor.size;
+          cursor-theme = cursor.name;
+          icon-theme = icons.name;
         };
       };
 
       programs.niri.settings.cursor = {
-        theme = gtkSettings.gtk-cursor-theme-name;
-        size = gtkSettings.gtk-cursor-theme-size;
+        theme = cursor.name;
+        inherit (cursor) size;
       };
     };
 }

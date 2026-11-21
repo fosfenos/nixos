@@ -37,9 +37,20 @@ the toggle (there are no `enable` flags of our own):
 | `secureboot` | Lanzaboote | both |
 | `iso` | live image; used only by `.IMAGE` | — |
 
-`$HOME` is managed by hjem through the `home` alias
-(`home` = `hjem.users.andi`), next to the system configuration of the same
-feature.
+`$HOME` is managed by hjem. A feature writes hjem modules into
+`flake.homeModules`, next to its system configuration:
+
+| Home module | Contents | Users |
+| --- | --- | --- |
+| `cli` | shell, editor, terminal tools | andi and root |
+| `desktop` | everything else | andi |
+
+Inside a home module, options have no prefix (`packages`, `xdg.config.files`,
+`config.directory`) and the system is `osConfig`. System modules read the
+desktop user's `$HOME` through the `home` alias (`hjem.users.andi`).
+
+The look of the desktop (palette, corner radius, fonts, cursor, icons) is the
+`theme` option (`modules/theme.mod.nix`).
 
 ## Hosts
 

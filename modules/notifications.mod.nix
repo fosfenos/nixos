@@ -11,7 +11,7 @@ in
     };
 
   flake.homeModules.desktop =
-    { pkgs, ... }:
+    { osConfig, pkgs, ... }:
     {
       # D-Bus activated from the package's service file.
       packages = singleton pkgs.mako;
@@ -24,11 +24,12 @@ in
 
           width = 320;
           padding = "10";
-          border-size = 2;
-          border-radius = 4;
+          border-size = osConfig.theme.borderWidth;
+          border-radius = osConfig.theme.cornerRadius;
 
           default-timeout = 5000;
 
+          # A light card on purpose, apart from the dark palette.
           background-color = "#F2EDE8";
           text-color = "#302B2B";
           border-color = "#B8AAA2";

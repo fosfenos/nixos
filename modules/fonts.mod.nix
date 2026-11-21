@@ -22,8 +22,8 @@ in
       fonts.fontconfig.enable = true;
 
       fonts.packages = [
-        pkgs.lexend
-        pkgs.nerd-fonts.jetbrains-mono
+        config.theme.font.sans.package
+        config.theme.font.mono.package
 
         pkgs.noto-fonts
         pkgs.noto-fonts-cjk-sans
@@ -31,7 +31,7 @@ in
         pkgs.noto-fonts-color-emoji
       ];
 
-      fonts.fontconfig.defaultFonts.sansSerif = singleton "Lexend";
+      fonts.fontconfig.defaultFonts.sansSerif = singleton config.theme.font.sans.name;
 
       programs.dconf.profiles.user.databases = singleton {
         settings."org/gnome/desktop/interface".font-name =

@@ -1,9 +1,11 @@
 { inputs, lib, ... }:
 let
+  inherit (lib.attrsets) genAttrs;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
   inherit (lib.modules) mkForce;
   inherit (lib.options) mkOption;
+  inherit (lib.trivial) const;
 in
 {
   flake.homeModules.desktop =
@@ -104,12 +106,15 @@ in
             {
               matches = singleton { };
 
-              geometry-corner-radius = {
-                bottom-left = 4.0;
-                bottom-right = 4.0;
-                top-left = 4.0;
-                top-right = 4.0;
-              };
+              geometry-corner-radius =
+                genAttrs [
+                  "bottom-left"
+                  "bottom-right"
+                  "top-left"
+                  "top-right"
+                ]
+                <| const
+                <| 1.0 * config.theme.cornerRadius;
 
               clip-to-geometry = true;
             }

@@ -1,5 +1,6 @@
 { lib, ... }:
 let
+  inherit (lib.attrsets) mapAttrs;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
 in
@@ -12,6 +13,9 @@ in
 
   flake.homeModules.desktop =
     { osConfig, pkgs, ... }:
+    let
+      inherit (osConfig.theme) colors;
+    in
     {
       packages = singleton pkgs.fuzzel;
 
@@ -25,16 +29,16 @@ in
             layer = "overlay";
           };
 
-          border.radius = 4;
+          border.radius = osConfig.theme.cornerRadius;
 
-          colors = {
-            background = "1d2021ff";
-            text = "ebdbb2ff";
-            match = "fabd2fff";
-            selection = "3c3836ff";
-            selection-text = "ebdbb2ff";
-            selection-match = "fabd2fff";
-            border = "fe8019ff";
+          colors = mapAttrs (_: color: "${color}ff") {
+            background = colors.base00;
+            text = colors.base06;
+            match = colors.base0A;
+            selection = colors.base01;
+            selection-text = colors.base06;
+            selection-match = colors.base0A;
+            border = colors.base09;
           };
         };
       };
