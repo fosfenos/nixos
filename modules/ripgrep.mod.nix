@@ -6,8 +6,12 @@ let
 in
 {
   flake.nixosModules.desktop =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
+      # ripgrep reads a config file only from this variable.
+      environment.sessionVariables.RIPGREP_CONFIG_PATH =
+        config.home.xdg.config.files."ripgrep/config".target;
+
       home.packages = singleton pkgs.ripgrep;
 
       home.xdg.config.files."ripgrep/config".text =
