@@ -27,6 +27,11 @@
     url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
+  inputs.flake-parts = {
+    url = "github:hercules-ci/flake-parts";
+    inputs.nixpkgs-lib.follows = "nixpkgs";
+  };
+
   inputs.nixos-facter = {
     url = "github:nix-community/nixos-facter-modules";
   };
@@ -76,66 +81,6 @@
     url = "github:Maroka-chan/VPN-Confinement";
   };
 
-  outputs =
-    inputs@{
-      self,
-      nixpkgs,
-      home-manager,
-      ...
-    }:
-    let
-      coreModules = [
-        inputs.disko.nixosModules.disko
-      ];
-
-      mkHost =
-        hostConfig: homeConfig:
-        nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit self inputs; };
-          modules =
-            coreModules
-            ++ [
-              hostConfig
-            ]
-            ++ nixpkgs.lib.lists.optionals (homeConfig != null) [
-              home-manager.nixosModules.home-manager
-              {
-                home-manager.useGlobalPkgs = true;
-                home-manager.useUserPackages = true;
-
-                home-manager.extraSpecialArgs = {
-                  inherit self inputs;
-                };
-
-                home-manager.users.andi = import homeConfig;
-              }
-            ];
-        };
-    in
-    {
-      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-tree;
-
-      nixosConfigurations = {
-        sibila = mkHost ./hosts/sibila/configuration.nix null;
-        antigona = mkHost ./hosts/antigona/configuration.nix ./home/hosts/antigona;
-
-        sibila-iso = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit self inputs; };
-          modules = coreModules ++ [
-            ./hosts/sibila/configuration.nix
-            ./hosts/system/iso.nix
-            { iso.enable = true; }
-          ];
-        };
-
-        antigona-iso = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit self inputs; };
-          modules = coreModules ++ [
-            ./hosts/antigona/configuration.nix
-            ./hosts/system/iso.nix
-            { iso.enable = true; }
-          ];
-        };
-      };
-    };
+  # Indirection so Nix asks for `pipe-operators` before parsing files that use it.
+  outputs = inputs: import ./flake.output.nix inputs;
 }
