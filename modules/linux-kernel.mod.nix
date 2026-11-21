@@ -67,9 +67,6 @@
       # Performance improvement for direct-mapped memory-side-cache utilization, reduces the predictability of page allocations.
       "page_alloc.shuffle=1"
 
-      # Ignore access time (atime) updates on files, except when they coincide with updates to the ctime or mtime.
-      "rootflags=noatime"
-
       # Prevent the kernel from blanking plymouth out of the fb.
       "fbcon=nodefer"
     ];

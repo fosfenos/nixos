@@ -2,6 +2,7 @@
 let
   inherit (lib.trivial) const flip;
   inherit (lib.attrsets) genAttrs;
+  inherit (lib.meta) getExe;
 in
 {
   flake.nixosModules.desktop =
@@ -71,6 +72,8 @@ in
           "application/x-lha"
           "application/x-stuffit"
         ];
+
+      programs.niri.settings.binds."super+d".action.spawn = getExe pkgs.kdePackages.dolphin;
 
       home.packages = [
         pkgs.kdePackages.dolphin

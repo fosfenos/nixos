@@ -62,6 +62,8 @@ in
         authorizedKeys = config.users.users.root.openssh.authorizedKeys.keys;
       };
 
+      # The host key is read from /sysroot/boot at boot instead of being copied
+      # into the initrd: drop nixpkgs's copy step and its initrd secret.
       boot.initrd.systemd.services.sshd = {
         unitConfig.RequiresMountsFor = config.boot.initrd.network.ssh.hostKeys;
         preStart = mkForce "";

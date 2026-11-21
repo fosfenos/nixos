@@ -406,19 +406,24 @@ let
   };
 
   inherit (lib.attrsets) genAttrs;
-  inherit (lib.meta) getExe';
+  inherit (lib.meta) getExe getExe';
   inherit (lib.strings) toJSON;
   inherit (lib.trivial) flip;
 in
 {
   flake.nixosModules.desktop =
     { pkgs, ... }:
+    let
+      helium = inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    in
     {
       environment.etc."chromium/policies/managed/policies.json".text = toJSON policy;
 
-      environment.sessionVariables.BROWSER = "helium";
+      environment.sessionVariables.BROWSER = getExe helium;
 
-      home.packages = singleton inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      home.packages = singleton helium;
+
+      programs.niri.settings.binds."super+b".action.spawn = getExe helium;
 
       home.xdg.mime-apps.default-applications = flip genAttrs (const "helium.desktop") [
         "application/rdf+xml"

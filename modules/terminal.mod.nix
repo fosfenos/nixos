@@ -12,6 +12,8 @@ in
 
       home.packages = singleton pkgs.ghostty;
 
+      programs.niri.settings.binds."super+return".action.spawn = getExe pkgs.ghostty;
+
       home.xdg.config.files."xdg-terminals.list".text = ''
         com.mitchellh.ghostty.desktop
       '';

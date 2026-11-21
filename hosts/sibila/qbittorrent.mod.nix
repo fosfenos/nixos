@@ -2,7 +2,6 @@
 let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe';
-  inherit (lib.modules) mkForce;
   inherit (lib.strings) fileContents;
 in
 {
@@ -31,7 +30,6 @@ in
         vpnNamespace = "wg";
       };
 
-      systemd.services.qbittorrent.serviceConfig.ExecStartPre = mkForce [ ];
       systemd.services.qbittorrent.serviceConfig.SupplementaryGroups = singleton "media";
       systemd.services.qbittorrent.serviceConfig.UMask = "0002";
       systemd.services.qbittorrent.unitConfig.RequiresMountsFor = "/srv/external0";

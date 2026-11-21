@@ -1,10 +1,15 @@
 { lib, ... }:
 let
   inherit (lib.lists) singleton;
+  inherit (lib.meta) getExe getExe';
 in
 {
   flake.nixosModules.desktop =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
+    let
+      wpctl = getExe' config.services.pipewire.wireplumber.package "wpctl";
+      playerctl = getExe pkgs.playerctl;
+    in
     {
       security.rtkit.enable = true;
 
@@ -22,5 +27,51 @@ in
       services.blueman.enable = true;
 
       environment.systemPackages = singleton pkgs.pwvucontrol;
+
+      home.packages = singleton pkgs.playerctl;
+
+      programs.niri.settings.binds = {
+        "super+a".action.spawn = getExe pkgs.pwvucontrol;
+
+        # VOLUME
+        "XF86AudioRaiseVolume".action.spawn = [
+          wpctl
+          "set-volume"
+          "@DEFAULT_AUDIO_SINK@"
+          "5%+"
+        ];
+        "XF86AudioLowerVolume".action.spawn = [
+          wpctl
+          "set-volume"
+          "@DEFAULT_AUDIO_SINK@"
+          "5%-"
+        ];
+        "XF86AudioMute".action.spawn = [
+          wpctl
+          "set-mute"
+          "@DEFAULT_AUDIO_SINK@"
+          "toggle"
+        ];
+        "shift+XF86AudioMute".action.spawn = [
+          wpctl
+          "set-mute"
+          "@DEFAULT_AUDIO_SOURCE@"
+          "toggle"
+        ];
+
+        # MEDIA
+        "XF86AudioPlay".action.spawn = [
+          playerctl
+          "play-pause"
+        ];
+        "XF86AudioPrev".action.spawn = [
+          playerctl
+          "previous"
+        ];
+        "XF86AudioNext".action.spawn = [
+          playerctl
+          "next"
+        ];
+      };
     };
 }

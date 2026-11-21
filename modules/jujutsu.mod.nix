@@ -5,11 +5,6 @@ in
 {
   flake.nixosModules.desktop =
     { config, pkgs, ... }:
-    let
-      difft = pkgs.writeShellScriptBin "difft" /* bash */ ''
-        exec ${getExe pkgs.difftastic} --background dark "$@"
-      '';
-    in
     {
       home.packages = [
         pkgs.jjui
@@ -17,9 +12,10 @@ in
         pkgs.mergiraf
       ];
 
-      home.xdg.config.files."jj/config.toml".source = pkgs.writers.writeTOML "config.toml" {
-        user.name = "andi";
-        user.email = "ti.chiamo.ti.chiamo.chimera@gmail.com";
+      # Other features (e.g. difftastic) add to `value`.
+      home.xdg.config.files."jj/config.toml".generator = (pkgs.formats.toml { }).generate "config.toml";
+      home.xdg.config.files."jj/config.toml".value = {
+        inherit (config.home.xdg.config.files."git/config".value) user;
 
         aliases.".." = [
           "edit"
@@ -132,14 +128,6 @@ in
 
         ui.conflict-marker-style = "snapshot";
         ui.graph.style = "curved";
-
-        ui.diff-formatter = [
-          (getExe difft)
-          "--color"
-          "always"
-          "$left"
-          "$right"
-        ];
 
         templates.draft_commit_description = # python
           ''

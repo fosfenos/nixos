@@ -20,5 +20,14 @@ in
         diff.tool = "difftastic";
         difftool.difftastic.cmd = /* sh */ ''${getExe difft} "$LOCAL" "$REMOTE"'';
       };
+
+      # JUJUTSU INTEGRATION
+      home.xdg.config.files."jj/config.toml".value.ui.diff-formatter = [
+        (getExe difft)
+        "--color"
+        "always"
+        "$left"
+        "$right"
+      ];
     };
 }
