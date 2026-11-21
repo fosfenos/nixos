@@ -16,11 +16,8 @@ in
           pkgs.xdg-desktop-portal-gnome
         ];
 
-        config = {
-          common.default = singleton "kde";
-          niri.default = singleton "kde";
-          niri."org.freedesktop.impl.portal.ScreenCast" = singleton "gnome";
-        };
+        # The niri entry lives in `modules/niri.mod.nix`.
+        config.common.default = singleton "kde";
       };
 
       systemd.user.services."plasma-xdg-desktop-portal-kde" = {

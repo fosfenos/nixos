@@ -67,9 +67,6 @@
       # Performance improvement for direct-mapped memory-side-cache utilization, reduces the predictability of page allocations.
       "page_alloc.shuffle=1"
 
-      # Disable sysrq keys. sysrq is seful for debugging, but also insecure.
-      "sysrq_always_enabled=0"
-
       # Ignore access time (atime) updates on files, except when they coincide with updates to the ctime or mtime.
       "rootflags=noatime"
 

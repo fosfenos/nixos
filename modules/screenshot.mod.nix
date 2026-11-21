@@ -4,7 +4,7 @@ let
 in
 {
   flake.nixosModules.desktop =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       screenshot-region = pkgs.writeShellApplication {
         name = "screenshot-region";
@@ -55,7 +55,7 @@ in
       home.xdg.config.files."swappy/config" = {
         generator = (pkgs.formats.ini { }).generate "swappy-config";
         value.Default = {
-          save_dir = "$HOME/pictures/screenshots";
+          save_dir = "${config.home.xdg.config.files."user-dirs.dirs".value.XDG_PICTURES_DIR}/screenshots";
           save_filename_format = "%Y-%m-%d_%H-%M-%S.png";
           show_panel = false;
         };

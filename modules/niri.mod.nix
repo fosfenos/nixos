@@ -55,7 +55,9 @@ in
             bottom-right = false;
           };
 
-          screenshot-path = "/home/andi/cornucopia/pictures/screenshots/%Y-%m-%d_%H-%M-%S.png";
+          screenshot-path = "${
+            config.home.xdg.config.files."user-dirs.dirs".value.XDG_PICTURES_DIR
+          }/screenshots/%Y-%m-%d_%H-%M-%S.png";
 
           layout = {
             background-color = "transparent";

@@ -20,6 +20,9 @@ in
     users.users.root.hashedPasswordFile = mkForce null;
     services.getty.autologinUser = "root";
 
+    # A live image holds no secrets; the installed server keeps it off.
+    boot.initrd.systemd.emergencyAccess = mkForce true;
+
     services.greetd.enable = mkForce false;
   };
 }

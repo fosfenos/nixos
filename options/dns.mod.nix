@@ -9,6 +9,7 @@ let
   inherit (lib.lists)
     concatMap
     drop
+    head
     init
     last
     optional
@@ -17,7 +18,7 @@ let
     ;
   inherit (lib.meta) getExe getExe';
   inherit (lib.options) mkOption;
-  inherit (lib.strings) concatStringsSep;
+  inherit (lib.strings) concatStringsSep optionalString removePrefix;
   inherit (lib.types)
     deferredModule
     listOf
@@ -76,6 +77,12 @@ let
         type = nullOr str;
         default = null;
         description = "SSH host public key of the machine at this name.";
+      };
+
+      options.INITRD_SSH_HOST_KEY = mkOption {
+        type = nullOr str;
+        default = null;
+        description = "SSH host public key of the initrd of the machine at this name.";
       };
 
       # DERIVED
@@ -142,7 +149,8 @@ let
                   ${ssh} root@${config.HOSTNAME} ${toplevel}/sw/bin/nix build --no-link --profile /nix/var/nix/profiles/system ${toplevel}
                 }
 
-                ${ssh} root@${config.HOSTNAME} ${toplevel}/bin/switch-to-configuration $mode
+                # Transient unit: a dropped connection must not kill the activation halfway.
+                ${ssh} root@${config.HOSTNAME} ${toplevel}/sw/bin/systemd-run --collect --no-ask-password --pipe --quiet --service-type=exec --unit=deploy-switch-to-configuration ${toplevel}/bin/switch-to-configuration $mode
               }
             '';
         description = "Script that copies this system to the host and activates it (`--mode switch|boot|test|dry-activate`).";
@@ -155,11 +163,35 @@ let
           if config.NIXOS == null then
             null
           else
-            config.NIXOS.pkgs.writers.writeNuBin "install-${config.HOSTNAME}" /* nu */ ''
+            let
+              inherit (config.NIXOS) pkgs;
+              system = config.NIXOS.config;
+              install = getExe' pkgs.coreutils "install";
+            in
+            pkgs.writers.writeNuBin "install-${config.HOSTNAME}" /* nu */ ''
               # Run as root on the target machine booted from a live ISO. Formats its disks.
-              def main [] {
-                ${config.NIXOS.config.system.build.diskoScript}
-                ${getExe' config.NIXOS.config.system.build.nixos-install "nixos-install"} --system ${config.NIXOS.config.system.build.toplevel} --no-root-passwd --no-channel-copy
+              # `keys` holds the state that must exist before the first boot and never
+              # enters the store: the agenix identity, the initrd host key and the sbctl PKI.
+              def main [keys: path] {
+                ${system.system.build.diskoScript}
+
+                let identity = "${head system.age.identityPaths}"
+                mkdir ("/mnt" + ($identity | path dirname))
+                ^${install} --mode=0600 ($keys | path join ($identity | path basename)) ("/mnt" + $identity)
+
+                ${optionalString system.boot.initrd.network.ssh.enable /* nu */ ''
+                  ^${install} --mode=0600 ($keys | path join initrd_ssh_host_ed25519_key) /mnt${
+                    removePrefix "/sysroot" <| head system.boot.initrd.network.ssh.hostKeys
+                  }
+                ''}
+
+                ${optionalString (system.boot.lanzaboote.enable or false) /* nu */ ''
+                  let pki = "/mnt${system.boot.lanzaboote.pkiBundle}"
+                  mkdir ($pki | path dirname)
+                  cp --recursive ($keys | path join sbctl) $pki
+                ''}
+
+                ${getExe' system.system.build.nixos-install "nixos-install"} --system ${system.system.build.toplevel} --no-root-passwd --no-channel-copy
               }
             '';
         description = "Script that formats the disks and installs this system, run from a live ISO.";
@@ -173,7 +205,15 @@ let
             null
           else
             (config.NIXOS.extendModules {
-              modules = singleton top.config.flake.nixosModules.iso;
+              modules = [
+                top.config.flake.nixosModules.iso
+
+                # Offline install: the target system ships inside the image.
+                {
+                  environment.systemPackages = singleton config.INSTALL;
+                  isoImage.storeContents = singleton config.NIXOS.config.system.build.toplevel;
+                }
+              ];
             }).config.system.build.isoImage;
         description = "Live ISO image of this system.";
       };

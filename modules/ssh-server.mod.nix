@@ -1,6 +1,6 @@
 { lib, ... }:
 let
-  inherit (lib.lists) head singleton;
+  inherit (lib.lists) singleton;
   inherit (lib.modules) mkForce;
 in
 {
@@ -37,6 +37,9 @@ in
 
       users.users.root.openssh.authorizedKeys.keys = singleton (import ../entities.nix).people.andi;
 
+      # A passwordless stage 1 shell would bypass the Secure Boot chain.
+      boot.initrd.systemd.emergencyAccess = false;
+
       boot.initrd.systemd.network = {
         enable = true;
         networks."10-wired" = {
@@ -52,7 +55,8 @@ in
 
       boot.initrd.network.ssh = {
         enable = true;
-        port = head config.services.openssh.ports;
+        # Own port: the initrd has its own host key, kept apart in known_hosts.
+        port = 2223;
 
         hostKeys = singleton "/sysroot/boot/ssh_host_ed25519_key";
         authorizedKeys = config.users.users.root.openssh.authorizedKeys.keys;
