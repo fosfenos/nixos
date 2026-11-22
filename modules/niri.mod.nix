@@ -125,10 +125,16 @@ in
             }
 
             {
-              matches = singleton {
-                app-id = "^org\\.kde\\.haruna$";
-                is-focused = false;
-              };
+              matches = [
+                {
+                  app-id = "^org\\.kde\\.haruna$";
+                  is-focused = false;
+                }
+                {
+                  app-id = "^mpv$";
+                  is-focused = false;
+                }
+              ];
               opacity = 1.0;
             }
 
