@@ -154,17 +154,7 @@ let
   extensions.sponsorblock.id = "mnjggcdmjocbbbhaepdhchncahnbgone";
 
   # VISUALS
-  extensions.dark-reader.id = "eimadpbcbfnmbkopoojfekhnkhdbieeh";
-  extensions.stylus.id = "clngdbkpkpeebahjckkjfobafhncgmne";
   extensions.refined-github.id = "hlepfoohegkhhmjieoechaddaejaokhf";
-
-  # NAVIGATION
-  extensions.violentmonkey = {
-    id = "jinjaccalgkegednnccohejagnlnfdag";
-
-    preferences.user_scripts_enabled = true;
-  };
-  extensions.vimium-c.id = "hfjbmagddngcpeloejdejnfgbamkjaeg";
 
   # SERVICES
   extensions.kagi.id = "cdglnehniifkbagbbombnjghhcihifij";
@@ -191,9 +181,6 @@ let
       usePasswordGeneratorIcons = true;
     });
   };
-
-  # TEMP: only for playing old flash shit.
-  extensions.ruffle-flash-emulator.id = "donbcfbmhbcapadipfkeojnmajbakjdc";
 
   policy = {
     # EXTENSIONS
