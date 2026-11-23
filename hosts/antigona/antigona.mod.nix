@@ -78,6 +78,9 @@ in
         fileSystems."/mnt/cornucopia/disk0" = {
           device = "/dev/disk/by-uuid/6776ac49-83ec-4621-a7fb-760ed11c44e5";
           fsType = "ext4";
+
+          # A failing data disk must not hold up the boot.
+          options = singleton "nofail";
         };
 
         fileSystems."/home/andi/cornucopia" = {
@@ -86,6 +89,7 @@ in
 
           options = [
             "bind"
+            "nofail"
             "x-systemd.requires-mounts-for=/mnt/cornucopia/disk0"
             "x-systemd.mkdir"
           ];
