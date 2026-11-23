@@ -1,6 +1,7 @@
 { lib, ... }:
 let
   inherit (lib.lists) singleton;
+  inherit (lib.modules) mkForce;
 in
 {
   flake.nixosModules.base =
@@ -25,7 +26,10 @@ in
         enable = true;
 
         wifi.backend = "iwd";
-        dns = "systemd-resolved";
+
+        # EXCEPTION: overrides resolved.nix's "systemd-resolved" so DHCP-provided
+        # DNS never reaches resolved; every lookup goes through the global DoT servers.
+        dns = mkForce "none";
 
         ensureProfiles.environmentFiles = singleton config.secrets.wifiEnv.path;
         ensureProfiles.profiles.home = {
