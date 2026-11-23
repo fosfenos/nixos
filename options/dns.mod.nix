@@ -253,7 +253,8 @@ let
                 --deploy-key: path # Read-only key for the private flake repository.
                 --output: path = "${last config.FQDN}-keys.tar.age"
               ] {
-                let staging = mktemp --directory
+                # In RAM: a failure halfway must not leave plaintext keys on a persistent disk.
+                let staging = mktemp --directory --tmpdir-path /dev/shm
                 let identity = "${head system.age.identityPaths}"
 
                 ^${install} --mode=0600 $identity ($staging | path join ($identity | path basename))

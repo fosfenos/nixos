@@ -1,4 +1,4 @@
-{ inputs, lib, ... }:
+top@{ inputs, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
@@ -11,7 +11,11 @@ in
     modules = singleton (
       { config, pkgs, ... }:
       {
-        imports = singleton <| inputs.nixpkgs + /nixos/modules/installer/cd-dvd/installation-cd-minimal.nix;
+        # NetworkManager (`nmtui`) comes from the installer profile.
+        imports = [
+          (inputs.nixpkgs + /nixos/modules/installer/cd-dvd/installation-cd-minimal.nix)
+          top.config.flake.nixosModules.regdom
+        ];
 
         nixpkgs.hostPlatform = "x86_64-linux";
 
@@ -37,8 +41,17 @@ in
               bundle: path
               --flake: string = "git+ssh://git@codeberg.org/quimera/NixOS"
             ] {
+              # The live session logs in as `nixos`; disko and nixos-install need root.
+              if not (is-admin) {
+                error make { msg: "run as root: sudo rescue-install <host> <bundle>" }
+              }
+
               let keys = mktemp --directory
               ^${getExe pkgs.age} --decrypt $bundle | ^${getExe pkgs.gnutar} --extract --directory $keys
+
+              if not ($keys | path join deploy_ed25519 | path exists) {
+                error make { msg: "the bundle has no deploy_ed25519: rerun keys-<host> with --deploy-key" }
+              }
 
               # The repository is private: fetch it with the deploy key from the bundle.
               with-env {

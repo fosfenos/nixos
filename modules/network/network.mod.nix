@@ -7,13 +7,6 @@ in
   flake.nixosModules.base =
     { config, ... }:
     {
-
-      # REGULATORY DOMAIN
-      hardware.wirelessRegulatoryDatabase = true;
-      boot.extraModprobeConfig = /* modprobe */ ''
-        options cfg80211 ieee80211_regdom="BR"
-      '';
-
       secrets.wifiEnv = {
         file = ./password.env.age;
         owner = "root";
