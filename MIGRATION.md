@@ -252,26 +252,45 @@ from the ncc inspiration files (a trie of DNS records with `RECORDS`,
   generation from the inspiration's `lib/systems.nix`: it uses
   `importJSON` of a derivation (IFD). SSH host keys go into
   `programs.ssh.knownHosts` directly from `entities.nix`.
+- **Each concern declares its own node fields.** The core holds only records,
+  `SYSTEM` and what derives from them. Any other field is declared in the file
+  of the concern that uses it, by defining the top-level `dns.node` module
+  (`dns.node = { config, ... }: { options.X = …; }`). Every node of the tree,
+  children included, imports it.
+- A machine's NixOS modules receive its own node as the `node` argument; use it
+  instead of searching `SYSTEMS` for `HOSTNAME == config.networking.fqdn`.
 
-### 5.3 Node options to add
+### 5.3 Node options
+
+Core (`options/dns.mod.nix`):
 
 | Option | Kind | Meaning |
 | --- | --- | --- |
 | `SYSTEM` | `nullOr deferredModule` | NixOS module of the machine at this name; multiple files may define it and they merge |
-| `SSH_HOST_KEY` | `nullOr str` | Host public key, from `entities.nix` |
+| `FQDN` | readOnly `name` | Root-first labels |
 | `HOSTNAME` | readOnly `str` | FQDN rendered without trailing dot |
-| `NIXOS` | readOnly `nullOr raw` | `lib.nixosSystem` of `SYSTEM` plus `networking.hostName`/`networking.domain` derived from `FQDN` |
-| `DEPLOY` | readOnly `nullOr package` | Nushell script with the system `toplevel` in its closure: `nix copy` to `ssh-ng://root@HOSTNAME`, set the system profile, run `switch-to-configuration` (`--mode switch|boot|test`) |
-| `INSTALL` | readOnly `nullOr package` | disko script + `nix copy` + `nixos-install --system <toplevel>`, run from a live ISO |
-| `IMAGE` | readOnly `nullOr package` | `(NIXOS.extendModules { modules = [ nixosModules.iso ]; }).config.system.build.isoImage` |
-| `SYSTEMS` | readOnly | List of descendant nodes with `SYSTEM != null` |
+| `NIXOS` | readOnly `nullOr raw` | `lib.nixosSystem` of `SYSTEM` plus `networking.hostName`/`networking.domain` derived from `FQDN` and `_module.args.node` |
+| `SYSTEMS` | readOnly | List of this node and its descendants with `SYSTEM != null` |
+
+Declared by concerns through `dns.node`:
+
+| Option | File | Meaning |
+| --- | --- | --- |
+| `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/dns-hosts.mod.nix` | Host public keys, from `entities.nix` |
+| `SSH_PORT`, `INITRD_SSH_PORT` | `modules/dns-hosts.mod.nix` | readOnly: port of the (initrd) SSH server, null unless the machine has an `A` record, the matching key and the server enabled; the single reachability criterion for `known_hosts`, SSH configs and builders |
+| `BUILDER` | `modules/builder.mod.nix` | `nullOr` a `nix.buildMachines` entry (`hostName` defaults to `HOSTNAME`); every other machine offloads to it. Requires `SYSTEM`: a builder is trusted, so it must be a machine of this flake |
+| `DEPLOY` | `modules/deploy.mod.nix` | Nushell script with the system `toplevel` in its closure: `nix copy` to `ssh-ng://root@HOSTNAME`, set the system profile, run `switch-to-configuration` (`--mode switch|boot|test|dry-activate`) |
+| `INSTALL` | `modules/install.mod.nix` | disko script + `nixos-install --flake`, run from the rescue ISO with a keys directory |
+| `KEYS` | `modules/install.mod.nix` | Packs the state `INSTALL` reads into an encrypted bundle |
+
+The per-host `IMAGE` was replaced by the generic rescue ISO
+(`nixosConfigurations.rescue`, `modules/iso.mod.nix`).
 
 Usage:
 
 ```nu
 nix run .#dns.arpa.home.sibila.DEPLOY
 nix run .#dns.arpa.home.sibila.DEPLOY -- --mode test
-nix build .#dns.arpa.home.sibila.IMAGE
 ```
 
 ### 5.4 Projections

@@ -35,7 +35,7 @@ the toggle (there are no `enable` flags of our own):
 | `desktop` | graphical session, applications, `$HOME` (hjem) | antigona |
 | `server` | SSH server, remote initrd unlock | sibila |
 | `secureboot` | Lanzaboote | both |
-| `iso` | live image; used only by `.IMAGE` | — |
+| `regdom` | wireless regulatory domain | both, and the rescue ISO |
 
 `$HOME` is managed by hjem. A feature writes hjem modules into
 `flake.homeModules`, next to its system configuration:
@@ -55,18 +55,39 @@ The look of the desktop (palette, corner radius, fonts, cursor, icons) is the
 ## Hosts
 
 Hosts are nodes of `flake.dns`, root label first: `sibila.home.arpa` is
-`flake.dns.arpa.home.sibila`. Each node has records (`A`, ...), an
-`SSH_HOST_KEY` and a `SYSTEM` module; everything else is derived:
+`flake.dns.arpa.home.sibila`. The core (`options/dns.mod.nix`) only has records
+(`A`, `AAAA`, `CNAME`, `TXT`), the `SYSTEM` module and what derives from them
+(`FQDN`, `HOSTNAME`, `NIXOS`, `SYSTEMS`). Every other field is declared by the
+concern that uses it, through the `dns.node` module that every node imports:
+
+| Field | Declared in | Meaning |
+| --- | --- | --- |
+| `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/dns-hosts.mod.nix` | host keys for `known_hosts` |
+| `SSH_PORT`, `INITRD_SSH_PORT` (derived) | `modules/dns-hosts.mod.nix` | port of the SSH server, or null if the other machines cannot reach it |
+| `BUILDER` | `modules/builder.mod.nix` | `nix.buildMachines` entry; the other machines offload to it |
+| `DEPLOY` | `modules/deploy.mod.nix` | remote deploy script |
+| `INSTALL`, `KEYS` | `modules/install.mod.nix` | installer from the rescue ISO, and the keys bundle it reads |
 
 ```nu
 nh os switch                                              # antigona, locally
 nix run .#dns.arpa.home.sibila.DEPLOY                     # --mode switch|boot|test|dry-activate
-nix build .#dns.arpa.home.sibila.IMAGE                    # live ISO
-nix build .#dns.arpa.home.sibila.INSTALL                  # run as root on the target, from a live ISO: formats the disks
+nix run .#dns.arpa.home.sibila.KEYS                       # on sibila: pack its keys for INSTALL
+nix run .#dns.arpa.home.sibila.INSTALL -- <keys>          # as root on the target, from a live ISO: formats the disks
 ```
 
+Inside a machine's NixOS modules, its own node is the `node` argument
+(`{ node, ... }: … node.A`). Only `NIXOS` provides it, so `base` works only in
+systems of the tree; a `nixosSystem` built by hand (a VM test, the rescue ISO)
+must not import it.
+
+A `BUILDER` node serves builds as the restricted `nix-ssh` user
+(`nix.sshServe`), authorized for the `SSH_HOST_KEY` of every other machine;
+each machine offloads with its own host key. Builders are trusted (their outputs
+reach every machine unsigned), so only machines of this flake can be one: a
+`BUILDER` on a node without `SYSTEM` fails evaluation.
+
 `/etc/hosts`, SSH known hosts and the SSH client config of every machine are
-generated from the tree (`modules/dns-hosts.mod.nix`).
+generated from the tree (`modules/dns-hosts.mod.nix`, `modules/ssh-client.mod.nix`).
 
 ## Development environments
 

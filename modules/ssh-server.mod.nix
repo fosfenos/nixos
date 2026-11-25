@@ -4,6 +4,24 @@ let
   inherit (lib.modules) mkForce;
 in
 {
+  # Every SSH server of this flake, whatever turns it on (`server`, a `BUILDER`):
+  # keys only, and the host key is the agenix identity named by `SSH_HOST_KEY`.
+  flake.nixosModules.base =
+    { config, ... }:
+    {
+      services.openssh.hostKeys =
+        config.age.identityPaths
+        |> map (path: {
+          type = "ed25519";
+          inherit path;
+        });
+
+      services.openssh.settings = {
+        KbdInteractiveAuthentication = false;
+        PasswordAuthentication = false;
+      };
+    };
+
   flake.nixosModules.server =
     { config, pkgs, ... }:
     {
@@ -17,17 +35,7 @@ in
         enable = true;
         ports = singleton 2222;
 
-        hostKeys =
-          config.age.identityPaths
-          |> map (path: {
-            type = "ed25519";
-            inherit path;
-          });
-
         settings = {
-          KbdInteractiveAuthentication = false;
-          PasswordAuthentication = false;
-
           AcceptEnv = [
             "SHELLS"
             "COLORTERM"

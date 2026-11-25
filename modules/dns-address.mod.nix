@@ -1,21 +1,17 @@
-top@{ lib, ... }:
+{ lib, ... }:
 let
   inherit (lib.attrsets) listToAttrs;
-  inherit (lib.lists) concatMap filter imap1;
+  inherit (lib.lists) imap1;
   inherit (lib.modules) mkIf;
 in
 {
   # A machine answers on the addresses of its DNS records even if DHCP leases
   # another one. DHCP stays on for the gateway and the resolvers.
   flake.nixosModules.base =
-    { config, ... }:
+    { config, node, ... }:
     let
       # The home network is a /24.
-      addresses =
-        top.config.flake.dns.SYSTEMS
-        |> filter ({ HOSTNAME, ... }: HOSTNAME == config.networking.fqdn)
-        |> concatMap ({ A, ... }: A)
-        |> map (address: "${address}/24");
+      addresses = map (address: "${address}/24") node.A;
     in
     {
       networking.networkmanager.ensureProfiles.profiles.wired = mkIf (addresses != [ ]) {

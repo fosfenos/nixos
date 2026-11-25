@@ -8,29 +8,67 @@ let
     head
     last
     ;
+  inherit (lib.options) mkOption;
   inherit (lib.strings) concatMapStrings;
+  inherit (lib.types) nullOr port str;
 in
 {
+  dns.node =
+    { config, ... }:
+    let
+      # Reachable: the name resolves through `/etc/hosts` and its key is known.
+      reachable = key: config.NIXOS != null && config.A != [ ] && key != null;
+    in
+    {
+      options.SSH_HOST_KEY = mkOption {
+        type = nullOr str;
+        default = null;
+        description = "SSH host public key of the machine at this name.";
+      };
+
+      options.INITRD_SSH_HOST_KEY = mkOption {
+        type = nullOr str;
+        default = null;
+        description = "SSH host public key of the initrd of the machine at this name.";
+      };
+
+      # DERIVED
+      options.SSH_PORT = mkOption {
+        type = nullOr port;
+        readOnly = true;
+        default =
+          # Without `ports`, sshd listens only where `listenAddresses` says.
+          if
+            reachable config.SSH_HOST_KEY
+            && config.NIXOS.config.services.openssh.enable
+            && config.NIXOS.config.services.openssh.ports != [ ]
+          then
+            head config.NIXOS.config.services.openssh.ports
+          else
+            null;
+        description = "Port of the SSH server of this machine, or null if the other machines cannot reach it.";
+      };
+
+      options.INITRD_SSH_PORT = mkOption {
+        type = nullOr port;
+        readOnly = true;
+        default =
+          if reachable config.INITRD_SSH_HOST_KEY && config.NIXOS.config.boot.initrd.network.ssh.enable then
+            config.NIXOS.config.boot.initrd.network.ssh.port
+          else
+            null;
+        description = "Port of the initrd SSH server of this machine, or null if the other machines cannot reach it.";
+      };
+    };
+
   flake.nixosModules.base =
     let
       addressed = config.flake.dns.SYSTEMS |> filter ({ A, ... }: A != [ ]);
 
-      sshServers =
-        addressed
-        |> filter (
-          { NIXOS, SSH_HOST_KEY, ... }: SSH_HOST_KEY != null && NIXOS.config.services.openssh.enable
-        );
+      sshServers = config.flake.dns.SYSTEMS |> filter ({ SSH_PORT, ... }: SSH_PORT != null);
 
       initrdSshServers =
-        addressed
-        |> filter (
-          { NIXOS, INITRD_SSH_HOST_KEY, ... }:
-          INITRD_SSH_HOST_KEY != null && NIXOS.config.boot.initrd.network.ssh.enable
-        );
-
-      sshPort = { NIXOS, ... }: toString <| head NIXOS.config.services.openssh.ports;
-
-      initrdSshPort = { NIXOS, ... }: toString NIXOS.config.boot.initrd.network.ssh.port;
+        config.flake.dns.SYSTEMS |> filter ({ INITRD_SSH_PORT, ... }: INITRD_SSH_PORT != null);
     in
     {
       networking.hosts =
@@ -55,11 +93,12 @@ in
         (
           sshServers
           |> map (
-            node@{
+            {
               A,
               FQDN,
               HOSTNAME,
               SSH_HOST_KEY,
+              SSH_PORT,
               ...
             }:
             {
@@ -71,7 +110,7 @@ in
                     (last FQDN)
                   ]
                   ++ A
-                  |> map (host: "[${host}]:${sshPort node}");
+                  |> map (host: "[${host}]:${toString SSH_PORT}");
                 publicKey = SSH_HOST_KEY;
               };
             }
@@ -81,11 +120,12 @@ in
         // (
           initrdSshServers
           |> map (
-            node@{
+            {
               A,
               FQDN,
               HOSTNAME,
               INITRD_SSH_HOST_KEY,
+              INITRD_SSH_PORT,
               ...
             }:
             {
@@ -97,7 +137,7 @@ in
                     (last FQDN)
                   ]
                   ++ A
-                  |> map (host: "[${host}]:${initrdSshPort node}");
+                  |> map (host: "[${host}]:${toString INITRD_SSH_PORT}");
                 publicKey = INITRD_SSH_HOST_KEY;
               };
             }
@@ -109,10 +149,15 @@ in
         (
           sshServers
           |> concatMapStrings (
-            node@{ FQDN, HOSTNAME, ... }:
+            {
+              FQDN,
+              HOSTNAME,
+              SSH_PORT,
+              ...
+            }:
             /* sshconfig */ ''
               Host ${last FQDN} ${HOSTNAME}
-                Port ${sshPort node}
+                Port ${toString SSH_PORT}
                 User root
             ''
           )
@@ -120,11 +165,16 @@ in
         + (
           initrdSshServers
           |> concatMapStrings (
-            node@{ FQDN, HOSTNAME, ... }:
+            {
+              FQDN,
+              HOSTNAME,
+              INITRD_SSH_PORT,
+              ...
+            }:
             /* sshconfig */ ''
               Host ${last FQDN}-initrd
                 HostName ${HOSTNAME}
-                Port ${initrdSshPort node}
+                Port ${toString INITRD_SSH_PORT}
                 User root
             ''
           )

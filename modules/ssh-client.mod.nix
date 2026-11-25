@@ -1,6 +1,13 @@
-{ lib, ... }:
+top@{ lib, ... }:
 let
-  inherit (lib.lists) singleton;
+  inherit (lib.lists)
+    filter
+    last
+    optional
+    optionals
+    singleton
+    ;
+  inherit (lib.strings) concatMapStrings concatStringsSep;
 in
 {
   flake.nixosModules.desktop = {
@@ -20,16 +27,40 @@ in
         permissions = "700";
       };
 
-      # Port and user of DNS tree hosts come from the system SSH config.
+      # Port and user of DNS tree hosts come from the system SSH config; the
+      # identity is the same for every SSH server of the tree.
       files.".ssh/config".text = /* sshconfig */ ''
         Host codeberg.org
           IdentitiesOnly yes
           IdentityFile ~/.ssh/sibila-git
           User git
-        Host sibila sibila.home.arpa sibila-initrd
-          IdentitiesOnly yes
-          IdentityFile ~/.ssh/andi
-        Host *
+        ${
+          # The same servers `dns-hosts` writes the system SSH config for.
+          top.config.flake.dns.SYSTEMS
+          |> filter ({ SSH_PORT, INITRD_SSH_PORT, ... }: SSH_PORT != null || INITRD_SSH_PORT != null)
+          |> concatMapStrings (
+            {
+              FQDN,
+              HOSTNAME,
+              SSH_PORT,
+              INITRD_SSH_PORT,
+              ...
+            }:
+            /* sshconfig */ ''
+              Host ${
+                concatStringsSep " "
+                <|
+                  optionals (SSH_PORT != null) [
+                    (last FQDN)
+                    HOSTNAME
+                  ]
+                  ++ optional (INITRD_SSH_PORT != null) "${last FQDN}-initrd"
+              }
+                IdentitiesOnly yes
+                IdentityFile ~/.ssh/andi
+            ''
+          )
+        }Host *
           ControlMaster auto
           ControlPath ${config.xdg.cache.directory}/ssh/%r@%n:%p
           ControlPersist 60m
