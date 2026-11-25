@@ -34,6 +34,10 @@ in
         ipv6.method = "auto";
       };
 
+      # NetworkManager starts before ensureProfiles writes `wired`: without this it would bring
+      # the interface up with its generated DHCP-only "Wired connection 1" and keep it.
+      networking.networkmanager.settings.main.no-auto-default = mkIf (addresses != [ ]) "*";
+
       # Remote unlock in stage 1 reaches the same address.
       boot.initrd.systemd.network.networks."10-wired".address = mkIf (
         addresses != [ ] && config.boot.initrd.systemd.network.enable

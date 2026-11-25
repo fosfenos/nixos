@@ -60,8 +60,8 @@ in
                 install-key ($keys | path join ($identity | path basename)) ("/mnt" + $identity)
 
                 ${optionalString initrdSsh /* nu */ ''
-                  install-key ($keys | path join initrd_ssh_host_ed25519_key) "/mnt${
-                    removePrefix "/sysroot" <| head system.boot.initrd.network.ssh.hostKeys
+                  install-key ($keys | path join initrd_ssh_host_ed25519_key) "/mnt/boot${
+                    removePrefix "/esp" <| head system.boot.initrd.network.ssh.hostKeys
                   }"
                 ''}
 
@@ -112,8 +112,8 @@ in
                   ^${install} --mode=0600 $identity ($staging | path join ($identity | path basename))
 
                   ${optionalString initrdSsh /* nu */ ''
-                    ^${install} --mode=0600 "${
-                      removePrefix "/sysroot" <| head system.boot.initrd.network.ssh.hostKeys
+                    ^${install} --mode=0600 "/boot${
+                      removePrefix "/esp" <| head system.boot.initrd.network.ssh.hostKeys
                     }" ($staging | path join initrd_ssh_host_ed25519_key)
                   ''}
 

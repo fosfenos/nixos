@@ -1,7 +1,8 @@
 { lib, ... }:
 let
-  inherit (lib.lists) singleton;
+  inherit (lib.lists) singleton filter;
   inherit (lib.modules) mkForce;
+  inherit (lib.strings) concatStringsSep;
 in
 {
   # Every SSH server of this flake, whatever turns it on (`server`, a `BUILDER`):
@@ -56,6 +57,15 @@ in
         };
       };
 
+      # Stage 1 networkd leaves its static address on the interface at switch-root
+      # (flushBeforeStage2 has no effect with the systemd initrd). NetworkManager would
+      # adopt it as an unmanaged "external" connection, without DHCP or gateway: make it
+      # activate the declared wired profile instead.
+      networking.networkmanager.settings.device-initrd = {
+        match-device = "type:ethernet";
+        keep-configuration = "no";
+      };
+
       services.chrony = {
         enable = true;
         extraConfig = "makestep 1 3";
@@ -66,15 +76,27 @@ in
         # Own port: the initrd has its own host key, kept apart in known_hosts.
         port = 2223;
 
-        hostKeys = singleton "/sysroot/boot/ssh_host_ed25519_key";
+        hostKeys = singleton "/esp/ssh_host_ed25519_key";
         authorizedKeys = config.users.users.root.openssh.authorizedKeys.keys;
       };
 
-      # The host key is read from /sysroot/boot at boot instead of being copied
+      # The host key is read from the ESP at boot instead of being copied
       # into the initrd: drop nixpkgs's copy step and its initrd secret.
       boot.initrd.systemd.services.sshd = {
         unitConfig.RequiresMountsFor = config.boot.initrd.network.ssh.hostKeys;
         preStart = mkForce "";
+      };
+
+      # /sysroot/boot only exists once root is unlocked, which this key is for: mount the
+      # ESP on its own. Same options as /boot, since both mounts share one superblock.
+      boot.initrd.systemd.mounts = singleton {
+        what = config.fileSystems."/boot".device;
+        where = "/esp";
+        type = config.fileSystems."/boot".fsType;
+        options =
+          config.fileSystems."/boot".options
+          |> filter (option: option != "x-initrd.mount")
+          |> concatStringsSep ",";
       };
 
       boot.initrd.secrets = mkForce { };
