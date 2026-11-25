@@ -30,7 +30,7 @@ in
           connection.type = "wifi";
           connection.autoconnect-priority = 0;
 
-          wifi.ssid = "TOTOE";
+          wifi.ssid = "totoe";
           wifi-security.key-mgmt = "wpa-psk";
           wifi-security.psk = "$WIFI_PSK";
         };
@@ -40,11 +40,13 @@ in
           connection.type = "wifi";
           connection.autoconnect-priority = 10;
 
-          wifi.ssid = "TOTOE 5G";
+          wifi.ssid = "totoe-5G";
           wifi-security.key-mgmt = "wpa-psk";
           wifi-security.psk = "$WIFI_PSK";
         };
       };
+
+      systemd.services.NetworkManager-ensure-profiles.restartTriggers = singleton config.secrets.wifiEnv.file;
 
       services.resolved = {
         enable = true;
