@@ -125,6 +125,10 @@ let
         ''||reddit.com^$document,uritransform=/^https:\/\/(?:www\.|np\.|amp\.|i\.)?reddit\.com\/(?!gallery\/)/https:\/\/old.reddit.com\//''
 
         "old.reddit.com##:is(#eu-cookie-policy, #redesign-beta-optin-btn)"
+        # HOME NETWORK
+        # Hosts of the home tree, reached by their short name or under home.arpa.
+        "@@||sibila^"
+        "@@||home.arpa^"
       ];
     in
     {

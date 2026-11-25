@@ -14,6 +14,12 @@ in
     sibila
   ];
 
+  # QBITTORRENT
+  "hosts/sibila/qbittorrent-password.age".publicKeys = [
+    andi
+    sibila
+  ];
+
   # ANTIGONA
   "hosts/antigona/password.age".publicKeys = [
     andi

@@ -1,23 +1,46 @@
 { lib, ... }:
 let
-  inherit (lib.lists) singleton;
-  inherit (lib.meta) getExe';
-  inherit (lib.strings) fileContents;
+  inherit (lib.lists) singleton take;
+  inherit (lib.meta) getExe getExe';
+  inherit (lib.modules) mkAfter;
+  inherit (lib.strings) concatStringsSep fileContents splitString;
 in
 {
   flake.dns.arpa.home.sibila.SYSTEM =
-    { config, pkgs, ... }:
+    {
+      config,
+      pkgs,
+      node,
+      ...
+    }:
     let
       natpmpRenew = pkgs.writers.writeNuBin "natpmp-renew" <| fileContents ./scripts/natpmp-renew.nu;
     in
     {
       secrets.wgConf.file = ./wg0.conf.age;
 
+      secrets.qbittorrentPassword = {
+        file = ./qbittorrent-password.age;
+        owner = config.services.qbittorrent.user;
+        mode = "0400";
+      };
+
       vpnNamespaces.wg = {
         enable = true;
         wireguardConfigFile = config.secrets.wgConf.path;
 
-        allowedIngress = singleton "192.168.100.0/24";
+        allowedIngress =
+          node.A
+          |> map (
+            address:
+            (
+              address
+              |> splitString "."
+              |> take 3
+              |> concatStringsSep "."
+            )
+            + ".0/24"
+          );
 
         portMappings = singleton {
           from = config.services.qbittorrent.webuiPort;
@@ -38,7 +61,50 @@ in
         enable = true;
         webuiPort = 8080;
         profileDir = "/var/lib/qbittorrent";
+
+        # Rewritten on every start: the flake is the only source of this file. The
+        # BitTorrent port is left out, natpmp-renew sets it through the WebUI API.
+        serverConfig = {
+          LegalNotice.Accepted = true;
+
+          BitTorrent.Session = {
+            DefaultSavePath = "/srv/external0/downloads/completed";
+            TempPath = "/srv/external0/downloads/incomplete";
+            TempPathEnabled = true;
+            UseCategoryPathsInManualMode = true;
+
+            QueueingSystemEnabled = true;
+            IgnoreSlowTorrentsForQueueing = false;
+            MaxActiveDownloads = 2;
+            MaxActiveTorrents = 102;
+            MaxActiveUploads = 100;
+          };
+
+          Core.AutoDeleteAddedTorrentFile = "Never";
+
+          Preferences.General.Locale = "en";
+
+          WebUI = {
+            Username = "andi";
+            # Placeholder: the hash stays out of the store, filled in at start from agenix.
+            Password_PBKDF2 = "@PASSWORD_PBKDF2@";
+            LocalHostAuth = false;
+            # Every name the other machines reach this one by, from its DNS node.
+            ServerDomains =
+              [
+                config.networking.hostName
+                config.networking.fqdn
+              ]
+              ++ node.A
+              |> concatStringsSep ";";
+          };
+        };
       };
+
+      # After the module installs qBittorrent.conf from serverConfig (its own ExecStartPre).
+      systemd.services.qbittorrent.serviceConfig.ExecStartPre = mkAfter (
+        singleton "${getExe pkgs.replace-secret} '@PASSWORD_PBKDF2@' ${config.secrets.qbittorrentPassword.path} ${config.services.qbittorrent.profileDir}/qBittorrent/config/qBittorrent.conf"
+      );
 
       systemd.services.natpmp-renew = {
         description = "Renew the Proton VPN port forward and point qBittorrent at it";

@@ -61,6 +61,10 @@ in
     in
     {
       xdg.config.files."nushell/config.nu".text = nuVariables + readFile ./config.nu;
+
+      xdg.data.files."nushell/vendor/autoload/ssh.nu".text = /* nu */ ''
+        export module ghostty { }
+      '';
     };
 
   flake.nixosModules.desktop =

@@ -77,7 +77,10 @@ in
         port = 2223;
 
         hostKeys = singleton "/esp/ssh_host_ed25519_key";
-        authorizedKeys = config.users.users.root.openssh.authorizedKeys.keys;
+        # Straight to the passphrase prompt: in stage 1 this key unlocks the disk and nothing else.
+        authorizedKeys =
+          config.users.users.root.openssh.authorizedKeys.keys
+          |> map (key: ''restrict,pty,command="systemd-tty-ask-password-agent --watch" ${key}'');
       };
 
       # The host key is read from the ESP at boot instead of being copied
