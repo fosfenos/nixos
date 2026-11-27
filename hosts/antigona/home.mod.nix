@@ -13,6 +13,13 @@
 
       home.xdg.data.files."Steam".source = "${config.home.directory}/cornucopia/games/pc/steam";
 
+      # The link above points into a nofail bind mount; hjem does not derive mount
+      # dependencies from link sources, so order its activation after the mount.
+      systemd.services."hjem-activate@andi" = {
+        overrideStrategy = "asDropin";
+        unitConfig.RequiresMountsFor = [ "${config.home.directory}/cornucopia" ];
+      };
+
       programs.niri.settings = {
         layout.gaps = 8;
         layout.struts = {
