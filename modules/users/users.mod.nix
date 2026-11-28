@@ -1,3 +1,7 @@
+{ lib, ... }:
+let
+  inherit (lib.lists) singleton;
+in
 {
   flake.nixosModules.base =
     { config, ... }:
@@ -10,10 +14,7 @@
         uid = 1000;
         hashedPasswordFile = config.secrets.andiPassword.path;
 
-        extraGroups = [
-          "wheel"
-          "networkmanager"
-        ];
+        extraGroups = singleton "wheel";
       };
 
       users.mutableUsers = false;
@@ -21,10 +22,5 @@
 
   flake.nixosModules.desktop = {
     services.accounts-daemon.enable = true;
-
-    users.users.andi.extraGroups = [
-      "audio"
-      "video"
-    ];
   };
 }

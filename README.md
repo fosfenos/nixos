@@ -13,7 +13,7 @@ NixOS configuration of two hosts, built with flake-parts and the
 flake.nix          inputs and nixConfig only
 flake.output.nix   mkFlake: extends lib with lib/, imports every **/*.mod.nix
 entities.nix       public keys of people and hosts
-secrets.nix        agenix recipients
+agenix-rules.nix   agenix recipients
 lib/               lib extensions (types.dns.*)
 options/           top-level options: flake.nixosModules, flake.dns, unfree
 modules/           one file per feature, writing into the aggregates below
@@ -62,8 +62,8 @@ concern that uses it, through the `dns.node` module that every node imports:
 
 | Field | Declared in | Meaning |
 | --- | --- | --- |
-| `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/dns-hosts.mod.nix` | host keys for `known_hosts` |
-| `SSH_PORT`, `INITRD_SSH_PORT` (derived) | `modules/dns-hosts.mod.nix` | port of the SSH server, or null if the other machines cannot reach it |
+| `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/ssh-client.mod.nix` | host keys for `known_hosts` |
+| `SSH_PORT`, `INITRD_SSH_PORT` (derived) | `modules/ssh-client.mod.nix` | port of the SSH server, or null if the other machines cannot reach it |
 | `BUILDER` | `modules/builder.mod.nix` | `nix.buildMachines` entry; the other machines offload to it |
 | `DEPLOY` | `modules/deploy.mod.nix` | remote deploy script |
 | `INSTALL`, `KEYS` | `modules/install.mod.nix` | installer from the rescue ISO, and the keys bundle it reads |
@@ -87,7 +87,7 @@ reach every machine unsigned), so only machines of this flake can be one: a
 `BUILDER` on a node without `SYSTEM` fails evaluation.
 
 `/etc/hosts`, SSH known hosts and the SSH client config of every machine are
-generated from the tree (`modules/dns-hosts.mod.nix`, `modules/ssh-client.mod.nix`).
+generated from the tree (`modules/dns-hosts.mod.nix` for `/etc/hosts`, `modules/ssh-client.mod.nix` for SSH).
 
 ## Development environments
 
@@ -117,8 +117,8 @@ Files that are not auto-imported modules:
 | File | Why |
 | --- | --- |
 | `flake.nix`, `flake.output.nix` | entry points; the indirection lets Nix ask for `pipe-operators` before parsing files that use it |
-| `entities.nix` | plain data, also read by the agenix CLI through `secrets.nix` |
-| `secrets.nix` | agenix recipients file, read by the agenix CLI |
+| `entities.nix` | plain data, also read by the agenix CLI through `agenix-rules.nix` |
+| `agenix-rules.nix` | agenix recipients file, read by the agenix CLI |
 | `lib/*.nix` | `lib` extensions (`final: prev: { ... }`), merged by `flake.output.nix` |
 | `modules/emacs/init.el`, `modules/nushell/config.nu`, `hosts/sibila/scripts/*.nu` | source code read by the module next to them |
 | `modules/emacs/custom.el` | Emacs `custom-file` kept in the repository; not read by Nix |

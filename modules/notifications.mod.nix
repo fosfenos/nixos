@@ -8,6 +8,11 @@ in
     { pkgs, ... }:
     {
       environment.systemPackages = singleton pkgs.libnotify;
+
+      programs.niri.settings.layer-rules = singleton {
+        matches = singleton { namespace = "^notifications$"; };
+        block-out-from = "screencast";
+      };
     };
 
   flake.homeModules.desktop =

@@ -77,12 +77,19 @@ in
         pkgs.kdePackages.dolphin
         pkgs.kdePackages.ark
         pkgs.kdePackages.kio-extras
+
+        # TERMINAL
+        pkgs.yazi
       ];
     };
 
   flake.nixosModules.desktop =
     { pkgs, ... }:
     {
+      programs.nushell.interactiveShellInit = /* nu */ ''
+        alias y = ${getExe pkgs.yazi}
+      '';
+
       programs.niri.settings.binds."super+d".action.spawn = getExe pkgs.kdePackages.dolphin;
     };
 }

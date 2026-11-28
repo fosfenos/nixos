@@ -34,6 +34,11 @@ in
             Restart = "on-failure";
           };
         };
+
+        programs.niri.settings.layer-rules = singleton {
+          matches = singleton { namespace = "^wallpaper$"; };
+          place-within-backdrop = true;
+        };
       };
     };
 }

@@ -61,10 +61,6 @@ in
     in
     {
       xdg.config.files."nushell/config.nu".text = nuVariables + readFile ./config.nu;
-
-      xdg.data.files."nushell/vendor/autoload/ssh.nu".text = /* nu */ ''
-        export module ghostty { }
-      '';
     };
 
   flake.nixosModules.desktop =
@@ -85,7 +81,6 @@ in
       programs.nushell.interactiveShellInit = /* nu */ ''
         alias c = clear
         alias e = ^$env.EDITOR
-        alias y = yazi
 
         alias la = ls --all
         alias ll = ls --long

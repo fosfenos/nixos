@@ -8,9 +8,6 @@
         pkgs.kubernetes-helm
 
         # MEDIA
-        pkgs.mpv
-        pkgs.yt-dlp
-        pkgs.streamlink
         pkgs.obs-studio
 
         # SHELL UTILS
@@ -27,7 +24,6 @@
         pkgs.timg
         pkgs.tokei
         pkgs.uutils-coreutils-noprefix
-        pkgs.yazi
         pkgs.btop
 
         # WISDOM

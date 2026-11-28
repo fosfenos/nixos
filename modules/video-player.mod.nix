@@ -30,6 +30,28 @@ in
         "video/x-ms-wmv"
       ];
 
-      packages = singleton pkgs.haruna;
+      packages = [
+        pkgs.haruna
+
+        # mpv plays URLs through yt-dlp; streamlink hands streams to it.
+        pkgs.mpv
+        pkgs.yt-dlp
+        pkgs.streamlink
+      ];
     };
+
+  flake.nixosModules.desktop.programs.niri.settings.window-rules = singleton {
+    # Video stays opaque when unfocused.
+    matches = [
+      {
+        app-id = "^org\\.kde\\.haruna$";
+        is-focused = false;
+      }
+      {
+        app-id = "^mpv$";
+        is-focused = false;
+      }
+    ];
+    opacity = 1.0;
+  };
 }

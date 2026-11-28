@@ -1,4 +1,4 @@
-{ inputs, lib, ... }:
+{ lib, ... }:
 let
   inherit (lib.lists) singleton;
 in
@@ -37,8 +37,6 @@ in
       programs.dconf.enable = true;
       services.dbus.enable = true;
 
-      security.pam.services.swaylock = { };
-
       environment.sessionVariables = {
         XDG_SESSION_TYPE = "wayland";
         MOZ_ENABLE_WAYLAND = "1";
@@ -49,9 +47,9 @@ in
         ELECTRON_OZONE_PLATFORM_HINT = "auto";
       };
 
-      environment.systemPackages = [
-        pkgs.kdePackages.qtwayland
-        inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.xwayland-satellite-unstable
-      ];
+      environment.systemPackages = singleton pkgs.kdePackages.qtwayland;
+
+      # DRM and backlight devices.
+      users.users.andi.extraGroups = singleton "video";
     };
 }

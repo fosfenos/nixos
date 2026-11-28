@@ -42,8 +42,13 @@ let
 in
 {
   flake.nixosModules.desktop =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
+      # niri's own screenshot actions; swappy below saves next to them.
+      programs.niri.settings.screenshot-path = "${
+        config.home.xdg.config.files."user-dirs.dirs".value.XDG_PICTURES_DIR
+      }/screenshots/%Y-%m-%d_%H-%M-%S.png";
+
       programs.niri.settings.binds = {
         "print".action.spawn = getExe (scripts pkgs).region;
         "shift+print".action.spawn = getExe (scripts pkgs).full;

@@ -16,4 +16,9 @@
       };
     };
   };
+
+  flake.nixosModules.desktop.programs.niri.settings.input.keyboard.xkb = {
+    layout = "us";
+    variant = "intl";
+  };
 }

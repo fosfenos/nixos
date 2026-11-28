@@ -3,7 +3,7 @@ let
   inherit (lib.attrsets) genAttrs;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
-  inherit (lib.modules) mkForce;
+  inherit (lib.modules) mkBefore mkForce;
   inherit (lib.options) mkOption;
   inherit (lib.trivial) const;
 in
@@ -35,6 +35,11 @@ in
         programs.niri.package = inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.niri-unstable;
         programs.niri.useNautilus = false;
 
+        # X11 clients: niri runs it on demand.
+        environment.systemPackages =
+          singleton
+            inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.xwayland-satellite-unstable;
+
         # Enabled by `services.graphical-desktop`; no text-to-speech here.
         services.speechd.enable = false;
 
@@ -59,10 +64,6 @@ in
             bottom-right = false;
           };
 
-          screenshot-path = "${
-            config.home.xdg.config.files."user-dirs.dirs".value.XDG_PICTURES_DIR
-          }/screenshots/%Y-%m-%d_%H-%M-%S.png";
-
           layout = {
             background-color = "transparent";
             focus-ring.enable = false;
@@ -75,11 +76,6 @@ in
           };
 
           input = {
-            keyboard.xkb = {
-              layout = "us";
-              variant = "intl";
-            };
-
             touchpad = {
               click-method = "button-areas";
               dwt = true;
@@ -102,7 +98,8 @@ in
           };
 
           # RULES
-          window-rules = [
+          # First, so the rules features add for their own windows override them.
+          window-rules = mkBefore [
             {
               matches = singleton { };
 
@@ -122,37 +119,6 @@ in
             {
               matches = singleton { is-focused = false; };
               opacity = 0.90;
-            }
-
-            {
-              matches = [
-                {
-                  app-id = "^org\\.kde\\.haruna$";
-                  is-focused = false;
-                }
-                {
-                  app-id = "^mpv$";
-                  is-focused = false;
-                }
-              ];
-              opacity = 1.0;
-            }
-
-            {
-              matches = singleton { app-id = "^org\\.keepassxc\\.KeePassXC$"; };
-              block-out-from = "screencast";
-            }
-          ];
-
-          layer-rules = [
-            {
-              matches = singleton { namespace = "^notifications$"; };
-              block-out-from = "screencast";
-            }
-
-            {
-              matches = singleton { namespace = "^wallpaper$"; };
-              place-within-backdrop = true;
             }
           ];
 

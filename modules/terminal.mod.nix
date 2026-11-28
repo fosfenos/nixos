@@ -13,6 +13,18 @@ in
       programs.niri.settings.binds."super+return".action.spawn = getExe pkgs.ghostty;
     };
 
+  # Machines reached over SSH from Ghostty.
+  flake.nixosModules.server =
+    { pkgs, ... }:
+    {
+      environment.systemPackages = singleton pkgs.ghostty.terminfo;
+    };
+
+  # Replaces Ghostty's nushell module, dropping its ssh and sudo wrappers.
+  flake.homeModules.cli.xdg.data.files."nushell/vendor/autoload/ssh.nu".text = /* nu */ ''
+    export module ghostty { }
+  '';
+
   flake.homeModules.desktop =
     { osConfig, pkgs, ... }:
     {

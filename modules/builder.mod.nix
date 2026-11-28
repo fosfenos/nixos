@@ -105,7 +105,7 @@ in
 
       assertions = [
         {
-          # Reachable: known host key and generated SSH config (`dns-hosts`).
+          # Reachable: known host key and generated SSH config (`ssh-client`).
           assertion = node.BUILDER == null || node.SSH_PORT != null;
           message = "${node.HOSTNAME} declares BUILDER, so it needs an A record, an SSH_HOST_KEY and an SSH server.";
         }

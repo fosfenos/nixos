@@ -24,10 +24,8 @@ in
     };
 
   flake.nixosModules.server =
-    { config, pkgs, ... }:
+    { config, ... }:
     {
-      environment.systemPackages = singleton pkgs.ghostty.terminfo;
-
       programs.mosh.enable = true;
 
       fileSystems."/boot".neededForBoot = true;

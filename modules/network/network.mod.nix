@@ -13,6 +13,8 @@ in
         mode = "0400";
       };
 
+      users.users.andi.extraGroups = singleton "networkmanager";
+
       networking.dhcpcd.enable = false;
 
       networking.networkmanager = {

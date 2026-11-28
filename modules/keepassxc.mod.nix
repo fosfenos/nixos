@@ -15,6 +15,11 @@ in
       programs.niri.settings.spawn-at-startup = singleton {
         argv = singleton <| getExe pkgs.keepassxc;
       };
+
+      programs.niri.settings.window-rules = singleton {
+        matches = singleton { app-id = "^org\\.keepassxc\\.KeePassXC$"; };
+        block-out-from = "screencast";
+      };
     };
 
   flake.homeModules.desktop =
