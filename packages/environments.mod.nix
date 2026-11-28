@@ -6,7 +6,7 @@ in
 {
   # No mkShell hooks: projects linking nixpkgs libraries also need a devShell.
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
       packages.clang = pkgs.buildEnv {
         name = "clang-environment";
@@ -82,9 +82,10 @@ in
           exec ${getExe env} ${getExe' pkgs.bazelisk "bazelisk"} "$@"
         '';
 
-      # Cargo projects build with the toolchain below; Bazel projects (with the
-      # `bazel` environment) with the one rules_rust pins in MODULE.bazel.
-      packages.rust =
+      # Editor tooling without a compiler: Bazel projects build with the toolchain
+      # rules_rust pins in MODULE.bazel (with the `bazel` environment), so no second
+      # rustc is on PATH.
+      packages.rust-analyzer =
         let
           # The proc-macro server of rules_rust's sysroot is a prebuilt ELF binary
           # that expects /lib64/ld-linux-x86-64.so.2; rust-analyzer starts it.
@@ -99,31 +100,41 @@ in
           };
         in
         pkgs.buildEnv {
-          name = "rust-environment";
+          name = "rust-analyzer-environment";
           paths = [
-            # rustc links through `cc`.
-            pkgs.stdenv.cc
-
-            pkgs.cargo
-            pkgs.rustc
-            pkgs.clippy
-            pkgs.rustfmt
-            pkgs.lldb
-
-            pkgs.cargo-nextest
-            pkgs.cargo-expand
-            pkgs.cargo-fuzz
-            pkgs.cargo-deny
-            pkgs.evcxr
-
-            # In its own namespace for the proc-macro server of rules_rust's sysroot.
             (pkgs.writeShellScriptBin "rust-analyzer" /* bash */ ''
               # Sysroot of Cargo projects; a rust-project.json names its own.
               export RUST_SRC_PATH=${pkgs.rustPlatform.rustLibSrc}
 
               exec ${getExe env} ${getExe pkgs.rust-analyzer} "$@"
             '')
+
+            # apheleia formats on save with the `rustfmt` on PATH.
+            pkgs.rustfmt
+
+            pkgs.lldb
           ];
         };
+
+      # Cargo projects: third-party code and tools that only work with Cargo.
+      packages.rust = pkgs.buildEnv {
+        name = "rust-environment";
+        paths = [
+          config.packages.rust-analyzer
+
+          # rustc links through `cc`.
+          pkgs.stdenv.cc
+
+          pkgs.cargo
+          pkgs.rustc
+          pkgs.clippy
+
+          pkgs.cargo-nextest
+          pkgs.cargo-expand
+          pkgs.cargo-fuzz
+          pkgs.cargo-deny
+          pkgs.evcxr
+        ];
+      };
     };
 }

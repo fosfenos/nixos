@@ -428,7 +428,8 @@ CHIP-8 SDL frontend) keep a `devShell` in **their own** flake. Code that lives
 inside this repository may follow ncc's `lib.rust.package` idea (package,
 devShell and checks from one source), but **without** crate2nix
 `generatedCargoNix`, which is IFD. Rust projects use Bazel (`rules_rust`,
-`rules_nixpkgs`) with the `bazel` and `rust` environments.
+`rules_nixpkgs`) with the `bazel` and `rust-analyzer` environments; the `rust`
+environment (Cargo) is for third-party code and tools that only work with Cargo.
 
 Two documented exceptions to the flake lock, both pinned by the project instead:
 
@@ -437,7 +438,8 @@ Two documented exceptions to the flake lock, both pinned by the project instead:
   latest release, so the same commit could build differently from one day to the
   next: every Bazel project must commit `.bazelversion` and `MODULE.bazel.lock`.
 - **The Rust compiler** pinned by `rules_rust` in `MODULE.bazel`. The `cargo` and
-  `rustc` of the `rust` environment are only for projects without Bazel.
+  `rustc` of the `rust` environment are only for projects without Bazel, and
+  a Bazel project does not load it.
 
 Both are prebuilt binaries, so they run in a private FHS namespace that provides
 `/lib64/ld-linux-x86-64.so.2`. The Bazel server keeps the namespace it started in:

@@ -92,7 +92,7 @@ generated from the tree (`modules/dns-hosts.mod.nix` for `/etc/hosts`, `modules/
 ## Development environments
 
 Toolchains are packages of this flake (`packages/environments.mod.nix`):
-`bazel`, `clang`, `haskell`, `lua`, `python`, `racket`, `rust`.
+`bazel`, `clang`, `haskell`, `lua`, `python`, `racket`, `rust`, `rust-analyzer`.
 
 ```nu
 nix shell .#rust
@@ -106,12 +106,14 @@ environments change:
 use environment rust
 ```
 
-A Rust project with Bazel loads both; `bazel` comes with the build, `rust` with
-rust-analyzer and rustfmt:
+A Rust project with Bazel builds with `bazel` and edits with `rust-analyzer`
+(rust-analyzer, rustfmt, lldb, without a compiler, so the only rustc is the one
+`rules_rust` pins). `rust` is the Cargo toolchain plus `rust-analyzer`, for
+projects without Bazel:
 
 ```bash
 use environment bazel
-use environment rust
+use environment rust-analyzer
 ```
 
 Bazel and the Rust compiler of `rules_rust` are exceptions to `flake.lock`:
