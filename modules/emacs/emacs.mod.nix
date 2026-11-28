@@ -21,7 +21,6 @@ in
         epkgs.embark-consult
         epkgs.magit
         epkgs.eglot
-        epkgs.lsp-mode
         epkgs.corfu
         epkgs.yasnippet
         epkgs.projectile
@@ -37,7 +36,8 @@ in
         epkgs.nixfmt
 
         # RUST
-        epkgs.rustic
+        # `rust-ts-mode` is built in; only its grammar comes from here.
+        (epkgs.treesit-grammars.with-grammars (grammars: singleton grammars.tree-sitter-rust))
 
         # HASKELL
         epkgs.haskell-mode

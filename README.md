@@ -92,7 +92,7 @@ generated from the tree (`modules/dns-hosts.mod.nix` for `/etc/hosts`, `modules/
 ## Development environments
 
 Toolchains are packages of this flake (`packages/environments.mod.nix`):
-`clang`, `haskell`, `lua`, `python`, `racket`, `rust`.
+`bazel`, `clang`, `haskell`, `lua`, `python`, `racket`, `rust`.
 
 ```nu
 nix shell .#rust
@@ -105,6 +105,21 @@ environments change:
 ```bash
 use environment rust
 ```
+
+A Rust project with Bazel loads both; `bazel` comes with the build, `rust` with
+rust-analyzer and rustfmt:
+
+```bash
+use environment bazel
+use environment rust
+```
+
+Bazel and the Rust compiler of `rules_rust` are exceptions to `flake.lock`:
+`bazel` runs `bazelisk`, which downloads the version in the project's
+`.bazelversion`, and `rules_rust` pins the compiler in `MODULE.bazel`. Every
+Bazel project must commit `.bazelversion` and `MODULE.bazel.lock`; without
+`.bazelversion`, bazelisk takes the latest release. After `nix flake update`,
+run `bazel shutdown`: the server keeps the namespace it started in.
 
 Only document-format language servers (nil, nixfmt, texlab, markdown-oxide,
 yaml-language-server, vscode-langservers-extracted, taplo) are installed

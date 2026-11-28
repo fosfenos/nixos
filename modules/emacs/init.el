@@ -119,6 +119,11 @@ exec-path until envrc finishes loading it."
 	    (unless (derived-mode-p 'racket-mode)
 	      (eglot-ensure))))
 
+;; rust
+;; eglot starts rust-analyzer and apheleia runs rustfmt for `rust-ts-mode' by
+;; default; Bazel projects configure rust-analyzer in their `.dir-locals.el'.
+(add-to-list 'auto-mode-alist '("\\.rs\\'" . rust-ts-mode))
+
 ;; emacs dir
 (setq backup-directory-alist
       `((".*" . ,(expand-file-name "file-backups/" user-emacs-directory))))
