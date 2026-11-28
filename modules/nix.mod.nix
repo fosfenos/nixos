@@ -1,6 +1,13 @@
-{ lib, ... }:
+{
+  self,
+  inputs,
+  lib,
+  ...
+}:
 let
+  inherit (lib.attrsets) attrNames;
   inherit (lib.lists) singleton;
+  inherit (lib.strings) toJSON;
 in
 {
   flake.nixosModules.base =
@@ -37,5 +44,31 @@ in
       nix.optimise.automatic = true;
 
       nix.package = pkgs.nixVersions.latest;
+    };
+
+  flake.nixosModules.desktop =
+    { pkgs, ... }:
+    {
+      # `> rust python` is `nix shell` of those packages, `* cowsay hi` is `nix run`:
+      # a name of this flake (the configuration of the running system) or of nixpkgs.
+      programs.nushell.interactiveShellInit = /* nu */ ''
+        def >? []: string -> string {
+          if ($in | str contains "#") or ($in | str contains ":") {
+            $in
+          } else if $in in ${toJSON <| attrNames self.packages.${pkgs.stdenv.hostPlatform.system}} {
+            "path:${self}#" + $in
+          } else {
+            "path:${inputs.nixpkgs}#" + $in
+          }
+        }
+
+        def --wrapped * [program: string = "", ...arguments] {
+          nix run ($program | >?) -- ...$arguments
+        }
+
+        def --wrapped > [...arguments: string] {
+          nix shell ...($arguments | each { >? })
+        }
+      '';
     };
 }

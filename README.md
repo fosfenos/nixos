@@ -91,37 +91,30 @@ generated from the tree (`modules/dns-hosts.mod.nix` for `/etc/hosts`, `modules/
 
 ## Development environments
 
-Toolchains are packages of this flake (`packages/environments.mod.nix`):
-`bazel`, `clang`, `haskell`, `lua`, `python`, `racket`, `rust`, `rust-analyzer`.
+The essentials of each language are packages of this flake
+(`packages/environments.mod.nix`): `clang`, `haskell`, `lua`, `python`,
+`racket`, `rust`. They are the single source of every project's toolchain,
+pinned by this flake's `flake.lock`. Libraries and crates are not part of them:
+the project manages those in its own manifest and lock (`Cargo.lock`, `.cabal`,
+`pyproject.toml`).
 
-```nu
-nix shell .#rust
-```
-
-In a project, a one-line `.envrc` puts one on `PATH`; the out-link in
-`.direnv/` is a GC root and is rebuilt only when `flake.lock` or the
-environments change:
+A project's `.envrc` loads an environment only inside the project; the
+out-link in `.direnv/` is a GC root and is rebuilt only when `flake.lock` or the
+environments change. Emacs picks it up through `envrc`, and Helix started from
+the project's directory inherits it:
 
 ```bash
 use environment rust
 ```
 
-A Rust project with Bazel builds with `bazel` and edits with `rust-analyzer`
-(rust-analyzer, rustfmt, lldb, without a compiler, so the only rustc is the one
-`rules_rust` pins). `rust` is the Cargo toolchain plus `rust-analyzer`, for
-projects without Bazel:
+Outside a project, the shortcuts of `modules/nix.mod.nix` (from ncc) open a
+`nix shell` or `nix run` of a package of this flake, as built into the running
+system, or of nixpkgs:
 
-```bash
-use environment bazel
-use environment rust-analyzer
+```nu
+> rust python     # nix shell of the rust and python environments
+* cowsay hi       # nix run of nixpkgs's cowsay
 ```
-
-Bazel and the Rust compiler of `rules_rust` are exceptions to `flake.lock`:
-`bazel` runs `bazelisk`, which downloads the version in the project's
-`.bazelversion`, and `rules_rust` pins the compiler in `MODULE.bazel`. Every
-Bazel project must commit `.bazelversion` and `MODULE.bazel.lock`; without
-`.bazelversion`, bazelisk takes the latest release. After `nix flake update`,
-run `bazel shutdown`: the server keeps the namespace it started in.
 
 Only document-format language servers (nil, nixfmt, texlab, markdown-oxide,
 yaml-language-server, vscode-langservers-extracted, taplo) are installed

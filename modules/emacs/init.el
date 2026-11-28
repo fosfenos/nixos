@@ -121,15 +121,18 @@ exec-path until envrc finishes loading it."
 
 ;; rust
 ;; eglot starts rust-analyzer and apheleia runs rustfmt for `rust-ts-mode' by
-;; default; Bazel projects configure rust-analyzer in their `.dir-locals.el'.
+;; default, both from the `rust' environment through envrc.
 (add-to-list 'auto-mode-alist '("\\.rs\\'" . rust-ts-mode))
 
 ;; emacs dir
 (setq backup-directory-alist
       `((".*" . ,(expand-file-name "file-backups/" user-emacs-directory))))
 
-(setq auto-save-file-name-transforms
-      `((".*" ,(expand-file-name "auto-saves/" user-emacs-directory) t)))
+;; unlike backups, auto-save does not create its directory
+(let ((auto-save-directory (expand-file-name "auto-saves/" user-emacs-directory)))
+  (make-directory auto-save-directory t)
+  (setq auto-save-file-name-transforms
+	`((".*" ,auto-save-directory t))))
 
 
 ;; Duplicate line

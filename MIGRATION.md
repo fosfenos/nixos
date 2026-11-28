@@ -70,7 +70,10 @@ These are the criteria to judge every proposal against.
   Prefer pipelines (`|>`, `<|`) and small pure functions.
 - **No IFD.** Evaluation must never build derivations to obtain data. Any design
   that needs `importJSON (some derivation)` or generated Nix code (e.g.
-  crate2nix `generatedCargoNix`) is rejected for the core configuration.
+  crate2nix `generatedCargoNix`) is rejected for the core configuration. The
+  owner may accept a deliberate, local exception when its advantage is real
+  (documented in the README); `nixs`, which runs with IFD disabled, is a
+  restriction of agents, not of the owner.
 - **Good abstraction, not less abstraction.** Abstraction is welcome, and
   encouraged, when it is good:
   - it names a real concept of the domain (a host is a DNS node, a feature is a
@@ -86,7 +89,7 @@ These are the criteria to judge every proposal against.
   them shorter, or exists for hypothetical future reuse. The test: after the
   abstraction, is the system easier to reason about as a whole?
 - **Single rigid criterion over case-by-case.** When a line is drawn (e.g. "all
-  toolchain LSPs live in per-project environments"), it applies everywhere.
+  toolchain LSPs come from the project's devShell"), it applies everywhere.
   Deliberate exceptions are documented in a README, never embedded silently.
 - **`mkForce` is not a conflict silencer.** It can drop contributions from other
   modules. Use `mkDefault` on shared definitions and plain assignment for
@@ -375,36 +378,43 @@ e.g. `lib.generators.toINI`, `pkgs.formats.*`).
 
 ---
 
-## 7. Development environments: `buildEnv` packages, not devShells
+## 7. Development environments: `buildEnv` packages loaded by direnv
 
 ### 7.1 Decision
 
-Per-language environments are **packages** built with `pkgs.buildEnv`, in the
-main flake (`perSystem.packages.<language>` after the flake-parts migration,
-`packages.x86_64-linux.<language>` before it). This follows ncc's
-`packages/environments/environments.mod.nix`.
+Per-language environments are **packages** built with `pkgs.buildEnv`
+(`perSystem.packages.<language>` in `packages/environments.mod.nix`),
+following ncc's `packages/environments/environments.mod.nix`. They hold the
+**essentials** of a language (compiler, build tool, language server,
+formatter, linter) and are the single source of every project's toolchain.
 
 - One `nixpkgs` pin shared with the system. The separate `nix-devshells/` flake,
   its per-template `flake.lock` files and `scripts/update-templates.nu` were
-  removed (projects created from those templates keep their own lock until
-  their `.envrc` is switched).
+  removed.
+- **Libraries, crates and project-specific tools are not part of an
+  environment.** The project manages them in its own manifest and lock
+  (`Cargo.lock`, `.cabal`, `pyproject.toml`). An environment only gains a tool
+  that every project of the language would use.
+- `rust` is nixpkgs's stable Rust; `rust-analyzer` is wrapped with
+  `RUST_SRC_PATH`, since nixpkgs's sysroot has no `rust-src`. fenix (nightly)
+  was tried and dropped: nothing used nightly-only tools (cargo-fuzz, miri), and
+  it was a second source. It comes back for a project that needs them.
 - A single package needs no `buildEnv` (`racket = pkgs.racket;`).
 - Environment variables cannot be exported by `buildEnv`; set them with
-  `makeWrapper`/`wrapProgram` in `postBuild` (e.g. `RUST_SRC_PATH` on
-  `rust-analyzer`).
+  `makeWrapper`/`wrapProgram` in `postBuild`.
 - Global system closure keeps only document-format LSPs (nil, nixfmt, texlab,
   markdown-oxide, yaml-language-server, vscode-langservers-extracted, taplo).
-  All toolchain-coupled compilers and LSPs live in environments
-  (`cmake-language-server` in `clang`, `basedpyright` in `python`,
-  `lua-language-server` in `lua`).
+  All toolchain-coupled compilers and LSPs live in environments.
+
+Tried and abandoned (November 2026):
+
+- **Bazel** (`rules_rust`): `MODULE.bazel` and the flake were two owners of the
+  same toolchain.
+- **ncc's `lib.rust.package`** (package, devShell and checks per project from
+  one function, projects inside this repository): meant for tools of the
+  system, of which there are none yet. It comes back for a real case.
 
 ### 7.2 Use
-
-Interactive:
-
-```nu
-nix shell .#rust
-```
 
 Per project with direnv (nix-direnv's `use flake` loads devShells, not
 packages), through `use_environment` defined in `programs.direnv.direnvrcExtra`
@@ -418,32 +428,23 @@ It builds `<flake>#rust` into the out-link `.direnv/environment-rust`, adds its
 `bin` to `PATH`, and watches `flake.lock` and `packages/environments.mod.nix`;
 it rebuilds only when one of them is newer than the out-link. The out-link is
 a GC root, so `nh clean` keeps the environment. Emacs picks it up through
-`envrc`.
+`envrc`; Helix, started from the project's directory, inherits it.
+
+Interactive, outside a project, with ncc's nushell shortcuts
+(`modules/nix.mod.nix`): `> rust` is `nix shell` and `* <name>` is `nix run`,
+of a package of this flake (the configuration of the running system, so a
+change needs a rebuild) or of nixpkgs. Unlike `use environment`, the result is
+not a GC root.
+
+```nu
+> rust
+```
 
 ### 7.3 Limits
 
 `buildEnv` does not run `mkShell` setup hooks (no `NIX_CFLAGS_COMPILE`, no
 `PKG_CONFIG_PATH`). Projects that link against nixpkgs libraries (e.g. the
-CHIP-8 SDL frontend) keep a `devShell` in **their own** flake. Code that lives
-inside this repository may follow ncc's `lib.rust.package` idea (package,
-devShell and checks from one source), but **without** crate2nix
-`generatedCargoNix`, which is IFD. Rust projects use Bazel (`rules_rust`,
-`rules_nixpkgs`) with the `bazel` and `rust-analyzer` environments; the `rust`
-environment (Cargo) is for third-party code and tools that only work with Cargo.
-
-Two documented exceptions to the flake lock, both pinned by the project instead:
-
-- **Bazel itself.** The `bazel` environment runs `bazelisk`, which downloads the
-  version named in the project's `.bazelversion`. Without that file it takes the
-  latest release, so the same commit could build differently from one day to the
-  next: every Bazel project must commit `.bazelversion` and `MODULE.bazel.lock`.
-- **The Rust compiler** pinned by `rules_rust` in `MODULE.bazel`. The `cargo` and
-  `rustc` of the `rust` environment are only for projects without Bazel, and
-  a Bazel project does not load it.
-
-Both are prebuilt binaries, so they run in a private FHS namespace that provides
-`/lib64/ld-linux-x86-64.so.2`. The Bazel server keeps the namespace it started in:
-run `bazel shutdown` after `nix flake update`.
+CHIP-8 SDL frontend) keep a `devShell` in **their own** flake.
 
 ---
 
