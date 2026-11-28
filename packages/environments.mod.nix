@@ -1,7 +1,4 @@
-{ lib, ... }:
-let
-  inherit (lib.lists) singleton;
-in
+{ ... }:
 {
   # No mkShell hooks: projects linking nixpkgs libraries also need a devShell.
   perSystem =
@@ -50,28 +47,15 @@ in
       packages.rust = pkgs.buildEnv {
         name = "rust-environment";
         paths = [
-          # rustc links through `cc`; mkShell used to provide it via stdenv.
+          # Bazel's auto-configured C/C++ toolchain links through 'cc' from PATH.
           pkgs.stdenv.cc
 
-          pkgs.cargo
-          pkgs.rustc
-          pkgs.clippy
+          # rustc, cargo and clippy are fetched by rules_rust (MODULE.bazel)
+          pkgs.bazel_7
           pkgs.rustfmt
           pkgs.rust-analyzer
           pkgs.lldb
-          pkgs.cargo-nextest
-          pkgs.cargo-expand
-          pkgs.cargo-fuzz
-          pkgs.cargo-deny
-          pkgs.evcxr
         ];
-
-        # buildEnv cannot export variables; rust-analyzer needs the std source.
-        nativeBuildInputs = singleton pkgs.makeWrapper;
-        postBuild = /* bash */ ''
-          wrapProgram $out/bin/rust-analyzer \
-            --set RUST_SRC_PATH ${pkgs.rustPlatform.rustLibSrc}
-        '';
       };
     };
 }
