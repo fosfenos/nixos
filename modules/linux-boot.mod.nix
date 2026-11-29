@@ -1,9 +1,10 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.modules) mkDefault;
 in
 {
-  flake.nixosModules.base = {
+  flake.nixosModules.base = config.flake.nixosModules.linux-boot;
+  flake.nixosModules.linux-boot = {
     boot.initrd.systemd.emergencyAccess = mkDefault true;
 
     boot.loader.systemd-boot.enable = mkDefault true;

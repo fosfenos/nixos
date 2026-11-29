@@ -4,7 +4,7 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.mame =
     { config, pkgs, ... }:
     let
       mameHome = "${config.directory}/.mame";
@@ -33,8 +33,9 @@ in
         };
       };
 
-      packages = singleton (
-        pkgs.callPackage (
+      packages =
+        singleton
+        <| pkgs.callPackage (
           {
             symlinkJoin,
             makeWrapper,
@@ -48,7 +49,6 @@ in
               wrapProgram $out/bin/mame --add-flags "-inipath ${mameHome}"
             '';
           }
-        ) { }
-      );
+        ) { };
     };
 }

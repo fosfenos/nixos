@@ -185,43 +185,57 @@ stable `key` (`_file#kind.name`) for deduplication and a `_class` for type
 safety. Upstream flake-parts does not set `key`, so the same module imported
 twice is not deduplicated.
 
-### 4.5 Flags become aggregate modules (decided)
+### 4.5 Flags become groups of named modules (decided)
 
 The Dendritic Pattern treats `enable` options as an anti-pattern: importing a
 module enables its feature. The owner's flags are replaced by a **small number
-of aggregate names**, and features write into the aggregate they belong to:
+of groups**, and every feature, as in ncc, defines its own named modules and
+attaches each one to the group it belongs to:
 
 | Today | Target |
 | --- | --- |
-| always imported by `hosts/system/default.nix` | `flake.nixosModules.base` |
+| always imported by `hosts/system/default.nix` | `flake.nixosModules.base`, imported by `NIXOS` for every machine of the tree |
 | `desktop.enable = true` | host imports `flake.nixosModules.desktop` |
 | `desktop.enable = false` + `ssh-server.nix` | host imports `flake.nixosModules.server` |
 | `secureboot.enable = true` | host imports `flake.nixosModules.secureboot` |
 | `iso.enable = true` | `flake.nixosModules.iso`, used only by `.IMAGE` |
 
-Avoid "lower-level module name proliferation": do not create one named module
-per feature that hosts must list. A flag remains acceptable only when **one**
-module must vary internally in a way an aggregate cannot express.
+Groups only list named modules; nothing is written into a group directly.
+Hosts get `base` without listing it and opt in to the rest: they import groups,
+and may import a named module that relies only on `base`
+(e.g. `nixosModules.bat`) without its group. Hosts are never required to list
+features one by one. A flag remains acceptable only when **one** module must
+vary internally in a way a group cannot express.
 
 ### 4.6 Feature module example
 
 ```nix
 # nixos/modules/audio.mod.nix
+{ config, lib, ... }:
+let
+  inherit (lib.lists) singleton;
+in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.audio;
+  flake.nixosModules.audio = {
+    services.pipewire.enable = true;
+
+    persist.mountpoints = singleton "/var/lib/alsa";
+  };
+
+  flake.homeModules.desktop = config.flake.homeModules.audio;
+  flake.homeModules.audio =
     { pkgs, ... }:
     {
-      services.pipewire.enable = true;
-
-      home.packages = [ pkgs.helvum ];
-
-      persist.mountpoints = [ "/var/lib/alsa" ];
+      packages = singleton pkgs.playerctl;
     };
 }
 ```
 
-`home` is a NixOS-level alias (`mkAliasOptionModule [ "home" ] [ "hjem" "users" "andi" ]`).
-System config, `$HOME` config and persistence of a feature live in one file.
+The system config, the `$HOME` config and the persistence of a feature live in
+one file, each under the feature's name. `home` remains a NixOS-level alias
+(`mkAliasOptionModule [ "home" ] [ "hjem" "users" "andi" ]`) for system modules
+that read the desktop user's `$HOME`.
 
 ---
 
@@ -279,8 +293,8 @@ Declared by concerns through `dns.node`:
 
 | Option | File | Meaning |
 | --- | --- | --- |
-| `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/dns-hosts.mod.nix` | Host public keys, from `entities.nix` |
-| `SSH_PORT`, `INITRD_SSH_PORT` | `modules/dns-hosts.mod.nix` | readOnly: port of the (initrd) SSH server, null unless the machine has an `A` record, the matching key and the server enabled; the single reachability criterion for `known_hosts`, SSH configs and builders |
+| `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/ssh.mod.nix` | Host public keys, from `entities.nix` |
+| `SSH_PORT`, `INITRD_SSH_PORT` | `modules/ssh.mod.nix` | readOnly: port of the (initrd) SSH server, null unless the machine has an `A` record, the matching key and the server enabled; the single reachability criterion for `known_hosts`, SSH configs and builders |
 | `BUILDER` | `modules/builder.mod.nix` | `nullOr` a `nix.buildMachines` entry (`hostName` defaults to `HOSTNAME`); every other machine offloads to it. Requires `SYSTEM`: a builder is trusted, so it must be a machine of this flake |
 | `DEPLOY` | `modules/deploy.mod.nix` | Nushell script with the system `toplevel` in its closure: `nix copy` to `ssh-ng://root@HOSTNAME`, set the system profile, run `switch-to-configuration` (`--mode switch|boot|test|dry-activate`) |
 | `INSTALL` | `modules/install.mod.nix` | disko script + `nixos-install --flake`, run from the rescue ISO with a keys directory |
@@ -620,7 +634,7 @@ merge into `main`.
 
 | Decision | Options | Current recommendation | Needed by |
 | --- | --- | --- | --- |
-| Flags | keep `enable` options · aggregate modules | **decided: aggregates** | phase 3 |
+| Flags | keep `enable` options · aggregate modules | **decided: groups of named modules** | phase 3 |
 | DNS zone | `home.arpa` · `.internal` · own domain | **decided: `home.arpa`** | phase 4 |
 | Data for agenix | `entities.nix` exception · generate `secrets.nix` | **decided: `entities.nix`** | phase 4 |
 | `DEPLOY` mechanism | `toplevel` in closure + `nix copy` + `switch-to-configuration` · wrapper around `nh os switch --target-host` | **decided: `toplevel` in closure for remote hosts; `nh` stays for local antigona** | phase 4 |

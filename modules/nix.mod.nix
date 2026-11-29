@@ -1,4 +1,5 @@
 {
+  config,
   self,
   inputs,
   lib,
@@ -10,7 +11,8 @@ let
   inherit (lib.strings) toJSON;
 in
 {
-  flake.nixosModules.base =
+  flake.nixosModules.base = config.flake.nixosModules.nix;
+  flake.nixosModules.nix =
     { pkgs, ... }:
     {
       environment.systemPackages = [
@@ -46,7 +48,8 @@ in
       nix.package = pkgs.nixVersions.latest;
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.nix-shortcuts;
+  flake.nixosModules.nix-shortcuts =
     { pkgs, ... }:
     {
       # `> rust python` is `nix shell` of those packages, `* cowsay hi` is `nix run`:

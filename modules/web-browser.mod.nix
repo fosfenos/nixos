@@ -1,4 +1,9 @@
-{ inputs, lib, ... }:
+{
+  config,
+  inputs,
+  lib,
+  ...
+}:
 let
   inherit (lib.attrsets)
     attrNames
@@ -404,7 +409,8 @@ let
   helium = pkgs: inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.web-browser;
+  flake.nixosModules.web-browser =
     { pkgs, ... }:
     {
       environment.etc."chromium/policies/managed/policies.json".text = toJSON policy;
@@ -414,7 +420,8 @@ in
       programs.niri.settings.binds."super+b".action.spawn = getExe <| helium pkgs;
     };
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.web-browser;
+  flake.homeModules.web-browser =
     { pkgs, ... }:
     {
       packages = singleton <| helium pkgs;

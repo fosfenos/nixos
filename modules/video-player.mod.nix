@@ -1,11 +1,12 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.trivial) const flip;
   inherit (lib.attrsets) genAttrs;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.video-player;
+  flake.homeModules.video-player =
     { pkgs, ... }:
     {
       xdg.mime-apps.default-applications = flip genAttrs (const "org.kde.haruna.desktop") [
@@ -40,7 +41,8 @@ in
       ];
     };
 
-  flake.nixosModules.desktop.programs.niri.settings.window-rules = singleton {
+  flake.nixosModules.desktop = config.flake.nixosModules.video-player;
+  flake.nixosModules.video-player.programs.niri.settings.window-rules = singleton {
     # Video stays opaque when unfocused.
     matches = [
       {

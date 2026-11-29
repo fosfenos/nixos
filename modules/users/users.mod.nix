@@ -1,9 +1,10 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
 in
 {
-  flake.nixosModules.base =
+  flake.nixosModules.base = config.flake.nixosModules.users;
+  flake.nixosModules.users =
     { config, ... }:
     {
       secrets.andiPassword.file = ./andi-password.age;
@@ -20,7 +21,8 @@ in
       users.mutableUsers = false;
     };
 
-  flake.nixosModules.desktop = {
+  flake.nixosModules.desktop = config.flake.nixosModules.accounts-daemon;
+  flake.nixosModules.accounts-daemon = {
     services.accounts-daemon.enable = true;
   };
 }

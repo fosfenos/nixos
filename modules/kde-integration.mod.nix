@@ -1,16 +1,18 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe';
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.kde-integration;
+  flake.homeModules.kde-integration =
     { pkgs, ... }:
     {
       packages = singleton pkgs.kdePackages.kservice;
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.kde-integration;
+  flake.nixosModules.kde-integration =
     { pkgs, ... }:
     {
       # Inside the session, where XDG_DATA_DIRS includes the user profile.

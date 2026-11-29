@@ -1,9 +1,10 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.meta) getExe;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.bat;
+  flake.nixosModules.bat =
     { pkgs, ... }:
     let
       batPager = pkgs.writeShellScriptBin "bat-pager" /* bash */ ''
@@ -23,7 +24,8 @@ in
       '';
     };
 
-  flake.homeModules.cli =
+  flake.homeModules.cli = config.flake.homeModules.bat;
+  flake.homeModules.bat =
     { pkgs, ... }:
     {
       packages = [

@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
@@ -6,13 +6,15 @@ let
   inherit (lib.types) str;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.wallpaper;
+  flake.homeModules.wallpaper =
     { pkgs, ... }:
     {
       packages = singleton pkgs.swaybg;
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.wallpaper;
+  flake.nixosModules.wallpaper =
     { config, pkgs, ... }:
     {
       options.wallpaper = mkOption {

@@ -1,5 +1,7 @@
+{ config, ... }:
 {
-  flake.homeModules.cli.xdg.config.files."nushell/config.nu".text = /* nu */ ''
+  flake.homeModules.cli = config.flake.homeModules.last;
+  flake.homeModules.last.xdg.config.files."nushell/config.nu".text = /* nu */ ''
     $env.config.hooks.display_output = {||
       tee { table --expand | print }
       # SQLiteDatabase doesn't support equality comparisions

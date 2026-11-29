@@ -1,11 +1,12 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets) genAttrs;
   inherit (lib.lists) singleton;
   inherit (lib.trivial) const flip;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.documents-viewer;
+  flake.homeModules.documents-viewer =
     { pkgs, ... }:
     {
       packages = singleton <| pkgs.zathura.override { useMupdf = true; };

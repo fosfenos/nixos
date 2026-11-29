@@ -8,7 +8,7 @@ in
     "steam-unwrapped"
   ];
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.steam =
     { pkgs, ... }:
     {
       programs.steam = {

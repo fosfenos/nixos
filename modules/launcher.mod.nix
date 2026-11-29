@@ -1,17 +1,19 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets) mapAttrs;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.launcher;
+  flake.nixosModules.launcher =
     { pkgs, ... }:
     {
       programs.niri.settings.binds."super+p".action.spawn = getExe pkgs.fuzzel;
     };
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.launcher;
+  flake.homeModules.launcher =
     { osConfig, pkgs, ... }:
     let
       inherit (osConfig.theme) colors;

@@ -1,10 +1,11 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.trivial) const flip;
   inherit (lib.attrsets) genAttrs;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.libreoffice;
+  flake.homeModules.libreoffice =
     { pkgs, ... }:
     {
       xdg.mime-apps.default-applications =

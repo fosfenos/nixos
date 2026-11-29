@@ -1,9 +1,10 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.meta) getExe';
 in
 {
-  flake.homeModules.cli =
+  flake.homeModules.cli = config.flake.homeModules.prompt;
+  flake.homeModules.prompt =
     { pkgs, ... }:
     {
       xdg.config.files."nushell/config.nu".text = /* nu */ ''

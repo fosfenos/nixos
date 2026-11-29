@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets) attrValues;
   inherit (lib.meta) getExe;
@@ -41,7 +41,8 @@ let
   };
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.screenshot;
+  flake.nixosModules.screenshot =
     { config, pkgs, ... }:
     {
       # niri's own screenshot actions; swappy below saves next to them.
@@ -56,13 +57,17 @@ in
       };
     };
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.screenshot;
+  flake.homeModules.screenshot =
     { config, pkgs, ... }:
     {
       packages = [
         pkgs.grim
         pkgs.slurp
         pkgs.swappy
+
+        # RECORDING
+        pkgs.obs-studio
       ]
       ++ attrValues (scripts pkgs);
 

@@ -12,7 +12,8 @@ in
     description = "Names of unfree packages allowed, declared by the feature that uses them.";
   };
 
-  config.flake.nixosModules.base = {
+  config.flake.nixosModules.base = config.flake.nixosModules.unfree;
+  config.flake.nixosModules.unfree = {
     nixpkgs.config.allowUnfreePredicate = pkg: elem (getName pkg) config.unfree;
   };
 }

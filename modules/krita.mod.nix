@@ -1,11 +1,12 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.trivial) const flip;
   inherit (lib.attrsets) genAttrs;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.krita;
+  flake.homeModules.krita =
     { pkgs, ... }:
     {
       xdg.mime-apps.default-applications = flip genAttrs (const "org.kde.krita.desktop") [

@@ -1,10 +1,11 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.generators) toKeyValue;
   inherit (lib.lists) singleton;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.notifications;
+  flake.nixosModules.notifications =
     { pkgs, ... }:
     {
       environment.systemPackages = singleton pkgs.libnotify;
@@ -15,7 +16,8 @@ in
       };
     };
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.notifications;
+  flake.homeModules.notifications =
     { osConfig, pkgs, ... }:
     {
       # D-Bus activated from the package's service file.

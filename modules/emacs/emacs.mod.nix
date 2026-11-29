@@ -1,10 +1,11 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.strings) fileContents;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.emacs;
+  flake.homeModules.emacs =
     { pkgs, ... }:
     let
       packages = epkgs: [

@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets)
     attrNames
@@ -20,7 +20,8 @@ let
   inherit (lib.trivial) flip;
 in
 {
-  flake.homeModules.cli =
+  flake.homeModules.cli = config.flake.homeModules.nushell;
+  flake.homeModules.nushell =
     { config, osConfig, ... }:
     let
       # Session variables refer to these with POSIX syntax.
@@ -139,7 +140,8 @@ in
       ];
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.nushell;
+  flake.nixosModules.nushell =
     { pkgs, ... }:
     {
       programs.nushell.enable = true;

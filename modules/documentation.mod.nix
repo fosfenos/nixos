@@ -1,5 +1,7 @@
+{ config, ... }:
 {
-  flake.nixosModules.base.documentation = {
+  flake.nixosModules.base = config.flake.nixosModules.documentation;
+  flake.nixosModules.documentation.documentation = {
     man.enable = true;
 
     doc.enable = false;

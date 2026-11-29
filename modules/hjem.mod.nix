@@ -9,11 +9,8 @@ let
   inherit (lib.modules) mkAliasOptionModule;
 in
 {
-  # `cli`: shell and terminal tools, for every user. `desktop`: the rest.
-  flake.homeModules.cli = { };
-  flake.homeModules.desktop = { };
-
-  flake.nixosModules.desktop = {
+  flake.nixosModules.desktop = config.flake.nixosModules.hjem;
+  flake.nixosModules.hjem = {
     imports = [
       inputs.hjem.nixosModules.default
 
@@ -24,6 +21,7 @@ in
     # Relink even without the previous manifest (ephemeral $HOME).
     hjem.clobberByDefault = true;
 
+    # `cli`: shell and terminal tools, for every user. `desktop`: the rest.
     hjem.users.andi.imports = [
       config.flake.homeModules.cli
       config.flake.homeModules.desktop

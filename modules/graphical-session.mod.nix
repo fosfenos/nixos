@@ -1,9 +1,10 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.graphical-session;
+  flake.nixosModules.graphical-session =
     { pkgs, ... }:
     {
       qt.enable = true;

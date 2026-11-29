@@ -1,10 +1,11 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) head singleton;
   inherit (lib.modules) mkDefault;
 in
 {
-  flake.nixosModules.base =
+  flake.nixosModules.base = config.flake.nixosModules.console-font;
+  flake.nixosModules.console-font =
     { pkgs, ... }:
     {
       console = {
@@ -16,7 +17,8 @@ in
       fonts.fontconfig.enable = mkDefault false;
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.fonts;
+  flake.nixosModules.fonts =
     { config, pkgs, ... }:
     {
       fonts.fontconfig.enable = true;

@@ -1,13 +1,25 @@
-{ lib, ... }:
+{
+  config,
+  inputs,
+  lib,
+  ...
+}:
 let
   inherit (lib.lists) concatMap singleton;
   inherit (lib.meta) getExe;
-  inherit (lib.strings) concatMapStrings;
+  inherit (lib.strings) concatMapStrings makeBinPath;
 in
 {
   unfree = singleton "claude-code";
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.slop;
+  flake.homeModules.slop.imports = [
+    config.flake.homeModules.claude-code
+    config.flake.homeModules.autolith
+  ];
+
+  # CLAUDE CODE
+  flake.homeModules.claude-code =
     { pkgs, ... }:
     let
       # Read-only nix frontend for the agent: allowlisted subcommands, forced
@@ -476,5 +488,64 @@ in
             statusLine.type = "command";
             statusLine.command = getExe statusLine;
           };
+    };
+
+  # AUTOLITH
+  # The binary cache is in `nixConfig` of flake.nix.
+  flake.homeModules.autolith =
+    { pkgs, ... }:
+    {
+      # The agent's shell commands find these tools even where the user's PATH lacks them.
+      packages =
+        singleton
+        <| pkgs.callPackage (
+          {
+            autolith,
+            bfs,
+            diffutils,
+            file,
+            findutils,
+            gawk,
+            gnused,
+            gnutar,
+            gzip,
+            jq,
+            makeWrapper,
+            ripgrep,
+            symlinkJoin,
+            ugrep,
+            unzip,
+            which,
+          }:
+          symlinkJoin {
+            inherit (autolith) name meta;
+
+            paths = singleton autolith;
+            nativeBuildInputs = singleton makeWrapper;
+
+            # No compilers: projects bring their own toolchains through their environments.
+            postBuild = /* bash */ ''
+              for binary in $out/bin/*; do
+                wrapProgram "$binary" --suffix PATH : ${
+                  makeBinPath [
+                    bfs
+                    diffutils
+                    file
+                    findutils
+                    gawk
+                    gnused
+                    gnutar
+                    gzip
+                    jq
+                    ripgrep
+                    ugrep
+                    unzip
+                    which
+                  ]
+                }
+              done
+            '';
+          }
+        ) { autolith = inputs.autolith.packages.${pkgs.stdenv.hostPlatform.system}.default; };
     };
 }

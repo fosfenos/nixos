@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets) mapAttrsToList;
   inherit (lib.lists) singleton;
@@ -90,14 +90,16 @@ let
     '';
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.display-switch;
+  flake.nixosModules.display-switch =
     { config, pkgs, ... }:
     {
       programs.niri.settings.binds."super+shift+d".action.spawn =
         getExe <| toggleDisplay pkgs config.programs;
     };
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.display-switch;
+  flake.homeModules.display-switch =
     { osConfig, pkgs, ... }:
     {
       packages = singleton <| toggleDisplay pkgs osConfig.programs;

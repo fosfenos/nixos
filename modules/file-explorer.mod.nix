@@ -1,11 +1,12 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.trivial) const flip;
   inherit (lib.attrsets) genAttrs;
   inherit (lib.meta) getExe;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.file-explorer;
+  flake.homeModules.file-explorer =
     { pkgs, ... }:
     {
       xdg.mime-apps.default-applications =
@@ -83,7 +84,8 @@ in
       ];
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.file-explorer;
+  flake.nixosModules.file-explorer =
     { pkgs, ... }:
     {
       programs.nushell.interactiveShellInit = /* nu */ ''

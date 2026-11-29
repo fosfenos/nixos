@@ -1,14 +1,13 @@
+{ config, ... }:
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.shell-utils;
+  flake.homeModules.shell-utils =
     { pkgs, ... }:
     {
       packages = [
         # KUBERNETES
         pkgs.kubectl
         pkgs.kubernetes-helm
-
-        # MEDIA
-        pkgs.obs-studio
 
         # SHELL UTILS
         pkgs.asciinema

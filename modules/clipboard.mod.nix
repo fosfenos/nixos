@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
@@ -18,7 +18,8 @@ let
     };
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.clipboard;
+  flake.nixosModules.clipboard =
     { pkgs, ... }:
     let
       cliphistService = description: typeArgument: {
@@ -42,7 +43,8 @@ in
       programs.niri.settings.binds."super+ctrl+v".action.spawn = getExe <| clipboard-history pkgs;
     };
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.clipboard;
+  flake.homeModules.clipboard =
     { pkgs, ... }:
     {
       packages = [

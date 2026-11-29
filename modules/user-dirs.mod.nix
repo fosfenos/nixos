@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets) mapAttrs;
   inherit (lib.generators) toKeyValue;
@@ -7,7 +7,8 @@ let
   inherit (lib.trivial) const;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.user-dirs;
+  flake.homeModules.user-dirs =
     { config, pkgs, ... }:
     {
       packages = singleton pkgs.xdg-user-dirs;

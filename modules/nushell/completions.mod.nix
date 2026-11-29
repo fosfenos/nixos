@@ -1,10 +1,11 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.meta) getExe;
   inherit (lib.modules) mkAfter;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.completions;
+  flake.nixosModules.completions =
     { pkgs, ... }:
     {
       environment.sessionVariables.CARAPACE_BRIDGES = "inshellisense,carapace,zsh,fish,bash";
@@ -18,7 +19,8 @@ in
       '';
     };
 
-  flake.homeModules.cli =
+  flake.homeModules.cli = config.flake.homeModules.completions;
+  flake.homeModules.completions =
     { pkgs, ... }:
     {
       packages = [

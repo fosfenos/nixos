@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.options) mkOption;
   inherit (lib.types)
@@ -22,8 +22,9 @@ let
   };
 in
 {
+  flake.nixosModules.desktop = config.flake.nixosModules.theme;
   # The look of the desktop, read by every feature that draws something.
-  flake.nixosModules.desktop =
+  flake.nixosModules.theme =
     { pkgs, ... }:
     {
       options.theme = {

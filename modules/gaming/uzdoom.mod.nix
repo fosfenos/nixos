@@ -5,13 +5,13 @@ let
   inherit (lib.meta) getExe;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.uzdoom =
     { pkgs, ... }:
     {
       packages = singleton pkgs.uzdoom;
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.uzdoom =
     { config, pkgs, ... }:
     let
       uzdoomData = path: "${config.home.xdg.data.directory}/games/uzdoom/${path}";

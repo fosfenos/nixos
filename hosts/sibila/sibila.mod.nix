@@ -12,7 +12,6 @@ in
       { config, ... }:
       {
         imports = [
-          top.config.flake.nixosModules.base
           top.config.flake.nixosModules.server
           top.config.flake.nixosModules.secureboot
 

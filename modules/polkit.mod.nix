@@ -1,11 +1,14 @@
+{ config, ... }:
 {
-  flake.nixosModules.base = {
+  flake.nixosModules.base = config.flake.nixosModules.polkit;
+  flake.nixosModules.polkit = {
     security.sudo.enable = false;
 
     security.polkit.enable = true;
   };
 
-  flake.nixosModules.desktop = {
+  flake.nixosModules.desktop = config.flake.nixosModules.polkit-auth-keep;
+  flake.nixosModules.polkit-auth-keep = {
     security.polkit.extraConfig = /* js */ ''
       polkit.addRule(function(action, subject) {
         if (action.id == "org.freedesktop.policykit.exec") {

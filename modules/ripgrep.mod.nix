@@ -1,11 +1,12 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.cli) toCommandLine;
   inherit (lib.lists) singleton;
   inherit (lib.strings) concatLines;
 in
 {
-  flake.homeModules.cli =
+  flake.homeModules.cli = config.flake.homeModules.ripgrep;
+  flake.homeModules.ripgrep =
     { config, pkgs, ... }:
     {
       # ripgrep reads a config file only from this variable.

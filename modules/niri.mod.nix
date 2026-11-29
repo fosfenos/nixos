@@ -1,4 +1,9 @@
-{ inputs, lib, ... }:
+{
+  config,
+  inputs,
+  lib,
+  ...
+}:
 let
   inherit (lib.attrsets) genAttrs;
   inherit (lib.lists) singleton;
@@ -8,7 +13,8 @@ let
   inherit (lib.trivial) const;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.niri;
+  flake.homeModules.niri =
     { osConfig, ... }:
     {
       xdg.config.files."niri/config.kdl".source = osConfig.programs.niri.settings.validated {
@@ -16,7 +22,8 @@ in
       };
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.niri;
+  flake.nixosModules.niri =
     {
       config,
       lib,
@@ -89,7 +96,7 @@ in
             };
           };
 
-          # Theme and size come from `modules/appearance.mod.nix`.
+          # Theme and size come from `modules/cursor-icons.mod.nix`.
           cursor.hide-when-typing = true;
 
           environment = {

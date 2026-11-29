@@ -1,16 +1,18 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.audio;
+  flake.homeModules.audio =
     { pkgs, ... }:
     {
       packages = singleton pkgs.playerctl;
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.audio;
+  flake.nixosModules.audio =
     { config, pkgs, ... }:
     let
       wpctl = getExe' config.services.pipewire.wireplumber.package "wpctl";

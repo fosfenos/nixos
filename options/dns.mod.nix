@@ -113,6 +113,9 @@ let
           else
             inputs.nixpkgs.lib.nixosSystem {
               modules = [
+                # Every machine of the tree; hosts import only what they add to it.
+                inputs.self.nixosModules.base
+
                 config.SYSTEM
                 {
                   # The machine's own node, so its modules read fields instead of searching the tree.

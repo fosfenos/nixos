@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets) genAttrs;
   inherit (lib.lists) singleton;
@@ -6,7 +6,8 @@ let
   inherit (lib.trivial) const flip;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.keepassxc;
+  flake.nixosModules.keepassxc =
     { pkgs, ... }:
     {
       # KeePassXC is the Secret Service provider (`FdoSecrets` below).
@@ -22,7 +23,8 @@ in
       };
     };
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.keepassxc;
+  flake.homeModules.keepassxc =
     { pkgs, ... }:
     {
       packages = singleton pkgs.keepassxc;

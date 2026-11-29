@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets) attrNames filterAttrs genAttrs;
   inherit (lib.lists) singleton;
@@ -6,7 +6,8 @@ let
   inherit (lib.trivial) const flip;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.images-viewer;
+  flake.homeModules.images-viewer =
     { config, pkgs, ... }:
     {
       packages = [

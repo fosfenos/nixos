@@ -1,9 +1,10 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.meta) getExe getExe';
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.direnv;
+  flake.nixosModules.direnv =
     { config, pkgs, ... }:
     let
       stat = getExe' pkgs.coreutils "stat";

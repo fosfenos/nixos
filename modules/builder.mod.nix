@@ -66,7 +66,8 @@ in
       };
     };
 
-  flake.nixosModules.base =
+  flake.nixosModules.base = top.config.flake.nixosModules.builder;
+  flake.nixosModules.builder =
     { config, node, ... }:
     {
       nix.distributedBuilds = mkDefault <| config.nix.buildMachines != [ ];

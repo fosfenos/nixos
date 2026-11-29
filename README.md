@@ -16,7 +16,7 @@ entities.nix       public keys of people and hosts
 agenix-rules.nix   agenix recipients
 lib/               lib extensions (types.dns.*)
 options/           top-level options: flake.nixosModules, flake.dns, unfree
-modules/           one file per feature, writing into the aggregates below
+modules/           one file per concern, defining named modules attached to groups
 hosts/<host>/      the host's node in the DNS tree and its own SYSTEM parts
 ```
 
@@ -24,36 +24,71 @@ Every Nix file that is not listed under "Exceptions" is a flake-parts module
 named `*.mod.nix` and is imported automatically. New files must be tracked
 (`jj file track`) before the flake can see them.
 
+One file holds one concern, with every class it configures (system, `$HOME`)
+and all of its tools, so the place to change something is the concern's name:
+`ssh.mod.nix` is the client, the server and their keys; `version-control.mod.nix`
+is git, jujutsu and difftastic, which share the diff tool; `slop.mod.nix` is
+every AI tool (Claude Code, autolith). Files are split by concern, not to make
+them shorter.
+
 `modules/` stays flat. A folder exists only when one of these holds:
 
-- the feature has files that are not Nix (`nushell/config.nu`, `emacs/init.el`,
-  `users/*.age`);
-- three or more files change together, because they configure each other
-  (`version-control/`: git, jujutsu and difftastic share the diff tool) or
-  exist only to extend the same feature (`nushell/`: login shell, completions,
-  zoxide and colors of the nushell session);
+- the concern has files that are not Nix (`nushell/config.nu`, `emacs/init.el`,
+  `users/*.age`, `network/password.env.age`);
+- the files exist only to extend the same feature (`nushell/`: login shell,
+  completions, zoxide and colors of the nushell session);
 - the files are a usage profile, applications you would drop as a whole
-  (`gaming/`).
+  (`gaming/`). Its `<folder>.mod.nix` is the generic part: applications that
+  are only packages. An application that needs configuration of its own gets
+  its own file next to it (`gaming/steam.mod.nix`, `mame`, `uzdoom`), imported
+  by the generic part.
 
-Related but independent files share a name prefix instead (`dns-*`, `ssh-*`).
+## Modules and groups
 
-## Aggregates
+As in ncc, a feature defines named modules, `flake.nixosModules.<name>` and
+`flake.homeModules.<name>`, and attaches each one to a group in the line above
+it:
 
-Features write NixOS modules into a small set of names; importing a name is
-the toggle (there are no `enable` flags of our own):
+```nix
+flake.nixosModules.desktop = config.flake.nixosModules.audio;
+flake.nixosModules.audio = { ... };
+```
 
-| Module | Contents | Used by |
+Groups only list named modules; nothing is written into a group directly.
+Importing a module is the toggle (there are no `enable` flags of our own), and
+a module reached through two groups is merged once (`key`, see
+`options/flake-outputs.mod.nix`).
+
+Names say what the module does, not where it goes. A file's main part takes the
+file's name; its other parts are named after what they configure
+(`console-font` and `fonts`, `ssh`, `mosh` and `ssh-server`, `ghostty` and
+`ghostty-terminfo` in `terminal.mod.nix`). A file with several tools names each
+one and attaches a module named after the file that imports them (`slop`:
+`claude-code`, `autolith`). A name is defined by one file only; a second file
+defining it fails evaluation (`options/flake-outputs.mod.nix`). The check reads
+plain definitions (`flake.nixosModules.<name> = …`); one wrapped in `mkIf` or
+`mkMerge` escapes it, so named modules are never written that way.
+
+Every machine of the DNS tree gets `base` from `NIXOS` (`options/dns.mod.nix`),
+so any module may rely on it. Hosts opt in to the rest: they import groups. A
+named module can also be imported without its group when it relies on nothing
+else than `base` (`bat`, `regdom`); others read options of their group
+(`uzdoom` needs `hjem`, home modules read `osConfig.theme`).
+
+| Group | Contents | Used by |
 | --- | --- | --- |
-| `base` | everything every machine needs | both |
+| `base` | everything every machine needs; imported by `NIXOS` | both |
 | `desktop` | graphical session, applications, `$HOME` (hjem) | antigona |
 | `server` | SSH server, remote initrd unlock | sibila |
-| `secureboot` | Lanzaboote | both |
-| `regdom` | wireless regulatory domain | both, and the rescue ISO |
+
+Two named modules are imported directly: `secureboot` (Lanzaboote) by both
+hosts, and `regdom` (wireless regulatory domain, which machines get through
+`network`) by the rescue ISO.
 
 `$HOME` is managed by hjem. A feature writes hjem modules into
 `flake.homeModules`, next to its system configuration:
 
-| Home module | Contents | Users |
+| Home group | Contents | Users |
 | --- | --- | --- |
 | `cli` | shell, editor, terminal tools | andi and root |
 | `desktop` | everything else | andi |
@@ -75,8 +110,8 @@ concern that uses it, through the `dns.node` module that every node imports:
 
 | Field | Declared in | Meaning |
 | --- | --- | --- |
-| `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/ssh-client.mod.nix` | host keys for `known_hosts` |
-| `SSH_PORT`, `INITRD_SSH_PORT` (derived) | `modules/ssh-client.mod.nix` | port of the SSH server, or null if the other machines cannot reach it |
+| `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/ssh.mod.nix` | host keys for `known_hosts` |
+| `SSH_PORT`, `INITRD_SSH_PORT` (derived) | `modules/ssh.mod.nix` | port of the SSH server, or null if the other machines cannot reach it |
 | `BUILDER` | `modules/builder.mod.nix` | `nix.buildMachines` entry; the other machines offload to it |
 | `DEPLOY` | `modules/deploy.mod.nix` | remote deploy script |
 | `INSTALL`, `KEYS` | `modules/install.mod.nix` | installer from the rescue ISO, and the keys bundle it reads |
@@ -89,9 +124,9 @@ nix run .#dns.arpa.home.sibila.INSTALL -- <keys>          # as root on the targe
 ```
 
 Inside a machine's NixOS modules, its own node is the `node` argument
-(`{ node, ... }: … node.A`). Only `NIXOS` provides it, so `base` works only in
-systems of the tree; a `nixosSystem` built by hand (a VM test, the rescue ISO)
-must not import it.
+(`{ node, ... }: … node.A`). Only `NIXOS` provides it, and `NIXOS` imports
+`base` for every machine of the tree; `base` works only there, so a
+`nixosSystem` built by hand (a VM test, the rescue ISO) must not import it.
 
 A `BUILDER` node serves builds as the restricted `nix-ssh` user
 (`nix.sshServe`), authorized for the `SSH_HOST_KEY` of every other machine;
@@ -100,7 +135,7 @@ reach every machine unsigned), so only machines of this flake can be one: a
 `BUILDER` on a node without `SYSTEM` fails evaluation.
 
 `/etc/hosts`, SSH known hosts and the SSH client config of every machine are
-generated from the tree (`modules/dns-hosts.mod.nix` for `/etc/hosts`, `modules/ssh-client.mod.nix` for SSH).
+generated from the tree (`modules/dns.mod.nix` for `/etc/hosts`, `modules/ssh.mod.nix` for SSH).
 
 ## Development environments
 

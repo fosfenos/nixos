@@ -1,5 +1,7 @@
+{ config, ... }:
 {
-  flake.nixosModules.base = {
+  flake.nixosModules.base = config.flake.nixosModules.linux-kernel;
+  flake.nixosModules.linux-kernel = {
     # security.lockKernelModules is enabled per host (sibila); it breaks hotplug on desktops.
     # security.lockKernelModules = true; # TODO
 

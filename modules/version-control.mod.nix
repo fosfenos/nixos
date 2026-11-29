@@ -1,9 +1,48 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
+  inherit (lib.generators) toGitINI toYAML;
+  inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
 in
 {
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.version-control;
+  flake.homeModules.version-control.imports = [
+    config.flake.homeModules.git
+    config.flake.homeModules.jujutsu
+    config.flake.homeModules.difftastic
+  ];
+
+  # GIT
+  flake.homeModules.git =
+    { pkgs, ... }:
+    {
+      packages = [
+        pkgs.gh
+        pkgs.gitMinimal
+      ];
+
+      xdg.config.files."gh/config.yml".text = toYAML { } {
+        version = 1;
+      };
+
+      # Other features (e.g. difftastic) add to `value`.
+      xdg.config.files."git/config" = {
+        generator = toGitINI;
+        value = {
+          user.name = "andi";
+          user.email = "ti.chiamo.ti.chiamo.chimera@gmail.com";
+
+          fetch.fsckObjects = true;
+          receive.fsckObjects = true;
+          transfer.fsckObjects = true;
+
+          url."ssh://git@github.com/".pushInsteadOf = "https://github.com/";
+        };
+      };
+    };
+
+  # JUJUTSU
+  flake.homeModules.jujutsu =
     { config, pkgs, ... }:
     {
       packages = [
@@ -164,5 +203,33 @@ in
         signing.behavior = "drop"; # To not error on leftover signatures from the past.
         signing.key = "${config.directory}/.ssh/sibila-git.pub";
       };
+    };
+
+  # DIFFTASTIC
+  flake.homeModules.difftastic =
+    { pkgs, ... }:
+    let
+      difft = pkgs.writeShellScriptBin "difft" /* bash */ ''
+        exec ${getExe pkgs.difftastic} --background dark "$@"
+      '';
+    in
+    {
+      packages = singleton difft;
+
+      # GIT INTEGRATION
+      xdg.config.files."git/config".value = {
+        diff.external = getExe difft;
+        diff.tool = "difftastic";
+        difftool.difftastic.cmd = /* sh */ ''${getExe difft} "$LOCAL" "$REMOTE"'';
+      };
+
+      # JUJUTSU INTEGRATION
+      xdg.config.files."jj/config.toml".value.ui.diff-formatter = [
+        (getExe difft)
+        "--color"
+        "always"
+        "$left"
+        "$right"
+      ];
     };
 }

@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.trivial) const flip;
   inherit (lib.attrsets) genAttrs;
@@ -9,7 +9,8 @@ in
     "discord-unwrapped"
   ];
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.discord;
+  flake.homeModules.discord =
     { pkgs, ... }:
     {
       xdg.mime-apps.default-applications = flip genAttrs (const "discord.desktop") [

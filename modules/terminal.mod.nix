@@ -1,11 +1,12 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.generators) mkKeyValueDefault;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.ghostty;
+  flake.nixosModules.ghostty =
     { pkgs, ... }:
     {
       environment.sessionVariables.TERMINAL = getExe pkgs.ghostty;
@@ -13,19 +14,22 @@ in
       programs.niri.settings.binds."super+return".action.spawn = getExe pkgs.ghostty;
     };
 
+  flake.nixosModules.server = config.flake.nixosModules.ghostty-terminfo;
   # Machines reached over SSH from Ghostty.
-  flake.nixosModules.server =
+  flake.nixosModules.ghostty-terminfo =
     { pkgs, ... }:
     {
       environment.systemPackages = singleton pkgs.ghostty.terminfo;
     };
 
+  flake.homeModules.cli = config.flake.homeModules.ghostty-nushell;
   # Replaces Ghostty's nushell module, dropping its ssh and sudo wrappers.
-  flake.homeModules.cli.xdg.data.files."nushell/vendor/autoload/ssh.nu".text = /* nu */ ''
+  flake.homeModules.ghostty-nushell.xdg.data.files."nushell/vendor/autoload/ssh.nu".text = /* nu */ ''
     export module ghostty { }
   '';
 
-  flake.homeModules.desktop =
+  flake.homeModules.desktop = config.flake.homeModules.ghostty;
+  flake.homeModules.ghostty =
     { osConfig, pkgs, ... }:
     {
       packages = singleton pkgs.ghostty;

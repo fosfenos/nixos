@@ -1,10 +1,11 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.meta) getExe;
   inherit (lib.strings) escapeShellArgs;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.zoxide;
+  flake.nixosModules.zoxide =
     { config, pkgs, ... }:
     {
       programs.zoxide = {

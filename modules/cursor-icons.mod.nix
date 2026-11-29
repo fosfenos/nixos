@@ -1,12 +1,13 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.generators) toINI;
   inherit (lib.gvariant) mkInt32;
   inherit (lib.lists) singleton;
 in
 {
+  flake.homeModules.desktop = config.flake.homeModules.cursor-icons;
   # Cursor and icon theme for GTK, Qt (through the portal) and X11 clients.
-  flake.homeModules.desktop =
+  flake.homeModules.cursor-icons =
     { osConfig, pkgs, ... }:
     let
       inherit (osConfig.theme) cursor icons;
@@ -63,7 +64,8 @@ in
       '';
     };
 
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.cursor-icons;
+  flake.nixosModules.cursor-icons =
     { config, ... }:
     let
       inherit (config.theme) cursor icons;

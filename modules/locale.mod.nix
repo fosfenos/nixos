@@ -1,5 +1,7 @@
+{ config, ... }:
 {
-  flake.nixosModules.base = {
+  flake.nixosModules.base = config.flake.nixosModules.locale;
+  flake.nixosModules.locale = {
     # Time zone.
     time.timeZone = "America/Sao_Paulo";
 

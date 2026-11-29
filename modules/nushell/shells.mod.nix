@@ -1,11 +1,12 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets) genAttrs;
   inherit (lib.meta) getExe;
   inherit (lib.trivial) const;
 in
 {
-  flake.nixosModules.base =
+  flake.nixosModules.base = config.flake.nixosModules.shells;
+  flake.nixosModules.shells =
     { pkgs, ... }:
     {
       users.users.andi.shell = pkgs.nushell;

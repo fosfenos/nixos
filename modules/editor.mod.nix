@@ -1,11 +1,12 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib.attrsets) genAttrs;
   inherit (lib.meta) getExe;
   inherit (lib.trivial) const flip;
 in
 {
-  flake.nixosModules.desktop =
+  flake.nixosModules.desktop = config.flake.nixosModules.editor;
+  flake.nixosModules.editor =
     { pkgs, ... }:
     {
       environment.sessionVariables = {
@@ -14,7 +15,8 @@ in
       };
     };
 
-  flake.homeModules.cli =
+  flake.homeModules.cli = config.flake.homeModules.editor;
+  flake.homeModules.editor =
     { pkgs, ... }:
     {
       # Only document-format language servers are global; toolchain-coupled
@@ -121,7 +123,8 @@ in
       '';
     };
 
-  flake.homeModules.desktop = {
+  flake.homeModules.desktop = config.flake.homeModules.editor-mime;
+  flake.homeModules.editor-mime = {
     xdg.mime-apps.default-applications = flip genAttrs (const "Helix.desktop") [
       "application/x-shellscript"
       "text/english"
