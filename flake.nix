@@ -9,6 +9,15 @@
       "pipe-operators"
     ];
 
+    # Here rather than in a module, so the build that adds autolith can already substitute
+    # it once the flake configuration is accepted (prompted, or `--accept-flake-config`).
+    extra-substituters = [
+      "https://symbolics.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "symbolics.cachix.org-1:Wdgpxequ4fzP4FAckIf4MqMG9OpNxWz6CttNwiGf4AI="
+    ];
+
     builders-use-substitutes = true;
     flake-registry = "";
     http-connections = 50;
@@ -79,6 +88,12 @@
 
   inputs.vpn-confinement = {
     url = "github:Maroka-chan/VPN-Confinement";
+  };
+
+  inputs.autolith = {
+    url = "github:lambda-symbolics/autolith";
+    # Keeps its own pinned nixpkgs: that is what symbolics.cachix.org has built.
+    inputs.flake-parts.follows = "flake-parts";
   };
 
   # Indirection so Nix asks for `pipe-operators` before parsing files that use it.
