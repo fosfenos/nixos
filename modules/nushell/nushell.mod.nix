@@ -9,11 +9,13 @@ let
     ;
   inherit (lib.lists) isList singleton;
   inherit (lib.meta) getExe;
+  inherit (lib.modules) mkMerge mkOrder;
   inherit (lib.strings)
     concatMapStringsSep
     concatStrings
     readFile
     replaceStrings
+    toJSON
     ;
   inherit (lib.trivial) flip;
 in
@@ -60,7 +62,81 @@ in
         |> concatStrings;
     in
     {
-      xdg.config.files."nushell/config.nu".text = nuVariables + readFile ./config.nu;
+      # Every feature of this folder adds its own fields; nushell merges them over its defaults.
+      xdg.config.files."nushell/settings.nu".generator = settings: /* nu */ ''
+        $env.config = $env.config | merge deep (r###'${toJSON settings}'### | from json)
+      '';
+      xdg.config.files."nushell/settings.nu".value = {
+        history.file_format = "sqlite";
+        history.isolation = false;
+        history.max_size = 10 * 1000 * 1000;
+        history.sync_on_enter = true;
+
+        show_banner = false;
+
+        rm.always_trash = false;
+
+        recursion_limit = 100;
+
+        edit_mode = "helix";
+        cursor_shape.helix_insert = "line";
+        cursor_shape.helix_normal = "block";
+        cursor_shape.helix_select = "underscore";
+
+        use_kitty_protocol = true;
+
+        shell_integration.osc2 = true;
+        shell_integration.osc7 = true;
+        shell_integration.osc8 = true;
+        shell_integration.osc9_9 = true;
+        shell_integration.osc133 = true;
+        shell_integration.osc633 = true;
+        shell_integration.reset_application_mode = true;
+
+        bracketed_paste = true;
+
+        use_ansi_coloring = "auto";
+
+        error_style = "fancy";
+
+        highlight_resolved_externals = true;
+
+        display_errors.exit_code = false;
+        display_errors.termination_signal = true;
+
+        footer_mode = 25;
+
+        table.mode = "single";
+        table.index_mode = "always";
+        table.show_empty = true;
+        table.padding.left = 1;
+        table.padding.right = 1;
+        table.trim.methodology = "wrapping";
+        table.trim.wrapping_try_keep_words = true;
+        table.trim.truncating_suffix = "...";
+        table.header_on_separator = true;
+        table.abbreviated_row_count = null;
+        table.footer_inheritance = true;
+
+        datetime_format.table = null;
+
+        filesize.unit = "metric";
+        filesize.show_unit = true;
+        filesize.precision = 1;
+
+        render_right_prompt_on_last_line = false;
+
+        float_precision = 2;
+      };
+
+      # Features of this folder add their parts at the default order, after these.
+      xdg.config.files."nushell/config.nu".text = mkMerge [
+        (mkOrder 100 nuVariables)
+        (mkOrder 200 /* nu */ ''
+          source ${config.xdg.config.files."nushell/settings.nu".source}
+        '')
+        (mkOrder 300 <| readFile ./config.nu)
+      ];
     };
 
   flake.nixosModules.desktop =
