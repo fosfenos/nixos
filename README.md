@@ -24,6 +24,19 @@ Every Nix file that is not listed under "Exceptions" is a flake-parts module
 named `*.mod.nix` and is imported automatically. New files must be tracked
 (`jj file track`) before the flake can see them.
 
+`modules/` stays flat. A folder exists only when one of these holds:
+
+- the feature has files that are not Nix (`nushell/config.nu`, `emacs/init.el`,
+  `users/*.age`);
+- three or more files change together, because they configure each other
+  (`version-control/`: git, jujutsu and difftastic share the diff tool) or
+  exist only to extend the same feature (`nushell/`: login shell, completions,
+  zoxide and colors of the nushell session);
+- the files are a usage profile, applications you would drop as a whole
+  (`gaming/`).
+
+Related but independent files share a name prefix instead (`dns-*`, `ssh-*`).
+
 ## Aggregates
 
 Features write NixOS modules into a small set of names; importing a name is
