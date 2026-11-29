@@ -9,14 +9,22 @@ let
   inherit (lib.lists)
     concatMap
     drop
+    filter
     init
     last
+    length
     optional
     reverseList
     singleton
     ;
   inherit (lib.options) mkOption;
-  inherit (lib.strings) concatStringsSep;
+  inherit (lib.strings)
+    concatStringsSep
+    escape
+    hasInfix
+    stringLength
+    ;
+  inherit (lib.trivial) throwIf;
   inherit (lib.types)
     deferredModule
     listOf
@@ -27,6 +35,7 @@ let
     ;
   inherit (lib.types.dns)
     children
+    hostname
     ipv4
     ipv6
     name
@@ -36,6 +45,12 @@ let
   node =
     extension:
     { config, options, ... }:
+    let
+      # Direct children, only freeform: walking into `NIXOS` would evaluate whole systems.
+      subnodes = config |> filterAttrs (name: _: !(options ? ${name})) |> attrValues;
+
+      owner = "${config.HOSTNAME}.";
+    in
     {
       imports = singleton extension;
 
@@ -55,9 +70,9 @@ let
       };
 
       options.CNAME = mkOption {
-        type = nullOr str;
+        type = nullOr hostname;
         default = null;
-        description = "Canonical name this name is an alias of.";
+        description = "Canonical name this name is an alias of, without the trailing dot.";
       };
 
       options.TXT = mkOption {
@@ -115,18 +130,44 @@ let
         description = "The evaluated NixOS system of `SYSTEM`. Its modules receive this node as the `node` argument.";
       };
 
+      options.RECORDS = mkOption {
+        type = listOf str;
+        readOnly = true;
+        default =
+          (
+            map (address: "${owner} IN A ${address}") config.A
+            ++ map (address: "${owner} IN AAAA ${address}") config.AAAA
+            ++ optional (config.CNAME != null) "${owner} IN CNAME ${config.CNAME}."
+            ++ map (
+              text:
+              ''${owner} IN TXT "${escape [ ''"'' "\\" ] text}"''
+              |> throwIf (
+                stringLength text > 255
+              ) "A TXT record of `${config.HOSTNAME}` is longer than 255 bytes."
+              # unbound's `local-data` wraps the record in single quotes.
+              |> throwIf (hasInfix "'" text) "A TXT record of `${config.HOSTNAME}` contains a single quote."
+            ) config.TXT
+          )
+          |> (
+            records:
+            throwIf (
+              config.CNAME != null && length records > 1
+            ) "`${config.HOSTNAME}` has a CNAME next to other records." records
+          );
+        description = "Zone-file lines of the records of this name.";
+      };
+
+      options.NAMES = mkOption {
+        type = listOf raw;
+        readOnly = true;
+        default = singleton config ++ concatMap ({ NAMES, ... }: NAMES) subnodes;
+        description = "This node and all its descendants.";
+      };
+
       options.SYSTEMS = mkOption {
         type = listOf raw;
         readOnly = true;
-        # Only freeform children: walking into `NIXOS` would evaluate whole systems.
-        default =
-          optional (config.SYSTEM != null) config
-          ++ (
-            config
-            |> filterAttrs (name: _: !(options ? ${name}))
-            |> attrValues
-            |> concatMap ({ SYSTEMS, ... }: SYSTEMS)
-          );
+        default = config.NAMES |> filter ({ SYSTEM, ... }: SYSTEM != null);
         description = "This node and its descendants that define a `SYSTEM`.";
       };
     };

@@ -16,6 +16,9 @@ in
       # Uppercase is reserved for record types and derived options.
       label = strMatching "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
 
+      # Rendered like `HOSTNAME`: `sibila.home.arpa`, without the trailing dot.
+      hostname = strMatching "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*";
+
       # Root first: `sibila.home.arpa` is `[ "arpa" "home" "sibila" ]`.
       name = listOf final.types.dns.label;
 
