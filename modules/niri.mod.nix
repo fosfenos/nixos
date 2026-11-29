@@ -57,6 +57,7 @@ in
         xdg.portal.config.niri = mkForce {
           default = singleton "kde";
           "org.freedesktop.impl.portal.ScreenCast" = singleton "gnome";
+          "org.freedesktop.impl.portal.Screenshot" = singleton "gnome";
         };
 
         programs.niri.settings = {

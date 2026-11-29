@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   inherit (lib.lists) singleton;
+  inherit (lib.modules) mkForce;
 in
 {
   flake.nixosModules.desktop = config.flake.nixosModules.graphical-session;
@@ -12,7 +13,7 @@ in
       xdg.portal = {
         enable = true;
 
-        extraPortals = [
+        extraPortals = mkForce [
           pkgs.kdePackages.xdg-desktop-portal-kde
           pkgs.xdg-desktop-portal-gnome
         ];
