@@ -1,16 +1,30 @@
 final: prev:
 let
-  inherit (prev.attrsets) attrNames;
-  inherit (prev.lists) all singleton;
+  inherit (prev.attrsets) attrNames attrValues mapAttrs;
+  inherit (prev.lists) all concatLists singleton;
+  inherit (prev.trivial) const;
   inherit (prev.types)
     addCheck
+    attrsOf
     coercedTo
-    lazyAttrsOf
     listOf
     strMatching
     ;
 in
 {
+  dns = {
+    # Bottom-up over `_CHILDREN`: `function` gets a node and its children, already folded.
+    foldTree =
+      function:
+      let
+        walk = node: function node (node._CHILDREN |> mapAttrs (const walk));
+      in
+      walk;
+
+    concatMapTree =
+      function: final.dns.foldTree (node: children: function node ++ concatLists (attrValues children));
+  };
+
   types = prev.types // {
     dns = {
       # Uppercase is reserved for record types and derived options.
@@ -28,9 +42,9 @@ in
       ipv6 = strMatching "[0-9a-fA-F:]+";
 
       # A misspelled option (e.g. `SYSTME`) is a type error, not a new child.
+      # Strict in its names, so a child defined under `mkIf false` does not exist.
       children =
-        elemType:
-        addCheck (lazyAttrsOf elemType) (attrs: all final.types.dns.label.check (attrNames attrs));
+        elemType: addCheck (attrsOf elemType) (attrs: all final.types.dns.label.check (attrNames attrs));
     };
   };
 }

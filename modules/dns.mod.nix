@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   inherit (lib.attrsets) listToAttrs zipAttrsWith;
+  inherit (lib.dns) concatMapTree;
   inherit (lib.lists)
     concatLists
     concatMap
@@ -17,7 +18,8 @@ let
 
   # Machines first: the first name of an address is its canonical one in reverse lookups.
   names =
-    config.flake.dns.NAMES
+    config.flake.dns
+    |> concatMapTree singleton
     |> partition ({ SYSTEM, ... }: SYSTEM != null)
     |> ({ right, wrong }: right ++ wrong);
 

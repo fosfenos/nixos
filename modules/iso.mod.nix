@@ -34,7 +34,7 @@ in
           pkgs.usbutils
 
           (pkgs.writers.writeNuBin "rescue-install" /* nu */ ''
-            # Installs `host` from the flake with the keys bundle made by its `keys-<host>`.
+            # Installs `host` from the flake with the keys bundle made by its `dns.arpa.home.<host>.keys`.
             # The bundle is decrypted into /tmp, which lives in RAM on the live system.
             def main [
               host: string
@@ -50,14 +50,14 @@ in
               ^${getExe pkgs.age} --decrypt $bundle | ^${getExe pkgs.gnutar} --extract --directory $keys
 
               if not ($keys | path join deploy_ed25519 | path exists) {
-                error make { msg: "the bundle has no deploy_ed25519: rerun keys-<host> with --deploy-key" }
+                error make { msg: "the bundle has no deploy_ed25519: rerun dns.arpa.home.<host>.keys with --deploy-key" }
               }
 
               # The repository is private: fetch it with the deploy key from the bundle.
               with-env {
                 GIT_SSH_COMMAND: $"${getExe pkgs.openssh} -i ($keys | path join deploy_ed25519) -o IdentitiesOnly=yes"
               } {
-                ^${getExe config.nix.package} run $"($flake)#dns.arpa.home.($host).INSTALL" -- $keys
+                ^${getExe config.nix.package} run $"($flake)#dns.arpa.home.($host).install" -- $keys
               }
             }
           '')

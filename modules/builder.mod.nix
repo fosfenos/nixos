@@ -1,19 +1,16 @@
 top@{ inputs, lib, ... }:
 let
-  inherit (lib.attrsets) attrValues filterAttrs;
+  inherit (lib.dns) concatMapTree;
   inherit (lib.lists)
-    concatMap
     elem
-    filter
     head
     last
     optional
     singleton
     ;
   inherit (lib.modules) mkDefault;
-  inherit (lib.options) mkOption;
+  inherit (lib.options) mkOption mkSubmoduleOption;
   inherit (lib.types) nullOr submodule;
-  inherit (lib.types.dns) label;
 
   # Schema of `nix.buildMachines` entries, read from a bare NixOS evaluation through public
   # option paths only. Bound here so it is evaluated once rather than once per node.
@@ -22,26 +19,23 @@ let
       modules = singleton { _module.check = false; };
     }).options.nix.buildMachines.type.nestedTypes.elemType.getSubModules;
 
-  # Nodes that declare a BUILDER but no SYSTEM. Nothing else reads them, so the
-  # whole tree is walked; children are the attributes named by a lowercase label.
+  # Nodes that declare a BUILDER but no SYSTEM.
   unmanaged =
-    let
-      walk =
-        node:
-        optional (node.BUILDER != null && node.SYSTEM == null) node.HOSTNAME
-        ++ (
-          node
-          |> filterAttrs (name: _: label.check name)
-          |> attrValues
-          |> concatMap walk
-        );
-    in
-    walk top.config.flake.dns;
+    top.config.flake.dns
+    |> concatMapTree (
+      {
+        BUILDER,
+        HOSTNAME,
+        SYSTEM,
+        ...
+      }:
+      optional (BUILDER != null && SYSTEM == null) HOSTNAME
+    );
 in
 {
   # Only machines of this flake build: each builder is trusted, so its outputs
   # reach every other machine unsigned, and the flake configures both ends.
-  dns.node =
+  options.flake.dns = mkSubmoduleOption { } (
     { config, ... }:
     {
       options.BUILDER = mkOption {
@@ -58,16 +52,17 @@ in
 
             # It builds for its own platform and offers its own features
             # (`big-parallel`, `kvm`, ...) unless told otherwise.
-            systems = mkDefault <| singleton config.NIXOS.pkgs.stdenv.hostPlatform.system;
-            supportedFeatures = mkDefault config.NIXOS.config.nix.settings.system-features;
+            systems = mkDefault <| singleton config.SYSTEM.pkgs.stdenv.hostPlatform.system;
+            supportedFeatures = mkDefault config.SYSTEM.config.nix.settings.system-features;
           };
         default = null;
         description = "Configuration for using this machine as a Nix remote builder. The node must define `SYSTEM`. Port and host key come from the SSH config generated from the tree; each machine authenticates with its own host key, so `sshKey` must stay unset.";
       };
-    };
+    }
+  );
 
-  flake.nixosModules.base = top.config.flake.nixosModules.builder;
-  flake.nixosModules.builder =
+  config.flake.nixosModules.base = top.config.flake.nixosModules.builder;
+  config.flake.nixosModules.builder =
     { config, node, ... }:
     {
       nix.distributedBuilds = mkDefault <| config.nix.buildMachines != [ ];
@@ -75,18 +70,25 @@ in
       # Offloads only with a host key the builders authorize (`nix.sshServe.keys`
       # below), to reachable builders, and never to itself.
       nix.buildMachines =
-        top.config.flake.dns.SYSTEMS
-        |> filter (
+        top.config.flake.dns
+        |> concatMapTree (
           {
             BUILDER,
             HOSTNAME,
             SSH_PORT,
+            SYSTEM,
             ...
           }:
-          # Itself first: skipping it must not read its own SSH configuration.
-          HOSTNAME != node.HOSTNAME && node.SSH_HOST_KEY != null && BUILDER != null && SSH_PORT != null
-        )
-        |> map ({ BUILDER, ... }: BUILDER // { sshKey = head config.age.identityPaths; });
+          optional (
+            # Itself first: skipping it must not read its own SSH configuration.
+            HOSTNAME != node.HOSTNAME
+            && node.SSH_HOST_KEY != null
+            && SYSTEM != null
+            && BUILDER != null
+            && SSH_PORT != null
+          )
+          <| BUILDER // { sshKey = head config.age.identityPaths; }
+        );
 
       # BUILDER SIDE
       # Builds run as the restricted `nix-ssh` user, trusted so it accepts the
@@ -99,9 +101,16 @@ in
 
         # The host keys the other machines authenticate with, as above.
         keys =
-          top.config.flake.dns.SYSTEMS
-          |> filter ({ HOSTNAME, SSH_HOST_KEY, ... }: HOSTNAME != node.HOSTNAME && SSH_HOST_KEY != null)
-          |> map ({ SSH_HOST_KEY, ... }: SSH_HOST_KEY);
+          top.config.flake.dns
+          |> concatMapTree (
+            {
+              HOSTNAME,
+              SSH_HOST_KEY,
+              SYSTEM,
+              ...
+            }:
+            optional (HOSTNAME != node.HOSTNAME && SYSTEM != null && SSH_HOST_KEY != null) SSH_HOST_KEY
+          );
       };
 
       assertions = [

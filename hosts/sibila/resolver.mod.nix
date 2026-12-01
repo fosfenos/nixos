@@ -1,7 +1,8 @@
 top@{ lib, ... }:
 let
   inherit (lib.attrsets) genAttrs;
-  inherit (lib.lists) concatMap singleton;
+  inherit (lib.dns) concatMapTree;
+  inherit (lib.lists) singleton;
   inherit (lib.strings) replaceStrings;
   inherit (lib.trivial) const;
 in
@@ -40,13 +41,13 @@ in
           local-zone = singleton ''"home.arpa." static'';
 
           local-data =
-            top.config.flake.dns.arpa.home.NAMES
-            |> concatMap ({ RECORDS, ... }: RECORDS)
+            top.config.flake.dns.arpa.home
+            |> concatMapTree ({ RECORDS, ... }: RECORDS)
             |> map (record: "'${record}'");
 
           local-data-ptr =
-            top.config.flake.dns.arpa.home.NAMES
-            |> concatMap (
+            top.config.flake.dns.arpa.home
+            |> concatMapTree (
               {
                 A,
                 AAAA,

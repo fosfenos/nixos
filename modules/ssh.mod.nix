@@ -1,6 +1,7 @@
 top@{ lib, ... }:
 let
   inherit (lib.attrsets) listToAttrs;
+  inherit (lib.dns) concatMapTree;
   inherit (lib.lists)
     filter
     head
@@ -10,21 +11,22 @@ let
     singleton
     ;
   inherit (lib.modules) mkForce;
-  inherit (lib.options) mkOption;
+  inherit (lib.options) mkOption mkSubmoduleOption;
   inherit (lib.strings) concatMapStrings concatStringsSep;
   inherit (lib.types) nullOr port str;
 
-  sshServers = top.config.flake.dns.SYSTEMS |> filter ({ SSH_PORT, ... }: SSH_PORT != null);
+  # Only machines get a port: both are null without `SYSTEM`.
+  sshServers = top.config.flake.dns |> concatMapTree (node: optional (node.SSH_PORT != null) node);
 
   initrdSshServers =
-    top.config.flake.dns.SYSTEMS |> filter ({ INITRD_SSH_PORT, ... }: INITRD_SSH_PORT != null);
+    top.config.flake.dns |> concatMapTree (node: optional (node.INITRD_SSH_PORT != null) node);
 in
 {
-  dns.node =
+  options.flake.dns = mkSubmoduleOption { } (
     { config, ... }:
     let
       # Reachable: the name resolves through `/etc/hosts` and its key is known.
-      reachable = key: config.NIXOS != null && config.A != [ ] && key != null;
+      reachable = key: config.SYSTEM != null && config.A != [ ] && key != null;
     in
     {
       options.SSH_HOST_KEY = mkOption {
@@ -47,10 +49,10 @@ in
           # Without `ports`, sshd listens only where `listenAddresses` says.
           if
             reachable config.SSH_HOST_KEY
-            && config.NIXOS.config.services.openssh.enable
-            && config.NIXOS.config.services.openssh.ports != [ ]
+            && config.SYSTEM.config.services.openssh.enable
+            && config.SYSTEM.config.services.openssh.ports != [ ]
           then
-            head config.NIXOS.config.services.openssh.ports
+            head config.SYSTEM.config.services.openssh.ports
           else
             null;
         description = "Port of the SSH server of this machine, or null if the other machines cannot reach it.";
@@ -60,17 +62,18 @@ in
         type = nullOr port;
         readOnly = true;
         default =
-          if reachable config.INITRD_SSH_HOST_KEY && config.NIXOS.config.boot.initrd.network.ssh.enable then
-            config.NIXOS.config.boot.initrd.network.ssh.port
+          if reachable config.INITRD_SSH_HOST_KEY && config.SYSTEM.config.boot.initrd.network.ssh.enable then
+            config.SYSTEM.config.boot.initrd.network.ssh.port
           else
             null;
         description = "Port of the initrd SSH server of this machine, or null if the other machines cannot reach it.";
       };
-    };
+    }
+  );
 
   # CLIENT, AND EVERY SERVER
-  flake.nixosModules.base = top.config.flake.nixosModules.ssh;
-  flake.nixosModules.ssh =
+  config.flake.nixosModules.base = top.config.flake.nixosModules.ssh;
+  config.flake.nixosModules.ssh =
     { config, ... }:
     {
       programs.ssh.knownHosts =
@@ -180,15 +183,15 @@ in
       };
     };
 
-  flake.nixosModules.desktop = top.config.flake.nixosModules.mosh;
-  flake.nixosModules.mosh = {
+  config.flake.nixosModules.desktop = top.config.flake.nixosModules.mosh;
+  config.flake.nixosModules.mosh = {
     programs.nushell.interactiveShellInit = /* nu */ ''
       alias mosh = mosh --no-init
     '';
   };
 
-  flake.homeModules.desktop = top.config.flake.homeModules.ssh;
-  flake.homeModules.ssh =
+  config.flake.homeModules.desktop = top.config.flake.homeModules.ssh;
+  config.flake.homeModules.ssh =
     { config, pkgs, ... }:
     {
       packages = singleton pkgs.mosh;
@@ -207,8 +210,10 @@ in
           IdentityFile ~/.ssh/sibila-git
           User git
         ${
-          top.config.flake.dns.SYSTEMS
-          |> filter ({ SSH_PORT, INITRD_SSH_PORT, ... }: SSH_PORT != null || INITRD_SSH_PORT != null)
+          top.config.flake.dns
+          |> concatMapTree (
+            { SSH_PORT, INITRD_SSH_PORT, ... }@node: optional (SSH_PORT != null || INITRD_SSH_PORT != null) node
+          )
           |> concatMapStrings (
             {
               FQDN,
@@ -241,8 +246,8 @@ in
     };
 
   # SERVER
-  flake.nixosModules.server = top.config.flake.nixosModules.ssh-server;
-  flake.nixosModules.ssh-server =
+  config.flake.nixosModules.server = top.config.flake.nixosModules.ssh-server;
+  config.flake.nixosModules.ssh-server =
     { config, ... }:
     {
       programs.mosh.enable = true;

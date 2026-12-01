@@ -69,7 +69,7 @@ defining it fails evaluation (`options/flake-outputs.mod.nix`). The check reads
 plain definitions (`flake.nixosModules.<name> = …`); one wrapped in `mkIf` or
 `mkMerge` escapes it, so named modules are never written that way.
 
-Every machine of the DNS tree gets `base` from `NIXOS` (`options/dns.mod.nix`),
+Every machine of the DNS tree gets `base` from `SYSTEM` (`options/dns.mod.nix`),
 so any module may rely on it. Hosts opt in to the rest: they import groups. A
 named module can also be imported without its group when it relies on nothing
 else than `base` (`bat`, `regdom`); others read options of their group
@@ -77,7 +77,7 @@ else than `base` (`bat`, `regdom`); others read options of their group
 
 | Group | Contents | Used by |
 | --- | --- | --- |
-| `base` | everything every machine needs; imported by `NIXOS` | both |
+| `base` | everything every machine needs; imported by `SYSTEM` | both |
 | `desktop` | graphical session, applications, `$HOME` (hjem) | antigona |
 | `server` | SSH server, remote initrd unlock | sibila |
 
@@ -103,30 +103,54 @@ The look of the desktop (palette, corner radius, fonts, cursor, icons) is the
 ## Hosts
 
 Hosts are nodes of `flake.dns`, root label first: `sibila.home.arpa` is
-`flake.dns.arpa.home.sibila`. The core (`options/dns.mod.nix`) only has records
-(`A`, `AAAA`, `CNAME`, `TXT`), the `SYSTEM` module and what derives from them
-(`FQDN`, `HOSTNAME`, `NIXOS`, `SYSTEMS`). Every other field is declared by the
-concern that uses it, through the `dns.node` module that every node imports:
+`flake.dns.arpa.home.sibila`. Uppercase attributes are fields, lowercase ones
+are children. The core (`options/dns.mod.nix`) only has records (`A`, `AAAA`,
+`CNAME`, `TXT`), `SYSTEM` and what derives from them (`FQDN`, `HOSTNAME`,
+`RECORDS`, `_CHILDREN`). `SYSTEM` is written as a NixOS module (definitions
+from several files merge) and read back as the evaluated system. Every other
+field is declared by the concern that uses it, with its own
+`options.flake.dns = mkSubmoduleOption { } …`; the submodules merge, and children
+have the same merged type:
 
 | Field | Declared in | Meaning |
 | --- | --- | --- |
 | `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/ssh.mod.nix` | host keys for `known_hosts` |
 | `SSH_PORT`, `INITRD_SSH_PORT` (derived) | `modules/ssh.mod.nix` | port of the SSH server, or null if the other machines cannot reach it |
 | `BUILDER` | `modules/builder.mod.nix` | `nix.buildMachines` entry; the other machines offload to it |
-| `DEPLOY` | `modules/deploy.mod.nix` | remote deploy script |
-| `INSTALL`, `KEYS` | `modules/install.mod.nix` | installer from the rescue ISO, and the keys bundle it reads |
+| `PACKAGE`, `SHELL`, `CHECK` | `options/dns-package.mod.nix` | functions of the `perSystem` arguments; projected to `packages.dns`, `devShells.dns` and `checks.dns` |
+
+Actions on a machine are children of its node with a `PACKAGE`, defined by the
+concern for every node with a `SYSTEM`, and its `CHECK` is its toplevel, so
+`nix flake check` builds every machine:
+
+| Node | Declared in | Script |
+| --- | --- | --- |
+| `<host>.deploy` | `modules/deploy.mod.nix` | copies the system (unless local), shows the diff, activates (`--mode switch\|boot\|test\|dry-activate`, `--ask`) |
+| `<host>.rollback` | `modules/deploy.mod.nix` | activates an earlier generation, picked interactively unless given |
+| `<host>.install` | `modules/install.mod.nix` | formats the disks and installs, as root from the rescue ISO |
+| `<host>.keys` | `modules/install.mod.nix` | packs the keys bundle `install` reads |
 
 ```nu
-nh os switch                                              # antigona, locally
-nix run .#dns.arpa.home.sibila.DEPLOY                     # --mode switch|boot|test|dry-activate
-nix run .#dns.arpa.home.sibila.KEYS                       # on sibila: pack its keys for INSTALL
-nix run .#dns.arpa.home.sibila.INSTALL -- <keys>          # as root on the target, from a live ISO: formats the disks
+nix run .#dns.arpa.home.antigona.deploy                   # locally: no copy, no SSH
+nix run .#dns.arpa.home.sibila.deploy -- --mode test      # remotely, as root over SSH
+nix run .#dns.arpa.home.antigona.rollback                 # pick the generation
+nix run .#dns.arpa.home.sibila.rollback -- 42 --mode boot
+nix run .#dns.arpa.home.sibila.keys                       # on sibila: pack its keys for install
+nix run .#dns.arpa.home.sibila.install -- <keys>          # as root on the target, from a live ISO: formats the disks
+nix flake check                                           # builds every machine
 ```
 
+`nh os switch` keeps working: `nixosConfigurations` holds every `SYSTEM`.
+
+The tree is walked through `_CHILDREN` with `lib.dns.foldTree` and
+`concatMapTree` (`self.dns |> concatMapTree (node: optional … node)`), never by a
+generic recursion, which would descend into `SYSTEM`. `dnsFor.<system>` is the
+tree with the per-system fields applied; the outputs above are folds of it.
+
 Inside a machine's NixOS modules, its own node is the `node` argument
-(`{ node, ... }: … node.A`). Only `NIXOS` provides it, and `NIXOS` imports
-`base` for every machine of the tree; `base` works only there, so a
-`nixosSystem` built by hand (a VM test, the rescue ISO) must not import it.
+(`{ node, ... }: … node.A`). Only `SYSTEM` provides it, and it imports `base`
+for every machine of the tree; `base` works only there, so a `nixosSystem`
+built by hand (a VM test, the rescue ISO) must not import it.
 
 A `BUILDER` node serves builds as the restricted `nix-ssh` user
 (`nix.sshServe`), authorized for the `SSH_HOST_KEY` of every other machine;

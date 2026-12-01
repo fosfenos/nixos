@@ -194,7 +194,7 @@ attaches each one to the group it belongs to:
 
 | Today | Target |
 | --- | --- |
-| always imported by `hosts/system/default.nix` | `flake.nixosModules.base`, imported by `NIXOS` for every machine of the tree |
+| always imported by `hosts/system/default.nix` | `flake.nixosModules.base`, imported by `SYSTEM` for every machine of the tree |
 | `desktop.enable = true` | host imports `flake.nixosModules.desktop` |
 | `desktop.enable = false` + `ssh-server.nix` | host imports `flake.nixosModules.server` |
 | `secureboot.enable = true` | host imports `flake.nixosModules.secureboot` |
@@ -262,7 +262,8 @@ from the ncc inspiration files (a trie of DNS records with `RECORDS`,
 - Zone: `home.arpa` (RFC 8375, reserved for home networks). **OPEN**, see §10.
 - Child labels are lowercase. **Uppercase attribute names are reserved** for
   record types (`A`, `AAAA`, `CNAME`, `TXT`) and derived/meta options
-  (`SYSTEM`, `NIXOS`, `DEPLOY`, ...). An uppercase child label is a type error.
+  (`SYSTEM`, `PACKAGE`, ...). An uppercase child label is a type error. Actions
+  on a machine are lowercase children (`deploy`, `rollback`, `install`, `keys`).
 - `FQDN` is a root-first label list derived from the option location
   (`options.FQDN.loc |> init |> drop 2`, dropping `flake` and `dns`).
 - Start with only `A`, `AAAA`, `CNAME`, `TXT`. Do **not** port the SSHFP
@@ -271,11 +272,11 @@ from the ncc inspiration files (a trie of DNS records with `RECORDS`,
   `programs.ssh.knownHosts` directly from `entities.nix`.
 - **Each concern declares its own node fields.** The core holds only records,
   `SYSTEM` and what derives from them. Any other field is declared in the file
-  of the concern that uses it, by defining the top-level `dns.node` module
-  (`dns.node = { config, ... }: { options.X = …; }`). Every node of the tree,
-  children included, imports it.
+  of the concern that uses it, by declaring its own submodule of `flake.dns`
+  (`options.flake.dns = mkSubmoduleOption { } ({ config, ... }: { options.X = …; })`).
+  The submodules merge, and children have the merged type.
 - A machine's NixOS modules receive its own node as the `node` argument; use it
-  instead of searching `SYSTEMS` for `HOSTNAME == config.networking.fqdn`.
+  instead of searching the tree for `HOSTNAME == config.networking.fqdn`.
 
 ### 5.3 Node options
 
@@ -283,22 +284,29 @@ Core (`options/dns.mod.nix`):
 
 | Option | Kind | Meaning |
 | --- | --- | --- |
-| `SYSTEM` | `nullOr deferredModule` | NixOS module of the machine at this name; multiple files may define it and they merge |
+| `SYSTEM` | `nullOr deferredModule`, `apply`ed | NixOS module of the machine at this name; multiple files may define it and they merge. Read back, it is `lib.nixosSystem` of it with `base`, `networking.hostName`/`networking.domain` from `FQDN` and `_module.args.node` |
 | `FQDN` | readOnly `name` | Root-first labels |
 | `HOSTNAME` | readOnly `str` | FQDN rendered without trailing dot |
-| `NIXOS` | readOnly `nullOr raw` | `lib.nixosSystem` of `SYSTEM` plus `networking.hostName`/`networking.domain` derived from `FQDN` and `_module.args.node` |
-| `SYSTEMS` | readOnly | List of this node and its descendants with `SYSTEM != null` |
+| `RECORDS` | readOnly | Zone-file lines of this name |
+| `_CHILDREN` | internal | This node without its fields; what `lib.dns.foldTree`/`concatMapTree` walk |
 
-Declared by concerns through `dns.node`:
+Declared by concerns through `mkSubmoduleOption`:
 
 | Option | File | Meaning |
 | --- | --- | --- |
 | `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/ssh.mod.nix` | Host public keys, from `entities.nix` |
 | `SSH_PORT`, `INITRD_SSH_PORT` | `modules/ssh.mod.nix` | readOnly: port of the (initrd) SSH server, null unless the machine has an `A` record, the matching key and the server enabled; the single reachability criterion for `known_hosts`, SSH configs and builders |
 | `BUILDER` | `modules/builder.mod.nix` | `nullOr` a `nix.buildMachines` entry (`hostName` defaults to `HOSTNAME`); every other machine offloads to it. Requires `SYSTEM`: a builder is trusted, so it must be a machine of this flake |
-| `DEPLOY` | `modules/deploy.mod.nix` | Nushell script with the system `toplevel` in its closure: `nix copy` to `ssh-ng://root@HOSTNAME`, set the system profile, run `switch-to-configuration` (`--mode switch|boot|test|dry-activate`) |
-| `INSTALL` | `modules/install.mod.nix` | disko script + `nixos-install --flake`, run from the rescue ISO with a keys directory |
-| `KEYS` | `modules/install.mod.nix` | Packs the state `INSTALL` reads into an encrypted bundle |
+| `PACKAGE`, `SHELL`, `CHECK` | `options/dns-package.mod.nix` | Functions of the `perSystem` arguments, folded into `packages.dns`, `devShells.dns` and `checks.dns` (each check links those of its descendants). A machine's `CHECK` is its toplevel, on its own platform |
+
+Action nodes, defined for every node with a `SYSTEM` (each a `PACKAGE`):
+
+| Node | File | Meaning |
+| --- | --- | --- |
+| `deploy` | `modules/deploy.mod.nix` | Nushell script with the system `toplevel` in its closure: `nix copy` to `ssh-ng://root@HOSTNAME` unless local, diff, set the system profile, run `switch-to-configuration` (`--mode switch\|boot\|test\|dry-activate`, `--ask`) |
+| `rollback` | `modules/deploy.mod.nix` | Same steps on an earlier generation of the system profile, picked from `nix profile history` unless given |
+| `install` | `modules/install.mod.nix` | disko script + `nixos-install --flake`, run from the rescue ISO with a keys directory |
+| `keys` | `modules/install.mod.nix` | Packs the state `install` reads into an encrypted bundle |
 
 The per-host `IMAGE` was replaced by the generic rescue ISO
 (`nixosConfigurations.rescue`, `modules/iso.mod.nix`).
@@ -306,13 +314,16 @@ The per-host `IMAGE` was replaced by the generic rescue ISO
 Usage:
 
 ```nu
-nix run .#dns.arpa.home.sibila.DEPLOY
-nix run .#dns.arpa.home.sibila.DEPLOY -- --mode test
+nix run .#dns.arpa.home.sibila.deploy
+nix run .#dns.arpa.home.sibila.deploy -- --mode test
+nix run .#dns.arpa.home.antigona.deploy               # locally
+nix run .#dns.arpa.home.antigona.rollback             # pick a generation
+nix flake check                                       # builds every machine
 ```
 
 ### 5.4 Projections
 
-- `flake.nixosConfigurations.<label>` = each node's `NIXOS`, so `nh os switch`
+- `flake.nixosConfigurations.<label>` = each node's `SYSTEM`, so `nh os switch`
   keeps working locally on antigona.
 - `flake.nixosModules.base` receives `networking.hosts`,
   `programs.ssh.knownHosts` and the SSH client config (port 2222, user root)
@@ -323,9 +334,9 @@ nix run .#dns.arpa.home.sibila.DEPLOY -- --mode test
 ### 5.5 Pitfall
 
 Never use `lib.attrsets.collect` (or any generic recursive walk) over the DNS
-tree. It would descend into `NIXOS` and evaluate whole systems. Walk only
-freeform children, as the inspiration's `ZONE_RECORDS` does
-(`filterAttrs (name: _: !(options ? ${name}))`).
+tree. It would descend into `SYSTEM` and evaluate whole systems. Walk only
+the freeform children, through `_CHILDREN` (`lib.dns.foldTree`,
+`concatMapTree`).
 
 ### 5.6 Host definition example
 
@@ -483,7 +494,7 @@ no bind mounts and no impermanence/preservation module**:
   directly at its real path** (`/nix` → subvolume mounted at `/nix`,
   `/var/lib/sbctl` → subvolume mounted at `/var/lib/sbctl`).
 - ESP (vfat) at `/boot` is a separate disko partition.
-- Everything is declared with disko inside the host's `SYSTEM`, so `.INSTALL`
+- Everything is declared with disko inside the host's `SYSTEM`, so `.install`
   formats and installs in one command.
 
 The module is `flake.nixosModules.persist`, included in an aggregate
@@ -548,7 +559,7 @@ entries once services are written as modular services, so it is optional here.
   require the bcachefs module to be signed too.
 - `security.lockKernelModules` on sibila is compatible: the module loads in the
   initrd before locking.
-- Test `.INSTALL` with the disko fork in a VM before touching a real disk.
+- Test `.install` with the disko fork in a VM before touching a real disk.
 
 ### 8.4 Persisted directories
 
@@ -613,14 +624,14 @@ hosts deployable and a `jj commit`.
 4. **DNS tree.** `options/dns.mod.nix`, `entities.nix`, hosts as nodes,
    derived `nixosConfigurations`, generated hosts/SSH config; delete the IP
    literal and the `*-iso` configurations. Done when
-   `nix run .#dns.arpa.home.sibila.DEPLOY` deploys sibila and `.IMAGE` builds.
+   `nix run .#dns.arpa.home.sibila.deploy` deploys sibila and `.IMAGE` builds.
 5. **hjem.** Add the input and the `home` alias; migrate `home/` file by file;
    remove the `home-manager` input at the end. Done when no reference to Home
    Manager remains and the niri session starts with identical config files.
 6. **Environments.** Add `packages/environments.mod.nix`; switch project
    `.envrc` files; delete `nix-devshells/`. (Can be done before the migration in
    the current `flake.nix`.)
-7. **bcachefs + persist module** (after the RAM upgrade). VM test of `.INSTALL`,
+7. **bcachefs + persist module** (after the RAM upgrade). VM test of `.install`,
    then sibila (tests remote unlock), then antigona, with backups of `/home`,
    `/var/lib/sbctl` and `/var/lib/qbittorrent`. Done when both hosts survive two
    consecutive reboots without losing declared state.
@@ -637,7 +648,7 @@ merge into `main`.
 | Flags | keep `enable` options · aggregate modules | **decided: groups of named modules** | phase 3 |
 | DNS zone | `home.arpa` · `.internal` · own domain | **decided: `home.arpa`** | phase 4 |
 | Data for agenix | `entities.nix` exception · generate `secrets.nix` | **decided: `entities.nix`** | phase 4 |
-| `DEPLOY` mechanism | `toplevel` in closure + `nix copy` + `switch-to-configuration` · wrapper around `nh os switch --target-host` | **decided: `toplevel` in closure for remote hosts; `nh` stays for local antigona** | phase 4 |
+| `deploy` mechanism | `toplevel` in closure + `nix copy` + `switch-to-configuration` · wrapper around `nh os switch --target-host` | **decided: `toplevel` in closure, as action nodes (`deploy`, `rollback`) that also run locally; `nh` keeps working** | phase 4 |
 | speech daemon | default of `services.graphical-desktop` · off | **decided: off** (`modules/niri.mod.nix`) | phase 5 |
 | niri configuration | hand-written KDL · niri-flake `lib.settings.make-type` as a NixOS option + nixpkgs `programs.niri` | **decided: `make-type` + nixpkgs `programs.niri`** | phase 5 |
 | `/home` | one subvolume for all of `/home` · one subvolume per selected user directory (needs tmpfiles for ownership) | one subvolume for `/home`; narrow later if desired | phase 7 |

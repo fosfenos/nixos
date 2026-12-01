@@ -70,7 +70,7 @@ top: {
 
             let bundles = glob ($saved | path join "*")
             if ($bundles | is-empty) {
-              print "No bundles to restore: copy the `keys-<host>` bundles to the `keys` partition."
+              print "No bundles to restore: copy the bundles made by `dns.arpa.home.<host>.keys` to the `keys` partition."
             } else {
               ^${getExe' util-linux "mount"} $keys $mnt
               $bundles | each { |file| cp $file $mnt }
