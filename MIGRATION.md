@@ -434,7 +434,7 @@ formatter, linter) and are the single source of every project's toolchain.
 Tried and abandoned (November 2026):
 
 - **Bazel** (`rules_rust`): `MODULE.bazel` and the flake were two owners of the
-  same toolchain.
+  same toolchain. A design with a single owner is modeled in §7.4 (TODO).
 - **ncc's `lib.rust.package`** (package, devShell and checks per project from
   one function, projects inside this repository): meant for tools of the
   system, of which there are none yet. It comes back for a real case.
@@ -470,6 +470,173 @@ not a GC root.
 `buildEnv` does not run `mkShell` setup hooks (no `NIX_CFLAGS_COMPILE`, no
 `PKG_CONFIG_PATH`). Projects that link against nixpkgs libraries (e.g. the
 CHIP-8 SDL frontend) keep a `devShell` in **their own** flake.
+
+### 7.4 TODO: Bazel with toolchains and rule sets owned by Nix
+
+Status: **OPEN**, not started. Start it only when a real Bazel project exists;
+most of the design below can only be validated against one. Origin: the
+HSVSphere/sin-ack discussion (December 2026) and a draft design
+(`bazel-toolchains-nix.md`, outside the repository) reviewed against this
+configuration.
+
+#### Problem
+
+A Bazel project must build with compilers and rule sets that come only from
+this flake's pin, the way the environments of §7.1 do for Cargo or Cabal.
+Plain Bazel conflicts with that in three ways:
+
+- `bazel_dep(name = "llvm", version = "…")` is a bare name: it only means
+  something once the default registry (BCR) resolves it. This is the same
+  defect `flake-registry = ""` (`flake.nix`) already removes from Nix, and that
+  `>?` (`modules/nix.mod.nix`) avoids by resolving names explicitly.
+- Toolchains are registered in a global space and resolved implicitly: the
+  first one that matches wins, possibly one Bazel downloaded itself.
+- The project and the flake both pin the toolchain, which is why Bazel was
+  abandoned in November 2026 (§7.1).
+
+#### Requirements
+
+1. **One owner.** Nix provides every toolchain and every Bazel module (rule
+   sets included). The project's `MODULE.bazel` names no version.
+2. **Provenance in the name.** Nix-provided modules are called `nix_<language>`
+   and do not exist in the BCR, so a build outside the environment fails
+   instead of silently resolving something else.
+3. **Strict.** No registry is consulted and nothing is downloaded during a
+   build. A missing module is an error, never a fallback.
+4. **Composition.** Several active environments (`use environment rust` plus
+   `> lua`) add up; none hides another.
+5. **No manual pins.** One command resolves the module closure and pins it by
+   hash; the BCR is only an index at update time, like GitHub for
+   `nix flake update`.
+6. **Generic mechanism, per-language data.** The Bazel machinery is written
+   once; each environment declares only its store paths, `BUILD` and flags.
+
+#### Constraints of this configuration
+
+- `buildEnv` cannot export environment variables (§7.1); only files and `bin/`.
+- `>` is `nix shell` (`modules/nix.mod.nix`): it only extends `PATH`. Only
+  `use environment` (direnv) can export variables.
+- `use_environment` (`modules/direnv.mod.nix`) rebuilds only when its watched
+  sources change; today those are `flake.lock` and
+  `packages/environments.mod.nix`.
+- `>` uses the packages of the running system: a change needs a rebuild.
+- The pinned nixpkgs ships `bazel_8` and `bazel_9`; its only rc patch is a
+  `system.bazelrc` that does `try-import /etc/bazel.bazelrc`. No support for a
+  `BAZELRC` environment variable was found.
+
+#### Sub-problems and options
+
+**P1. Who provides the toolchain.**
+
+| Option | Verdict |
+| --- | --- |
+| BCR toolchains (`rules_rust` downloads `rustc`) | second owner; prebuilt binaries do not run on NixOS |
+| `rules_nixpkgs` (Bazel calls Nix) | second nixpkgs pin inside Bazel, drift |
+| **`nix_<lang>` module built by Nix** (store paths + generated `BUILD`), injected with `--override_module` | **recommended** |
+
+**P2. Who provides the rule sets** (`rules_rust`, `platforms`, …) and their
+transitive closure.
+
+| Option | Verdict |
+| --- | --- |
+| BCR + `MODULE.bazel.lock` | reproducible, but the BCR still defines what a name means |
+| one flake input per module | mirrors a registry in `flake.nix`; tags do not move with `nix flake update` |
+| npins / `fetchFromGitHub` with manual hashes | extra tool, or manual work per module of the closure |
+| `bazel vendor` per project | state per project, not shared through the flake |
+| **`packages/bazel-modules.json`** (`roots` by hand, `modules` generated) **+ `packages/update-bazel-modules.nu`**; Nix rebuilds each module from exactly what the BCR serves (archive, overlay, patches, registry `MODULE.bazel`) | **recommended** |
+
+**P3. How flags reach Bazel** (`--registry`, `--override_module`,
+`--repo_env`). This is the weak point of the draft, which relied on a
+comma-separated `BAZELRC` variable set by the loaders; Bazel does not appear to
+read it, and `>` could not set it anyway.
+
+| Option | Works with `>` | Composes | Verdict |
+| --- | --- | --- | --- |
+| `BAZELRC` variable | no | — | not read by Bazel (verify) |
+| one `bazel` wrapper per environment, with only its own fragment | yes | no: the first on `PATH` wins | rejected |
+| direnv writes `.direnv/bazel.bazelrc`; the project does `try-import %workspace%/.direnv/bazel.bazelrc` | no | yes | ties the project to direnv |
+| `/etc/bazel.bazelrc` from a NixOS module | yes | always every language | global, not per project; needs a system rebuild |
+| **one shared `bazel` wrapper** that walks `PATH`, collects `<dir>/../share/bazel/*.bazelrc` and passes one `--bazelrc=` per fragment | yes | yes | **recommended**: every environment links the same store path, so it does not matter which one wins |
+
+With the wrapper, the loaders (`use_environment`, `>`) need no change.
+
+**P4. Fragment layout.** The draft repeated `--registry` and every
+`--override_module` of the closure in each language's fragment, and made
+`nix_<lang>` `bazel_dep` the whole closure (so `nix_rust` would depend on
+`rules_haskell` once it is a root). Recommended:
+
+- one common fragment, always passed by the wrapper: the empty registry and the
+  `--override_module` of every pinned module;
+- per-language fragment: only `--override_module=nix_<lang>=…` and its flags;
+- `nix_<lang>`'s `MODULE.bazel` only `bazel_dep`s what its `BUILD` loads
+  (`rules_rust`, `platforms`).
+
+**P5. Closure completeness.** With an empty registry every module Bazel
+resolves must be overridden, including the dependencies of the built-in
+`bazel_tools` (`rules_cc`, `rules_java`, `rules_license`, …). `bazel mod graph`
+hides built-in modules unless given `--include_builtin`; the update script must
+pass it and then drop only `bazel_tools` and `local_config_platform`.
+
+**P6. Implicit fallbacks.** Even with every module from Nix, rule sets can
+still download: `rules_rust` registers default toolchains, `crate_universe`
+fetches crates and prebuilt host tools. Options, from weakest to strongest:
+
+- root `register_toolchains("@nix_rust//:rust")` takes precedence (fallback
+  stays possible);
+- patch the pinned `rules_rust` to remove its default `register_toolchains`;
+- `common --repository_disable_download` in the common fragment, turning any
+  download into an error (verify the flag in the chosen Bazel).
+
+**P7. C/C++ linker.** The draft sets `--repo_env=CC=…` in the `rust` fragment.
+Two fragments setting `CC` differently would conflict silently. When `clang`
+gains a fragment, the right shape is a `nix_cc` module with a real
+`cc_toolchain`, shared by the languages that link.
+
+**P8. Rebuild triggers.** `bazel-modules.json` must join the sources watched
+by `use_environment`.
+
+**P9. `crate_universe`.** Out of scope for the first version. Options when
+needed: Nix-built `cargo-bazel` passed as the generator, or `crates_vendor`
+output checked into the project.
+
+**P10. Bazel version.** `bazel_8` or `bazel_9`, whichever the resolved
+`rules_rust` supports.
+
+#### Layout when implemented
+
+- `packages/bazel.mod.nix`: wrapper, common fragment, module derivations and
+  the `bazelToolchain` helper (its own concern, §12). Sharing the helper with
+  `environments.mod.nix` (perSystem `_module.args` or another mechanism) is
+  part of the decision.
+- `packages/bazel-modules.json` and `packages/update-bazel-modules.nu`.
+- `packages/environments.mod.nix`: each language adds the wrapper plus its
+  `bazelToolchain { name; files; build; flags; }` to `paths`.
+- `modules/direnv.mod.nix`: watch `bazel-modules.json`.
+- §7.1: replace "abandoned" with the decision taken.
+
+Project side:
+
+```python
+# MODULE.bazel
+bazel_dep(name = "rules_rust")
+bazel_dep(name = "nix_rust")
+register_toolchains("@nix_rust//:rust")
+```
+
+#### Verify on first use
+
+- `bazel_8` / `bazel_9` from the pin: no `BAZELRC` support; repeated
+  `--bazelrc` accepted; `--repository_disable_download` available.
+- `bazel mod graph --output=json --include_builtin` field names
+  (`dependencies`, `name`, `version`, unexpanded nodes).
+- Order of overlay and patches when Bazel applies a registry module.
+- `bazel_dep` without `version` when a non-registry override exists (otherwise
+  `version = "0"`).
+- `rust_toolchain` attributes in the resolved `rules_rust` (`rustc_lib`
+  required or not); `rustdoc` and `lib/rustlib/<triple>/lib` present in
+  `pkgs.rustc.unwrapped`; Bazel globs following the `linkFarm` symlinks.
+- `--toolchain_resolution_debug='@rules_rust//rust:toolchain_type'` selects
+  `@@nix_rust+//:rust_impl`.
 
 ---
 
@@ -655,6 +822,7 @@ merge into `main`.
 | `machine-id` | persist `/var/lib/systemd` + fixed `machine-id` · new id each boot | fixed `machine-id` (stable journal identity) | phase 7 |
 | sibila compression | `zstd:9` (ncc default) · `lz4` foreground + `zstd:9` background | `lz4` + background `zstd:9` | phase 7 |
 | sibila services | keep Jellyfin + Samba · storage + seedbox only | owner is evaluating removal | any |
+| Bazel (§7.4) | none · Nix-owned `nix_<lang>` modules + pinned BCR closure + shared PATH-scanning `bazel` wrapper | none until a real Bazel project exists; then the latter | first Bazel project |
 
 ---
 

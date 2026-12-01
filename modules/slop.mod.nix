@@ -5,93 +5,239 @@
   ...
 }:
 let
-  inherit (lib.lists) concatMap singleton;
-  inherit (lib.meta) getExe;
-  inherit (lib.strings) concatMapStrings makeBinPath;
+  inherit (lib.lists) concatMap singleton unique;
+  inherit (lib.meta) getExe getExe';
+  inherit (lib.strings)
+    concatMapStrings
+    escapeShellArg
+    makeBinPath
+    removeSuffix
+    ;
+
+  # The agents' shell commands find these tools even where the user's PATH lacks them.
+  # No compilers: projects bring their own toolchains through their environments.
+  withAgentPath =
+    pkgs: package:
+    pkgs.symlinkJoin {
+      inherit (package) name meta;
+
+      paths = singleton package;
+      nativeBuildInputs = singleton pkgs.makeWrapper;
+
+      postBuild = /* bash */ ''
+        for binary in $out/bin/*; do
+          wrapProgram "$binary" --suffix PATH : ${
+            makeBinPath [
+              pkgs.bfs
+              pkgs.diffutils
+              pkgs.file
+              pkgs.findutils
+              pkgs.gawk
+              pkgs.gnused
+              pkgs.gnutar
+              pkgs.gzip
+              pkgs.jq
+              pkgs.ripgrep
+              pkgs.ugrep
+              pkgs.unzip
+              pkgs.which
+            ]
+          }
+        done
+      '';
+    };
+
+  # Shared by every agent; each one renders them in its own rule syntax.
+  allowed.commands = [
+    "rg*"
+    "ls*"
+
+    "jj bookmark list*"
+    "jj config get*"
+    "jj config list*"
+    "jj config path*"
+    "jj diff*"
+    "jj evolog*"
+    "jj file annotate*"
+    "jj file list*"
+    "jj file search*"
+    "jj file show*"
+    "jj file track*"
+    "jj git colocation status*"
+    "jj git remote list*"
+    "jj git root*"
+    "jj help*"
+    "jj interdiff*"
+    "jj log*"
+    "jj op diff*"
+    "jj op log*"
+    "jj op show*"
+    "jj operation diff*"
+    "jj operation log*"
+    "jj operation show*"
+    "jj resolve --list"
+    "jj root*"
+    "jj show*"
+    "jj sparse list*"
+    "jj st*"
+    "jj status*"
+    "jj tag list*"
+    "jj util completion*"
+    "jj util config-schema*"
+    "jj util markdown-help*"
+    "jj version*"
+    "jj workspace list*"
+    "jj workspace root*"
+
+    "gh auth status*"
+    "gh cache list*"
+    "gh gist list*"
+    "gh gist view*"
+    "gh issue list*"
+    "gh issue status*"
+    "gh issue view*"
+    "gh label list*"
+    "gh pr checks*"
+    "gh pr diff*"
+    "gh pr list*"
+    "gh pr status*"
+    "gh pr view*"
+    "gh release list*"
+    "gh release view*"
+    "gh repo list*"
+    "gh repo view*"
+    "gh ruleset check*"
+    "gh ruleset list*"
+    "gh ruleset view*"
+    "gh run list*"
+    "gh run view*"
+    "gh search *"
+    "gh status*"
+    "gh variable get*"
+    "gh variable list*"
+    "gh workflow list*"
+    "gh workflow view*"
+
+    "cargo clippy*"
+    "cargo nextest*"
+  ];
+
+  # Absolute paths.
+  allowed.paths = [
+    "/etc/profiles"
+    "/nix/store"
+  ];
+
+  # Each rule feeds every agent's deny list and the global instructions.
+  forbidden.rules = [
+    {
+      commands = singleton "git*";
+      justification = "Use `jj` for version control.";
+    }
+    {
+      commands = singleton "cargo check*";
+      justification = "Use `cargo clippy` instead of `cargo check`.";
+    }
+    {
+      commands = singleton "cargo test*";
+      justification = "Use `cargo nextest` instead of `cargo test`.";
+    }
+    {
+      commands = [
+        "find /nix/store"
+        "find /nix/store *"
+        "find /nix/store/"
+        "find /nix/store/ *"
+      ];
+      justification = "Never `find` over the entire `/nix/store`. Search specific store paths obtained from the flake instead.";
+    }
+  ];
+
+  instructions = concatMapStrings (instruction: "- ${instruction}\n") (
+    [
+      "Prefer nix3 commands over nix2 commands."
+    ]
+    ++ map ({ justification, ... }: justification) forbidden.rules
+  );
 in
 {
-  unfree = singleton "claude-code";
+  unfree = [
+    "antigravity-cli"
+    "claude-code"
+  ];
 
   flake.homeModules.desktop = config.flake.homeModules.slop;
   flake.homeModules.slop.imports = [
+    config.flake.homeModules.antigravity
     config.flake.homeModules.claude-code
     config.flake.homeModules.autolith
   ];
+
+  # ANTIGRAVITY
+  flake.homeModules.antigravity =
+    { config, pkgs, ... }:
+    let
+      directory = "${config.xdg.config.directory}/antigravity";
+
+      # Antigravity matches a bare command prefix, not a glob.
+      toRule = command: "command(${removeSuffix " " (removeSuffix "*" command)})";
+    in
+    {
+      packages =
+        singleton
+        <| pkgs.runCommand "agy" { nativeBuildInputs = singleton pkgs.makeWrapper; } /* bash */ ''
+          makeWrapper ${getExe' (withAgentPath pkgs pkgs.antigravity-cli) "agy"} "$out/bin/agy" \
+            --set AGY_CLI_DISABLE_AUTO_UPDATE true \
+            --set ANTIGRAVITY_GEMINI_DIR ${escapeShellArg directory} \
+            --set ANTIGRAVITY_APP_DATA_DIR ${escapeShellArg "${directory}/antigravity-cli"} \
+            --run ${
+              escapeShellArg /* bash */ ''
+                case "''${1-}" in
+                  agentapi|multicall|plugin-cli) ;;
+                  *) set -- ${escapeShellArg "--gemini_dir=${directory}"} "$@" ;;
+                esac
+              ''
+            }
+        '';
+
+      # Copied, not linked: the CLI rewrites settings.json when preferences change.
+      xdg.config.files."antigravity/antigravity-cli/settings.json" = {
+        type = "copy";
+        source = (pkgs.formats.json { }).generate "antigravity-settings.json" {
+          "$schema" = "https://antigravity.google/schemas/v1/settings.json";
+
+          altScreenMode = "always";
+          pickerGrouping = "grouped";
+
+          agentMode = "auto";
+
+          permissions.allow =
+            unique (map toRule allowed.commands) ++ map (path: "read_file(${path})") allowed.paths;
+          permissions.deny = unique (concatMap ({ commands, ... }: map toRule commands) forbidden.rules);
+
+          verbosity = "high";
+          useTerminalCursor = true;
+
+          historySize = -1; # Keep it all.
+
+          # Telemetry consent lives in the Google account: disable it once through /config.
+          showFeedbackSurvey = false;
+          showTips = false;
+          useG1Credits = false;
+        };
+      };
+
+      xdg.config.files."antigravity/config/rules/global.md".text = /* markdown */ ''
+        ---
+        trigger: always_on
+        ---
+        ${instructions}'';
+    };
 
   # CLAUDE CODE
   flake.homeModules.claude-code =
     { pkgs, ... }:
     let
-      # Read-only nix frontend for the agent: allowlisted subcommands, forced
-      # --read-only / --no-write-lock-file, denied escape arguments, no IFD.
-      nixs = pkgs.callPackage (
-        { nix, writers }:
-        writers.writeNuBin "nixs" /* nu */ ''
-          def is-denied [ ]: string -> bool {
-            let argument = $in
-
-            let exact = [
-              "--arg-from-file"
-              "--arg-from-stdin"
-              "--commit-lock-file"
-              "--debugger"
-              "--eval-store"
-              "--include"
-              "--inputs-from"
-              "--option"
-              "--output-lock-file"
-              "--override-flake"
-              "--override-input"
-              "--recreate-lock-file"
-              "--reference-lock-file"
-              "--repair"
-              "--store"
-              "--to"
-              "--update-input"
-              "--write-to"
-              "-I"
-            ]
-
-            let prefixes = $exact | each {|argument|
-              if ($argument | str starts-with "--") {
-                $"($argument)="
-              } else {
-                $argument
-              }
-            }
-
-            ($argument in $exact) or ($prefixes | any {|prefix| $argument | str starts-with $prefix })
-          }
-
-          def --wrapped main [...arguments: string] {
-            let command = match $arguments {
-              ["--version"] => ["--version"]
-              ["help", ..$rest] => ["help", ...$rest]
-              ["config", "show", ..$rest] => ["config", "show", ...$rest]
-              ["eval", ..$rest] => ["eval", "--read-only", ...$rest]
-              ["registry", "list"] => ["registry", "list"]
-              ["flake", "archive", ..$rest] => ["flake", "archive", "--no-write-lock-file", ...$rest]
-              ["flake", "metadata", ..$rest] => ["flake", "metadata", "--no-write-lock-file", ...$rest]
-              ["flake", "show", ..$rest] => ["flake", "show", "--no-write-lock-file", ...$rest]
-              ["store", "info"] => ["store", "info"]
-              ["path-info", ..$rest] => ["path-info", ...$rest]
-              _ => {
-                print --stderr $"unsupported command: ($arguments | str join ' ')"
-                exit 64
-              }
-            }
-
-            let denied = $command | where { is-denied }
-            if ($denied | is-not-empty) {
-              print --stderr $"denied arguments: ($denied | str join ', ')"
-              exit 2
-            }
-
-            exec ${getExe nix} --option allow-import-from-derivation false ...$command
-          }
-        ''
-      ) { };
-
       statusLine = pkgs.writers.writeNuBin "claude-code-statusline" /* nu */ ''
         def format-duration [ms: int] {
           let total_s = $ms // 1000
@@ -278,131 +424,11 @@ in
 
         print -n $"($model_name) | Ctx: ($context_display) | ($tok_display)($cache_display) | ($cost_display) | t:($elapsed_display) w:($wait_display) | ($churn_display)($marker_200k)($jj_info)($quota_section)($cwd_display)"
       '';
-
-      allowed.commands = [
-        "rg*"
-        "ls*"
-
-        "jj bookmark list*"
-        "jj config get*"
-        "jj config list*"
-        "jj config path*"
-        "jj diff*"
-        "jj evolog*"
-        "jj file annotate*"
-        "jj file list*"
-        "jj file search*"
-        "jj file show*"
-        "jj file track*"
-        "jj git colocation status*"
-        "jj git remote list*"
-        "jj git root*"
-        "jj help*"
-        "jj interdiff*"
-        "jj log*"
-        "jj op diff*"
-        "jj op log*"
-        "jj op show*"
-        "jj operation diff*"
-        "jj operation log*"
-        "jj operation show*"
-        "jj resolve --list"
-        "jj root*"
-        "jj show*"
-        "jj sparse list*"
-        "jj st*"
-        "jj status*"
-        "jj tag list*"
-        "jj util completion*"
-        "jj util config-schema*"
-        "jj util markdown-help*"
-        "jj version*"
-        "jj workspace list*"
-        "jj workspace root*"
-
-        "gh auth status*"
-        "gh cache list*"
-        "gh gist list*"
-        "gh gist view*"
-        "gh issue list*"
-        "gh issue status*"
-        "gh issue view*"
-        "gh label list*"
-        "gh pr checks*"
-        "gh pr diff*"
-        "gh pr list*"
-        "gh pr status*"
-        "gh pr view*"
-        "gh release list*"
-        "gh release view*"
-        "gh repo list*"
-        "gh repo view*"
-        "gh ruleset check*"
-        "gh ruleset list*"
-        "gh ruleset view*"
-        "gh run list*"
-        "gh run view*"
-        "gh search *"
-        "gh status*"
-        "gh variable get*"
-        "gh variable list*"
-        "gh workflow list*"
-        "gh workflow view*"
-
-        "cargo clippy*"
-        "cargo nextest*"
-
-        "nixs *"
-      ];
-
-      # Double slash: absolute filesystem path in Claude Code permission rules.
-      allowed.paths = [
-        "//etc/profiles"
-        "//nix/store"
-      ];
-
-      # Each rule feeds both `permissions.deny` and the global CLAUDE.md.
-      forbidden.rules = [
-        {
-          commands = singleton "git*";
-          justification = "Use `jj` for version control.";
-        }
-        {
-          commands = singleton "cargo check*";
-          justification = "Use `cargo clippy` instead of `cargo check`.";
-        }
-        {
-          commands = singleton "cargo test*";
-          justification = "Use `cargo nextest` instead of `cargo test`.";
-        }
-        {
-          commands = [
-            "find /nix/store"
-            "find /nix/store *"
-            "find /nix/store/"
-            "find /nix/store/ *"
-          ];
-          justification = "Never `find` over the entire `/nix/store`. Search specific store paths obtained from `nixs flake archive --json` instead.";
-        }
-      ];
     in
     {
-      packages = [
-        nixs
-        pkgs.claude-code
-      ];
+      packages = singleton <| withAgentPath pkgs pkgs.claude-code;
 
-      files.".claude/CLAUDE.md".text = concatMapStrings (instruction: "- ${instruction}\n") (
-        [
-          "Use `nixs eval`."
-          "Use `nixs flake archive`."
-          "Use `nixs flake metadata`."
-          "Use `nixs flake show`."
-          "Use `nixs path-info`."
-          "Prefer nix3 commands over nix2 commands."
-        ]
-        ++ map ({ justification, ... }: justification) forbidden.rules
-      );
+      files.".claude/CLAUDE.md".text = instructions;
 
       files.".claude/settings.json".source =
         (pkgs.formats.json { }).generate "claude-code-settings.json"
@@ -411,9 +437,10 @@ in
 
             cleanupPeriodDays = 365 * 1000;
 
+            # Double slash: absolute filesystem path in Claude Code permission rules.
             permissions.allow =
               map (command: "Bash(${command})") allowed.commands
-              ++ map (path: "Read(${path}/**)") allowed.paths
+              ++ map (path: "Read(/${path}/**)") allowed.paths
               ++ [
                 "Glob"
                 "Grep"
@@ -495,57 +522,7 @@ in
   flake.homeModules.autolith =
     { pkgs, ... }:
     {
-      # The agent's shell commands find these tools even where the user's PATH lacks them.
       packages =
-        singleton
-        <| pkgs.callPackage (
-          {
-            autolith,
-            bfs,
-            diffutils,
-            file,
-            findutils,
-            gawk,
-            gnused,
-            gnutar,
-            gzip,
-            jq,
-            makeWrapper,
-            ripgrep,
-            symlinkJoin,
-            ugrep,
-            unzip,
-            which,
-          }:
-          symlinkJoin {
-            inherit (autolith) name meta;
-
-            paths = singleton autolith;
-            nativeBuildInputs = singleton makeWrapper;
-
-            # No compilers: projects bring their own toolchains through their environments.
-            postBuild = /* bash */ ''
-              for binary in $out/bin/*; do
-                wrapProgram "$binary" --suffix PATH : ${
-                  makeBinPath [
-                    bfs
-                    diffutils
-                    file
-                    findutils
-                    gawk
-                    gnused
-                    gnutar
-                    gzip
-                    jq
-                    ripgrep
-                    ugrep
-                    unzip
-                    which
-                  ]
-                }
-              done
-            '';
-          }
-        ) { autolith = inputs.autolith.packages.${pkgs.stdenv.hostPlatform.system}.default; };
+        singleton <| withAgentPath pkgs inputs.autolith.packages.${pkgs.stdenv.hostPlatform.system}.default;
     };
 }
