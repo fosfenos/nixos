@@ -5,6 +5,7 @@
   ...
 }:
 let
+  inherit (lib) isAttrs;
   inherit (lib.lists) concatMap singleton unique;
   inherit (lib.meta) getExe getExe';
   inherit (lib.strings)
@@ -518,11 +519,32 @@ in
     };
 
   # AUTOLITH
-  # The binary cache is in `nixConfig` of flake.nix.
+  # Built against our own nixpkgs instead of upstream's pinned one: a single
+  # nixpkgs in the closure, and no third-party binary cache to trust.
   flake.homeModules.autolith =
     { pkgs, ... }:
+    let
+      # WORKAROUND: Upstream's fff-c build does not include libgit2 in buildInputs,
+      # which fails under nixpkgs' rustPlatform (LIBGIT2_NO_VENDOR=1).
+      autolith = import "${inputs.autolith}/nix/package.nix" {
+        inherit (inputs.autolith.inputs) crane;
+        src = inputs.autolith;
+
+        pkgs = pkgs // {
+          rustPlatform = pkgs.rustPlatform // {
+            buildRustPackage =
+              args:
+              pkgs.rustPlatform.buildRustPackage (
+                if isAttrs args && args.pname or null == "fff-c" then
+                  args // { buildInputs = (args.buildInputs or [ ]) ++ singleton pkgs.libgit2; }
+                else
+                  args
+              );
+          };
+        };
+      };
+    in
     {
-      packages =
-        singleton <| withAgentPath pkgs inputs.autolith.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      packages = singleton <| withAgentPath pkgs autolith;
     };
 }
