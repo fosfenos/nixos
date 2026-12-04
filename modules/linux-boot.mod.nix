@@ -1,5 +1,6 @@
 { config, lib, ... }:
 let
+  inherit (lib.lists) singleton;
   inherit (lib.modules) mkDefault;
 in
 {
@@ -12,8 +13,6 @@ in
     boot.loader.systemd-boot.editor = false;
     boot.loader.efi.canTouchEfiVariables = true;
 
-    boot.kernelParams = [
-      "pci=noaer"
-    ];
+    boot.kernelParams = singleton "pci=noaer";
   };
 }

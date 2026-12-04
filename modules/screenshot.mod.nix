@@ -12,7 +12,8 @@ let
         pkgs.wl-clipboard
       ];
       text = /* bash */ ''
-        grim -g "$(slurp)" - | wl-copy
+        geometry="$(slurp)" || exit 0
+        grim -g "$geometry" - | wl-copy
       '';
     };
 
@@ -35,7 +36,8 @@ let
         pkgs.swappy
       ];
       text = /* bash */ ''
-        grim -g "$(slurp)" - | swappy -f -
+        geometry="$(slurp)" || exit 0
+        grim -g "$geometry" - | swappy --file -
       '';
     };
   };

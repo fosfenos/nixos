@@ -8,6 +8,7 @@
 let
   inherit (lib.attrsets) attrNames;
   inherit (lib.lists) singleton;
+  inherit (lib.meta) getExe;
   inherit (lib.strings) toJSON;
 in
 {
@@ -15,11 +16,6 @@ in
   flake.nixosModules.nix =
     { pkgs, ... }:
     {
-      environment.systemPackages = [
-        pkgs.nix-index
-        pkgs.nix-output-monitor
-      ];
-
       programs.nh = {
         enable = true;
 
@@ -50,8 +46,16 @@ in
 
   flake.nixosModules.desktop = config.flake.nixosModules.nix-shortcuts;
   flake.nixosModules.nix-shortcuts =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
+    let
+      nix = getExe config.nix.package;
+    in
     {
+      environment.systemPackages = [
+        pkgs.nix-index
+        pkgs.nix-output-monitor
+      ];
+
       # `> rust python` is `nix shell` of those packages, `* cowsay hi` is `nix run`:
       # a name of this flake (the configuration of the running system) or of nixpkgs.
       programs.nushell.interactiveShellInit = /* nu */ ''
@@ -66,11 +70,11 @@ in
         }
 
         def --wrapped * [program: string = "", ...arguments] {
-          nix run ($program | >?) -- ...$arguments
+          ^${nix} run ($program | >?) -- ...$arguments
         }
 
         def --wrapped > [...arguments: string] {
-          nix shell ...($arguments | each { >? })
+          ^${nix} shell ...($arguments | each { >? })
         }
       '';
     };

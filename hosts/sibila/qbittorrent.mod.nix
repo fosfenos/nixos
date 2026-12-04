@@ -1,9 +1,10 @@
 { lib, ... }:
 let
-  inherit (lib.lists) singleton take;
+  inherit (lib.dns) ipv4Subnet;
+  inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
   inherit (lib.modules) mkAfter;
-  inherit (lib.strings) concatStringsSep fileContents splitString;
+  inherit (lib.strings) concatStringsSep fileContents;
 in
 {
   flake.dns.arpa.home.sibila.SYSTEM =
@@ -29,18 +30,7 @@ in
         enable = true;
         wireguardConfigFile = config.secrets.wgConf.path;
 
-        allowedIngress =
-          node.A
-          |> map (
-            address:
-            (
-              address
-              |> splitString "."
-              |> take 3
-              |> concatStringsSep "."
-            )
-            + ".0/24"
-          );
+        allowedIngress = map ipv4Subnet node.A;
 
         portMappings = singleton {
           from = config.services.qbittorrent.webuiPort;

@@ -1,3 +1,7 @@
+{ lib, ... }:
+let
+  inherit (lib.lists) singleton;
+in
 {
   flake.dns.arpa.home.antigona.SYSTEM =
     { config, ... }:
@@ -11,13 +15,15 @@
         XDG_PROJECTS_DIR = "${config.home.directory}/cornucopia/projects";
       };
 
+      home.files.".mame/mame.ini".value.rompath = "${config.home.directory}/cornucopia/games/arcade";
+
       home.xdg.data.files."Steam".source = "${config.home.directory}/cornucopia/games/pc/steam";
 
-      # The link above points into a nofail bind mount; hjem does not derive mount
+      # The links above point into a nofail bind mount; hjem does not derive mount
       # dependencies from link sources, so order its activation after the mount.
       systemd.services."hjem-activate@andi" = {
         overrideStrategy = "asDropin";
-        unitConfig.RequiresMountsFor = [ "${config.home.directory}/cornucopia" ];
+        unitConfig.RequiresMountsFor = singleton "${config.home.directory}/cornucopia";
       };
 
       programs.niri.settings = {

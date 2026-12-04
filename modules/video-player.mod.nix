@@ -9,6 +9,15 @@ in
   flake.homeModules.video-player =
     { pkgs, ... }:
     {
+      packages = [
+        pkgs.haruna
+
+        # mpv plays URLs through yt-dlp; streamlink hands streams to it.
+        pkgs.mpv
+        pkgs.yt-dlp
+        pkgs.streamlink
+      ];
+
       xdg.mime-apps.default-applications = flip genAttrs (const "org.kde.haruna.desktop") [
         "audio/aac"
         "audio/ac3"
@@ -29,15 +38,6 @@ in
         "video/webm"
         "video/x-matroska"
         "video/x-ms-wmv"
-      ];
-
-      packages = [
-        pkgs.haruna
-
-        # mpv plays URLs through yt-dlp; streamlink hands streams to it.
-        pkgs.mpv
-        pkgs.yt-dlp
-        pkgs.streamlink
       ];
     };
 

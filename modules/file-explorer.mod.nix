@@ -1,79 +1,14 @@
 { config, lib, ... }:
 let
-  inherit (lib.trivial) const flip;
   inherit (lib.attrsets) genAttrs;
   inherit (lib.meta) getExe;
+  inherit (lib.trivial) const flip;
 in
 {
   flake.homeModules.desktop = config.flake.homeModules.file-explorer;
   flake.homeModules.file-explorer =
     { pkgs, ... }:
     {
-      xdg.mime-apps.default-applications =
-        flip genAttrs (const "org.kde.dolphin.desktop") [
-          "inode/directory"
-        ]
-        // flip genAttrs (const "org.kde.ark.desktop") [
-          # LIBARCHIVE (READ-WRITE)
-          "application/x-tar"
-          "application/x-compressed-tar"
-          "application/x-bzip-compressed-tar"
-          "application/x-bzip2-compressed-tar"
-          "application/x-tarz"
-          "application/x-xz-compressed-tar"
-          "application/x-lzma-compressed-tar"
-          "application/x-lzip-compressed-tar"
-          "application/x-tzo"
-          "application/x-lrzip-compressed-tar"
-          "application/x-lz4-compressed-tar"
-          "application/x-zstd-compressed-tar"
-          "application/x-7z-compressed"
-
-          # LIBARCHIVE (READ-ONLY)
-          "application/x-deb"
-          "application/x-cd-image"
-          "application/x-bcpio"
-          "application/x-cpio"
-          "application/x-cpio-compressed"
-          "application/x-sv4cpio"
-          "application/x-sv4crc"
-          "application/x-rpm"
-          "application/x-compress"
-          "application/gzip"
-          "application/x-bzip"
-          "application/x-bzip2"
-          "application/x-lzma"
-          "application/x-xz"
-          "application/zlib"
-          "application/zstd"
-          "application/x-lz4"
-          "application/x-lzip"
-          "application/x-lrzip"
-          "application/x-lzop"
-          "application/x-source-rpm"
-          "application/vnd.debian.binary-package"
-          "application/vnd.efi.iso"
-          "application/vnd.ms-cab-compressed"
-          "application/x-xar"
-          "application/x-iso9660-appimage"
-          "application/x-archive"
-
-          # ZIP
-          "application/zip"
-          "application/x-java-archive"
-
-          # RAR
-          "application/vnd.rar"
-
-          # ARJ
-          "application/x-arj"
-          "application/arj"
-
-          # UNARCHIVER
-          "application/x-lha"
-          "application/x-stuffit"
-        ];
-
       packages = [
         pkgs.kdePackages.dolphin
         pkgs.kdePackages.ark
@@ -81,6 +16,25 @@ in
 
         # TERMINAL
         pkgs.yazi
+      ];
+
+      xdg.mime-apps.default-applications = {
+        "inode/directory" = "org.kde.dolphin.desktop";
+      }
+      // flip genAttrs (const "org.kde.ark.desktop") [
+        "application/gzip"
+        "application/vnd.rar"
+        "application/x-7z-compressed"
+        "application/x-bzip2"
+        "application/x-bzip2-compressed-tar"
+        "application/x-cd-image"
+        "application/x-compressed-tar"
+        "application/x-tar"
+        "application/x-xz"
+        "application/x-xz-compressed-tar"
+        "application/x-zstd-compressed-tar"
+        "application/zip"
+        "application/zstd"
       ];
     };
 

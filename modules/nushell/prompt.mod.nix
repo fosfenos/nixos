@@ -3,8 +3,8 @@ let
   inherit (lib.meta) getExe';
 in
 {
-  flake.homeModules.cli = config.flake.homeModules.prompt;
-  flake.homeModules.prompt =
+  flake.homeModules.cli = config.flake.homeModules.nushell-prompt;
+  flake.homeModules.nushell-prompt =
     { pkgs, ... }:
     {
       xdg.config.files."nushell/config.nu".text = /* nu */ ''
@@ -56,7 +56,7 @@ in
 
             let hostname = if ($env.SSH_CONNECTION? | is-not-empty) {
               let hostname = try {
-                hostname
+                sys host | get hostname
               } catch {
                 "remote"
               }
@@ -66,8 +66,9 @@ in
               ""
             }
 
+            # Looked up on PATH so servers without `jujutsu` do not pull it in.
             let jj_workspace_root = try {
-              jj workspace root err> $null_device
+              jj --ignore-working-copy workspace root err> $null_device
             } catch {
               ""
             }

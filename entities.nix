@@ -5,4 +5,7 @@
   hosts.sibila = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF8fvBbm/N5kxztdnH7dRJCuax2PjkJJproAlbXO0yzi sibila-host";
 
   initrd.sibila = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINxgutqupLa5TkCig8dN0J8Qbuw6VfAxGTD11uatv8M7 sibila-initrd";
+
+  # SHA256:mIlxA9k46MmM6qdJOdMnAQpzGxF4WIVVL+fj+wZbw0g, as published by Codeberg.
+  forges.codeberg = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIVIC02vnjFyL+I4RHfvIGNtOgJMe769VTF1VR4EB3ZB";
 }

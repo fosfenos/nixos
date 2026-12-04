@@ -21,7 +21,7 @@ in
 
       programs.bash.interactiveShellInit = /* bash */ ''
         if ! [ "$TERM" = "dumb" ] && [ -z "$BASH_EXECUTION_STRING" ]; then
-          exec nu
+          exec ${getExe pkgs.nushell}
         fi
       '';
     };

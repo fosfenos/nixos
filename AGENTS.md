@@ -46,8 +46,6 @@ Never use `git`. Instead of `git add`, use `jj file track`.
 - Prefer setting individual options with `mkIf` over wrapping entire attrsets.
   Use `foo.bar = mkIf condition value;` not
   `foo = mkIf condition { bar = value; };` when possible.
-- Never refer to the OS as "macOS" in file names or module names. Always use
-  "darwin". E.g. `darwin-wm.mod.nix`, not `macos-wm.mod.nix`.
 - Inline package definitions should use `pkgs.callPackage` with destructured
   args, e.g. `pkgs.callPackage ({ stdenv, writeText }: ...) { }`.
 - For inline source code in packages, use `writeText` directly in the `src`
@@ -60,8 +58,6 @@ Never use `git`. Instead of `git add`, use `jj file track`.
   parenthesized expression is not the last argument (e.g.
   `callPackage (...) { }`). Does not work with `if`, `let`, or lambda
   expressions on the RHS — those still need parentheses.
-- In modules that define both `darwinModules` and other module types, put
-  `darwinModules` first.
 - Do not use `builtins.` in modules.
 - Never use `rec` ever. Worst case, define a custom `fix`.
 - Do not use shortform CLI arguments if longform exists in source files. It's

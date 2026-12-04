@@ -44,7 +44,12 @@ in
         };
 
         font.sans = named "sans-serif font";
-        font.mono = named "monospace font";
+        font.mono = named "monospace font" // {
+          size = mkOption {
+            type = ints.positive;
+            description = "Default monospace font size, in points.";
+          };
+        };
         icons = named "icon theme";
 
         cursor = named "cursor theme" // {
@@ -87,6 +92,7 @@ in
         font.mono = {
           name = "JetBrainsMono Nerd Font";
           package = pkgs.nerd-fonts.jetbrains-mono;
+          size = 14;
         };
 
         icons = {

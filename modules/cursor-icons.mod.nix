@@ -41,7 +41,7 @@ in
       xdg.data.files."icons/default/index.theme".source = defaultCursor;
       xdg.data.files."icons/${cursor.name}".source = "${cursor.package}/share/icons/${cursor.name}";
 
-      files.".Xresources".text = ''
+      files.".Xresources".text = /* xresources */ ''
         Xcursor.size: ${toString cursor.size}
         Xcursor.theme: ${cursor.name}
       '';
@@ -57,7 +57,7 @@ in
         value.Settings = gtkSettings;
       };
 
-      files.".gtkrc-2.0".text = ''
+      files.".gtkrc-2.0".text = /* gtkrc */ ''
         gtk-cursor-theme-name = "${cursor.name}"
         gtk-cursor-theme-size = ${toString cursor.size}
         gtk-icon-theme-name = "${icons.name}"

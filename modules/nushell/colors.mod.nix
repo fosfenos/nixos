@@ -4,8 +4,8 @@ let
   inherit (lib.meta) getExe;
 in
 {
-  flake.homeModules.cli = config.flake.homeModules.colors;
-  flake.homeModules.colors =
+  flake.homeModules.cli = config.flake.homeModules.nushell-colors;
+  flake.homeModules.nushell-colors =
     { pkgs, ... }:
     let
       lsColors = pkgs.runCommand "ls_colors.txt" { } /* bash */ ''

@@ -6,7 +6,7 @@
 (setq gc-cons-threshold (* 100 1024 1024))
 
 ;; font
-(add-to-list 'default-frame-alist '(font . "JetBrainsMono Nerd Font-14"))
+(add-to-list 'default-frame-alist `(font . ,andi/theme-mono-font))
 
 ;; ux
 (custom-set-variables
@@ -32,7 +32,7 @@
 
 ;; cursor line highlight
 (global-hl-line-mode 1)
-(set-face-background 'hl-line "#282828")
+(set-face-background 'hl-line andi/theme-hl-line)
 
 ;; corfu
 (global-corfu-mode 1)
@@ -158,8 +158,13 @@ exec-path until envrc finishes loading it."
 ;; Meow
 (require 'meow)
 
-;; Keybinding QWERTY
-;; funções auxiliares — completar conforme o setup real do usuário
+;; QWERTY keybindings and helper commands
+(defun andi/format-buffer ()
+  "Format the current buffer with Eglot, or Apheleia when Eglot is inactive."
+  (interactive)
+  (if (bound-and-true-p eglot--managed-mode)
+      (eglot-format-buffer)
+    (call-interactively #'apheleia-format-buffer)))
 (defun andi/meow-select-to-buffer-end ()
   (interactive)
   (push-mark (point) t t)

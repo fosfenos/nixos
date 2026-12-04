@@ -1,7 +1,7 @@
 { config, ... }:
 {
-  flake.homeModules.cli = config.flake.homeModules.commandline-copy;
-  flake.homeModules.commandline-copy.xdg.config.files."nushell/config.nu".text = /* nu */ ''
+  flake.homeModules.cli = config.flake.homeModules.nushell-commandline-copy;
+  flake.homeModules.nushell-commandline-copy.xdg.config.files."nushell/config.nu".text = /* nu */ ''
     # `nu-highlight` with default colors
     #
     # Custom themes can produce a lot more ansi color codes and make the output

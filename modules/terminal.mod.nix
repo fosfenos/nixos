@@ -34,7 +34,7 @@ in
     {
       packages = singleton pkgs.ghostty;
 
-      xdg.config.files."xdg-terminals.list".text = ''
+      xdg.config.files."xdg-terminals.list".text = /* text */ ''
         com.mitchellh.ghostty.desktop
       '';
 
@@ -50,7 +50,7 @@ in
           theme = "Gruvbox Dark Hard";
 
           font-family = osConfig.theme.font.mono.name;
-          font-size = 14;
+          font-size = osConfig.theme.font.mono.size;
 
           window-padding-x = 8;
           window-padding-y = 8;

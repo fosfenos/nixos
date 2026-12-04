@@ -30,7 +30,7 @@ in
       };
 
       # Do not let xdg-user-dirs-update rewrite the file.
-      xdg.config.files."user-dirs.conf".text = ''
+      xdg.config.files."user-dirs.conf".text = /* ini */ ''
         enabled=False
       '';
 

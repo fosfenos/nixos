@@ -9,7 +9,6 @@ let
   inherit (flake-parts-lib) mkTransposedPerSystemModule;
   inherit (lib.attrsets)
     attrNames
-    listToAttrs
     mapAttrs
     removeAttrs
     unionOfDisjoint
@@ -17,6 +16,7 @@ let
   inherit (lib.dns) concatMapTree foldTree;
   inherit (lib.lists)
     drop
+    foldl'
     init
     last
     length
@@ -211,9 +211,8 @@ in
     |> concatMapTree (
       { FQDN, SYSTEM, ... }:
       optional (SYSTEM != null) {
-        name = last FQDN;
-        value = SYSTEM;
+        ${last FQDN} = SYSTEM;
       }
     )
-    |> listToAttrs;
+    |> foldl' unionOfDisjoint { };
 }

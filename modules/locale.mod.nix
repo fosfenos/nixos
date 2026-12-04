@@ -20,4 +20,10 @@
       LC_TIME = "pt_BR.UTF-8";
     };
   };
+
+  flake.nixosModules.server = config.flake.nixosModules.chrony;
+  flake.nixosModules.chrony.services.chrony = {
+    enable = true;
+    extraConfig = "makestep 1 3";
+  };
 }

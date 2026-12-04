@@ -44,12 +44,25 @@ in
   # JUJUTSU
   flake.homeModules.jujutsu =
     { config, pkgs, ... }:
+    let
+      jj = getExe pkgs.jujutsu;
+      gh = getExe pkgs.gh;
+    in
     {
       packages = [
         pkgs.jjui
         pkgs.jujutsu
         pkgs.mergiraf
       ];
+
+      # Create a directory, cd into it and initialize version control.
+      xdg.config.files."nushell/config.nu".text = /* nu */ ''
+        def --env mcg [path: path]: nothing -> nothing {
+          mkdir $path
+          cd $path
+          ^${jj} git init
+        }
+      '';
 
       # Other features (e.g. difftastic) add to `value`.
       xdg.config.files."jj/config.toml".generator = (pkgs.formats.toml { }).generate "config.toml";
@@ -85,76 +98,74 @@ in
           "init"
         ];
 
-        aliases.a = [ "abandon" ];
+        aliases.a = singleton "abandon";
 
-        aliases.c = [ "commit" ];
+        aliases.c = singleton "commit";
         aliases.ci = [
           "commit"
           "--interactive"
         ];
 
-        aliases.d = [ "diff" ];
+        aliases.d = singleton "diff";
 
-        aliases.e = [ "edit" ];
+        aliases.e = singleton "edit";
 
-        aliases.l = [ "log" ];
+        aliases.l = singleton "log";
         aliases.la = [
           "log"
           "--revisions"
           "::"
         ];
 
-        aliases.r = [ "rebase" ];
+        aliases.r = singleton "rebase";
 
-        aliases.res = [ "resolve" ];
+        aliases.res = singleton "resolve";
 
-        aliases.resa = [ "resolve-ast" ];
+        aliases.resa = singleton "resolve-ast";
         aliases.resolve-ast = [
           "resolve"
           "--tool"
           "${getExe pkgs.mergiraf}"
         ];
 
-        aliases.s = [ "squash" ];
+        aliases.s = singleton "squash";
         aliases.si = [
           "squash"
           "--interactive"
         ];
 
-        aliases.sh = [ "show" ];
+        aliases.sh = singleton "show";
 
-        aliases.u = [ "undo" ];
+        aliases.u = singleton "undo";
 
         aliases.fork = [
           "util"
           "exec"
           "--"
-          (pkgs.writeScript "jj-fork" /* nu */ ''
-            #!${getExe pkgs.nushell}
-            #
+          (
+            getExe
+            <| pkgs.writers.writeNuBin "jj-fork" /* nu */ ''
+              ^${gh} repo fork --remote
+              ^${gh} repo set-default upstream
 
-            gh repo fork --remote
-            gh repo set-default upstream
+              let trunk = ^${jj} --ignore-working-copy config get 'revset-aliases."trunk()"'
+              ^${jj} --ignore-working-copy config set --repo 'revset-aliases."trunk()"' ($trunk | str replace "origin" "upstream")
 
-            let trunk = jj --ignore-working-copy config get 'revset-aliases."trunk()"'
-            jj --ignore-working-copy config set --repo 'revset-aliases."trunk()"' ($trunk | str replace "origin" "upstream")
+              ^${jj} git fetch
 
-            jj git fetch
-
-            jj bookmark track ($trunk | split row "@" | first) --remote upstream
-            jj bookmark track ($trunk | split row "@" | first) --remote origin
-          '')
+              ^${jj} bookmark track ($trunk | split row "@" | first) --remote upstream
+              ^${jj} bookmark track ($trunk | split row "@" | first) --remote origin
+            ''
+          )
         ];
 
-        revsets.bookmark-advance-to = # python
-          ''
-            heads(::@ & ~description(exact:"") & (~empty() | merges()))
-          '';
+        revsets.bookmark-advance-to = /* jjrevset */ ''
+          heads(::@ & ~description(exact:"") & (~empty() | merges()))
+        '';
 
-        revsets.log = # python
-          ''
-            present(@) | present(trunk()) | ancestors(remote_bookmarks().. | @.., 8)
-          '';
+        revsets.log = /* jjrevset */ ''
+          present(@) | present(trunk()) | ancestors(remote_bookmarks().. | @.., 8)
+        '';
 
         ui.default-command = "log";
 
@@ -168,23 +179,21 @@ in
         ui.conflict-marker-style = "snapshot";
         ui.graph.style = "curved";
 
-        templates.draft_commit_description = # python
-          ''
-            concat(
-              coalesce(description, "\n"),
-              surround(
-                "\nJJ: This commit contains the following changes:\n", "",
-                indent("JJ:     ", diff.stat(72)),
-              ),
-              "\nJJ: ignore-rest\n",
-              diff.git(),
-            )
-          '';
+        templates.draft_commit_description = /* jjtemplate */ ''
+          concat(
+            coalesce(description, "\n"),
+            surround(
+              "\nJJ: This commit contains the following changes:\n", "",
+              indent("JJ:     ", diff.stat(72)),
+            ),
+            "\nJJ: ignore-rest\n",
+            diff.git(),
+          )
+        '';
 
-        templates.git_push_bookmark = # python
-          ''
-            "quimera/change-" ++ change_id.short()
-          '';
+        templates.git_push_bookmark = /* jjtemplate */ ''
+          "quimera/change-" ++ change_id.short()
+        '';
 
         remotes."*" = {
           auto-track-bookmarks = "quimera/*";

@@ -22,6 +22,7 @@ in
       HandleLidSwitchDocked = "ignore";
     };
 
-    networking.networkmanager.wifi.powersave = false;
+    # `iwd` ignores NetworkManager's `wifi.powersave`; disable power save directly for the Wi-Fi driver.
+    networking.wireless.iwd.settings.DriverQuirks.PowerSaveDisable = "ath9k";
   };
 }

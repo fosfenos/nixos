@@ -3,7 +3,7 @@ let
   inherit (lib.meta) getExe;
 in
 {
-  flake.nixosModules.desktop = config.flake.nixosModules.bat;
+  flake.nixosModules.base = config.flake.nixosModules.bat;
   flake.nixosModules.bat =
     { pkgs, ... }:
     let

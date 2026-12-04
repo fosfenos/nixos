@@ -1,16 +1,16 @@
-{ lib, ... }:
+top@{ lib, ... }:
 let
-  inherit (lib.lists) singleton;
+  inherit (lib.lists) last singleton;
 in
 {
   # Port and host key come from the DNS tree.
   flake.dns.arpa.home.antigona.SYSTEM =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
       system.fsPackages = singleton pkgs.sshfs;
 
       fileSystems."/mnt/cornucopia/external0" = {
-        device = "andi@sibila:/srv/external0";
+        device = "andi@${last top.config.flake.dns.arpa.home.sibila.FQDN}:/srv/external0";
         fsType = "sshfs";
 
         options = [
@@ -23,7 +23,7 @@ in
           "reconnect"
           "ServerAliveInterval=15"
           "ServerAliveCountMax=3"
-          "IdentityFile=/home/andi/.ssh/andi"
+          "IdentityFile=${config.users.users.andi.home}/.ssh/andi"
           "IdentitiesOnly=yes"
         ];
       };

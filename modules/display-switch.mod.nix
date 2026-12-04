@@ -1,7 +1,6 @@
 { config, lib, ... }:
 let
   inherit (lib.attrsets) mapAttrsToList;
-  inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
   inherit (lib.trivial) mapNullable;
 
@@ -96,12 +95,5 @@ in
     {
       programs.niri.settings.binds."super+shift+d".action.spawn =
         getExe <| toggleDisplay pkgs config.programs;
-    };
-
-  flake.homeModules.desktop = config.flake.homeModules.display-switch;
-  flake.homeModules.display-switch =
-    { osConfig, pkgs, ... }:
-    {
-      packages = singleton <| toggleDisplay pkgs osConfig.programs;
     };
 }

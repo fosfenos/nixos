@@ -33,7 +33,10 @@ in
         pkgs.noto-fonts-color-emoji
       ];
 
-      fonts.fontconfig.defaultFonts.sansSerif = singleton config.theme.font.sans.name;
+      fonts.fontconfig.defaultFonts = {
+        sansSerif = singleton config.theme.font.sans.name;
+        monospace = singleton config.theme.font.mono.name;
+      };
 
       programs.dconf.profiles.user.databases = singleton {
         settings."org/gnome/desktop/interface".font-name =

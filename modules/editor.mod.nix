@@ -1,11 +1,12 @@
 { config, lib, ... }:
 let
   inherit (lib.attrsets) genAttrs;
+  inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
   inherit (lib.trivial) const flip;
 in
 {
-  flake.nixosModules.desktop = config.flake.nixosModules.editor;
+  flake.nixosModules.base = config.flake.nixosModules.editor;
   flake.nixosModules.editor =
     { pkgs, ... }:
     {
@@ -18,34 +19,14 @@ in
   flake.homeModules.cli = config.flake.homeModules.editor;
   flake.homeModules.editor =
     { pkgs, ... }:
+    let
+      toml = pkgs.formats.toml { };
+    in
     {
-      # Only document-format language servers are global; toolchain-coupled
-      # ones live in the environments (packages/environments.mod.nix).
-      packages = [
-        pkgs.helix
-
-        # HTML
-        pkgs.vscode-langservers-extracted
-
-        # LATEX
-        pkgs.texlab
-
-        # MARKDOWN
-        pkgs.markdown-oxide
-
-        # NIX
-        pkgs.nixfmt
-        pkgs.nil
-
-        # YAML
-        pkgs.yaml-language-server
-
-        # TOML
-        pkgs.taplo
-      ];
+      packages = singleton pkgs.helix;
 
       xdg.config.files."helix/config.toml" = {
-        generator = (pkgs.formats.toml { }).generate "helix-config.toml";
+        generator = toml.generate "helix-config.toml";
         value = {
           theme = "gruvbox_dark_hard";
 
@@ -57,7 +38,7 @@ in
             file-picker.hidden = false;
             idle-timeout = 0;
             shell = [
-              "nu"
+              (getExe pkgs.nushell)
               "--commands"
             ];
             text-width = 100;
@@ -96,34 +77,68 @@ in
         };
       };
 
-      xdg.config.files."helix/languages.toml".text = /* toml */ ''
-        [language-server.nil]
-        command = "nil"
+      xdg.config.files."helix/languages.toml" = {
+        generator = toml.generate "helix-languages.toml";
+        value = {
+          language-server = {
+            nil.command = "nil";
+            haskell-language-server.command = "haskell-language-server-wrapper";
+            rust-analyzer.command = "rust-analyzer";
+          };
 
-        [[language]]
-        name = "nix"
-        auto-format = true
-        formatter = { command = "nixfmt" }
-
-        [language-server.haskell-language-server]
-        command = "haskell-language-server-wrapper"
-
-        [[language]]
-        name = "haskell"
-        auto-format = true
-        formatter = { command = "fourmolu" }
-
-        [language-server.rust-analyzer]
-        command = "rust-analyzer"
-
-        [[language]]
-        name = "rust"
-        auto-format = true
-        formatter = { command = "rustfmt" }
-      '';
+          language = [
+            {
+              name = "nix";
+              auto-format = true;
+              formatter.command = "nixfmt";
+            }
+            {
+              name = "haskell";
+              auto-format = true;
+              formatter.command = "fourmolu";
+            }
+            {
+              name = "rust";
+              auto-format = true;
+              formatter.command = "rustfmt";
+            }
+          ];
+        };
+      };
     };
 
-  flake.homeModules.desktop = config.flake.homeModules.editor-mime;
+  flake.homeModules.desktop.imports = [
+    config.flake.homeModules.editor-lsp
+    config.flake.homeModules.editor-mime
+  ];
+
+  # Only document-format language servers are global; toolchain-coupled
+  # ones live in the environments (packages/environments.mod.nix).
+  flake.homeModules.editor-lsp =
+    { pkgs, ... }:
+    {
+      packages = [
+        # HTML
+        pkgs.vscode-langservers-extracted
+
+        # LATEX
+        pkgs.texlab
+
+        # MARKDOWN
+        pkgs.markdown-oxide
+
+        # NIX
+        pkgs.nixfmt
+        pkgs.nil
+
+        # YAML
+        pkgs.yaml-language-server
+
+        # TOML
+        pkgs.taplo
+      ];
+    };
+
   flake.homeModules.editor-mime = {
     xdg.mime-apps.default-applications = flip genAttrs (const "Helix.desktop") [
       "application/x-shellscript"

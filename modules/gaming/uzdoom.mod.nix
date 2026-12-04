@@ -39,16 +39,16 @@ in
 
       mergeIni = pkgs.callPackage (
         {
+          coreutils,
           gawk,
-          uutils-coreutils-noprefix,
           writeShellApplication,
         }:
         writeShellApplication {
           name = "uzdoom-merge-ini";
 
           runtimeInputs = [
+            coreutils
             gawk
-            uutils-coreutils-noprefix
           ];
 
           text = /* bash */ ''

@@ -140,7 +140,7 @@ in
       ];
     };
 
-  flake.nixosModules.desktop = config.flake.nixosModules.nushell;
+  flake.nixosModules.base = config.flake.nixosModules.nushell;
   flake.nixosModules.nushell =
     { pkgs, ... }:
     {

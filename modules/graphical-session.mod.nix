@@ -8,8 +8,6 @@ in
   flake.nixosModules.graphical-session =
     { pkgs, ... }:
     {
-      qt.enable = true;
-
       xdg.portal = {
         enable = true;
 
@@ -44,7 +42,6 @@ in
         MOZ_ENABLE_WAYLAND = "1";
         NIXOS_OZONE_WL = "1";
         QT_QPA_PLATFORM = "wayland;xcb";
-        QT_QPA_PLATFORMTHEME = "xdgdesktopportal";
         QT_WAYLAND_DISABLE_WINDOWDECORATION = "1";
         ELECTRON_OZONE_PLATFORM_HINT = "auto";
       };

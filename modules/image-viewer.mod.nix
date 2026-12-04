@@ -6,8 +6,8 @@ let
   inherit (lib.trivial) const flip;
 in
 {
-  flake.homeModules.desktop = config.flake.homeModules.images-viewer;
-  flake.homeModules.images-viewer =
+  flake.homeModules.desktop = config.flake.homeModules.image-viewer;
+  flake.homeModules.image-viewer =
     { config, pkgs, ... }:
     {
       packages = [

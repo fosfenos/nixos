@@ -1,9 +1,7 @@
 { config, lib, ... }:
 let
-  inherit (lib.attrsets) genAttrs;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
-  inherit (lib.trivial) const flip;
 in
 {
   flake.nixosModules.desktop = config.flake.nixosModules.keepassxc;
@@ -29,40 +27,43 @@ in
     {
       packages = singleton pkgs.keepassxc;
 
-      xdg.mime-apps.default-applications = flip genAttrs (const "org.keepassxc.KeePassXC.desktop") [
-        "application/x-keepass2"
-      ];
+      xdg.config.files."keepassxc/keepassxc.ini" = {
+        generator = (pkgs.formats.ini { }).generate "keepassxc.ini";
+        value = {
+          General = {
+            ConfigVersion = 2;
+            BackupBeforeSave = true;
+            UpdateCheckMessageShown = true;
+          };
 
-      xdg.config.files."keepassxc/keepassxc.ini".text = /* ini */ ''
-        [General]
-        ConfigVersion=2
-        BackupBeforeSave=true
-        UpdateCheckMessageShown=true
+          GUI = {
+            CheckForUpdates = false;
+            CheckForUpdatesIncludeBetas = false;
+            ToolButtonStyle = 4;
+          };
 
-        [GUI]
-        CheckForUpdates=false
-        CheckForUpdatesIncludeBetas=false
-        ToolButtonStyle=4
+          Security = {
+            HideTotpPreviewPanel = true;
+            ClearSearch = true;
+            ClearSearchTimeout = 5;
+            LockDatabaseIdle = true;
+            LockDatabaseIdleSeconds = 10800;
+          };
 
-        [Security]
-        HideTotpPreviewPanel=true
-        ClearSearch=true
-        ClearSearchTimeout=5
-        LockDatabaseIdle=true
-        LockDatabaseIdleSeconds=10800
+          Browser.Enabled = true;
 
-        [Browser]
-        Enabled=true
+          SSHAgent.Enabled = true;
 
-        [SSHAgent]
-        Enabled=true
+          FdoSecrets = {
+            Enabled = true;
+            ShowNotification = false;
+            ConfirmDeleteItem = true;
+            ConfirmAccessItem = true;
+            UnlockBeforeSearch = true;
+          };
+        };
+      };
 
-        [FdoSecrets]
-        Enabled=true
-        ShowNotification=false
-        ConfirmDeleteItem=true
-        ConfirmAccessItem=true
-        UnlockBeforeSearch=true
-      '';
+      xdg.mime-apps.default-applications."application/x-keepass2" = "org.keepassxc.KeePassXC.desktop";
     };
 }

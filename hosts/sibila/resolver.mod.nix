@@ -62,7 +62,8 @@ in
           name = ''"."'';
           forward-tls-upstream = true;
           # resolved's `address#name` is unbound's `address@port#name`.
-          forward-addr = config.networking.nameservers |> map (replaceStrings [ "#" ] [ "@853#" ]);
+          forward-addr =
+            config.networking.nameservers |> map (replaceStrings (singleton "#") (singleton "@853#"));
         };
       };
     };

@@ -28,8 +28,8 @@ One file holds one concern, with every class it configures (system, `$HOME`)
 and all of its tools, so the place to change something is the concern's name:
 `ssh.mod.nix` is the client, the server and their keys; `version-control.mod.nix`
 is git, jujutsu and difftastic, which share the diff tool; `slop.mod.nix` is
-every AI tool (Claude Code, autolith). Files are split by concern, not to make
-them shorter.
+every AI tool (Antigravity, Claude Code, autolith). Files are split by concern,
+not to make them shorter.
 
 `modules/` stays flat. A folder exists only when one of these holds:
 
@@ -77,13 +77,13 @@ else than `base` (`bat`, `regdom`); others read options of their group
 
 | Group | Contents | Used by |
 | --- | --- | --- |
-| `base` | everything every machine needs; imported by `SYSTEM` | both |
-| `desktop` | graphical session, applications, `$HOME` (hjem) | antigona |
-| `server` | SSH server, remote initrd unlock | sibila |
+| `base` | everything every machine needs, including CLI `$HOME` (`hjem` + `cli`); imported by `SYSTEM` | both |
+| `desktop` | graphical session, applications, desktop `$HOME` (`hjem-desktop`) | antigona |
+| `server` | SSH server, remote initrd unlock, chrony | sibila |
 
 Two named modules are imported directly: `secureboot` (Lanzaboote) by both
 hosts, and `regdom` (wireless regulatory domain, which machines get through
-`network`) by the rescue ISO.
+`network`) by the rescue ISO (`packages/rescue.mod.nix`).
 
 `$HOME` is managed by hjem. A feature writes hjem modules into
 `flake.homeModules`, next to its system configuration:
@@ -116,7 +116,6 @@ have the same merged type:
 | --- | --- | --- |
 | `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/ssh.mod.nix` | host keys for `known_hosts` |
 | `SSH_PORT`, `INITRD_SSH_PORT` (derived) | `modules/ssh.mod.nix` | port of the SSH server, or null if the other machines cannot reach it |
-| `BUILDER` | `modules/builder.mod.nix` | `nix.buildMachines` entry; the other machines offload to it |
 | `PACKAGE`, `SHELL`, `CHECK` | `options/dns-package.mod.nix` | functions of the `perSystem` arguments; projected to `packages.dns`, `devShells.dns` and `checks.dns` |
 
 Actions on a machine are children of its node with a `PACKAGE`, defined by the
@@ -151,12 +150,6 @@ Inside a machine's NixOS modules, its own node is the `node` argument
 (`{ node, ... }: … node.A`). Only `SYSTEM` provides it, and it imports `base`
 for every machine of the tree; `base` works only there, so a `nixosSystem`
 built by hand (a VM test, the rescue ISO) must not import it.
-
-A `BUILDER` node serves builds as the restricted `nix-ssh` user
-(`nix.sshServe`), authorized for the `SSH_HOST_KEY` of every other machine;
-each machine offloads with its own host key. Builders are trusted (their outputs
-reach every machine unsigned), so only machines of this flake can be one: a
-`BUILDER` on a node without `SYSTEM` fails evaluation.
 
 `/etc/hosts`, SSH known hosts and the SSH client config of every machine are
 generated from the tree (`modules/dns.mod.nix` for `/etc/hosts`, `modules/ssh.mod.nix` for SSH).
@@ -203,7 +196,6 @@ Files that are not auto-imported modules:
 | `agenix-rules.nix` | agenix recipients file, read by the agenix CLI |
 | `lib/*.nix` | `lib` extensions (`final: prev: { ... }`), merged by `flake.output.nix` |
 | `modules/emacs/init.el`, `modules/nushell/config.nu`, `hosts/sibila/scripts/*.nu` | source code read by the module next to them |
-| `modules/emacs/custom.el` | Emacs `custom-file` kept in the repository; not read by Nix |
 | `hosts/*/report.json` | nixos-facter hardware reports |
 | `**/*.age` | agenix secrets |
 
@@ -212,3 +204,11 @@ Deliberate deviations from the style rules:
 - `modules/niri.mod.nix` uses `mkForce` on `xdg.portal.config.niri`: nixpkgs's
   `programs.niri` defines its own portal choice, which this replaces on
   purpose (KDE as default, GNOME for screencasting).
+- `modules/graphical-session.mod.nix` uses `mkForce` on `xdg.portal.extraPortals`
+  to replace `programs.niri`'s default portal list with KDE + GNOME.
+- `modules/network/network.mod.nix` uses `mkForce` on `networking.networkmanager.dns`:
+  overrides `resolved.nix`'s `"systemd-resolved"` so DHCP DNS never reaches
+  `systemd-resolved` and every query uses the global DoT servers.
+- `modules/ssh.mod.nix` uses `mkForce` on `boot.initrd.systemd.services.sshd.preStart`
+  and `boot.initrd.secrets`: the initrd host key is read directly from the ESP at
+  boot instead of being copied into the initrd image.

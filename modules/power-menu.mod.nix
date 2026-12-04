@@ -1,6 +1,5 @@
 { config, lib, ... }:
 let
-  inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
 
   powermenu =
@@ -14,14 +13,14 @@ let
       let choice = (
         $options
         | str join "\n"
-        | ${getExe pkgs.fuzzel} --dmenu
+        | ^${getExe pkgs.fuzzel} --dmenu
         | str trim
       )
 
       match $choice {
-        "Suspender" => { ${systemctl} suspend }
-        "Reiniciar" => { ${systemctl} reboot }
-        "Desligar" => { ${systemctl} poweroff }
+        "Suspender" => { ^${systemctl} suspend }
+        "Reiniciar" => { ^${systemctl} reboot }
+        "Desligar" => { ^${systemctl} poweroff }
         _ => {}
       }
     '';
@@ -32,12 +31,5 @@ in
     { pkgs, ... }:
     {
       programs.niri.settings.binds."super+escape".action.spawn = getExe <| powermenu pkgs;
-    };
-
-  flake.homeModules.desktop = config.flake.homeModules.power-menu;
-  flake.homeModules.power-menu =
-    { pkgs, ... }:
-    {
-      packages = singleton <| powermenu pkgs;
     };
 }

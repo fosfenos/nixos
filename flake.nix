@@ -14,9 +14,7 @@
     http-connections = 50;
     show-trace = true;
     trusted-users = [
-      "@build"
       "@wheel"
-      "@admin"
     ];
     use-cgroups = true;
     use-xdg-base-directories = true;
@@ -51,7 +49,6 @@
   };
 
   inputs.niri = {
-    # url = "github:sodiboo/niri-flake";
     url = "github:epireyn/niri-flake";
     inputs.nixpkgs.follows = "nixpkgs";
     inputs.nixpkgs-stable.follows = "nixpkgs";

@@ -1,6 +1,9 @@
-{ config, ... }:
+{ config, lib, ... }:
+let
+  inherit (lib.lists) singleton;
+in
 {
-  unfree = [ "rpcs3" ];
+  unfree = singleton "rpcs3";
 
   # Applications without configuration of their own; one that needs some moves
   # to its own file here and is imported below.

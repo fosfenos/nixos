@@ -9,76 +9,60 @@ let
     attrNames
     concatMapAttrs
     filterAttrs
+    genAttrs
     getAttr
     hasAttr
     mapAttrsToList
     optionalAttrs
     ;
+  inherit (lib.dns) concatMapTree;
+  inherit (lib.fixedPoints) fix;
   inherit (lib.lists)
     filter
+    flatten
     foldr
-    elemAt
-    head
-    isList
+    init
+    last
+    optional
+    reverseList
     singleton
+    unique
+    ;
+  inherit (lib.meta) getExe getExe';
+  inherit (lib.strings)
+    concatStringsSep
+    hasInfix
+    toJSON
     ;
   inherit (lib.trivial)
     const
+    flip
     importJSON
     warn
     ;
-  inherit (lib.fixedPoints) fix;
-  inherit (lib.strings)
-    concatStrings
-    concatStringsSep
-    hasInfix
-    isString
-    match
-    split
-    splitString
-    ;
-
-  mkStylesheet =
-    hostname: css:
-    let
-      normalize =
-        string:
-        split "[[:space:]]+" string |> filter (part: isString part && part != "") |> concatStringsSep " ";
-    in
-    split ''/\*([^*]|\*+[^*/])*\*+/'' css
-    |> filter isString
-    |> concatStrings
-    |> split "([^{}]+)[{]([^{}]*)[}]"
-    |> filter isList
-    |> map (
-      rule:
-      let
-        selector = normalize (head rule);
-
-        declarations =
-          elemAt rule 1
-          |> splitString ";"
-          |> map normalize
-          |> filter (declaration: declaration != "")
-          |> map (
-            declaration:
-            if match ".*![[:space:]]*important" declaration == null then
-              "${declaration} !important"
-            else
-              declaration
-          );
-      in
-      if declarations == singleton "display: none !important" then
-        "${hostname}##${selector}"
-      else
-        "${hostname}##${selector}:style(${concatStringsSep "; " declarations})"
-    );
 
   # UNSLOP
   extensions.consent-o-matic.id = "mdjildafknihdffpkfmmpnpoiajfjnjd";
   extensions.ublock-origin =
     let
       assets = importJSON "${inputs.ublock}/assets/assets.json";
+
+      homeBypass =
+        config.flake.dns
+        |> concatMapTree (
+          { FQDN, SYSTEM, ... }:
+          optional (SYSTEM != null) [
+            "@@||${last FQDN}^"
+            "@@||${
+              FQDN
+              |> init
+              |> reverseList
+              |> concatStringsSep "."
+            }^"
+          ]
+        )
+        |> flatten
+        |> unique;
 
       filterLists =
         (
@@ -88,7 +72,6 @@ let
           |> filter (name: name != "ublock-experimental")
         )
         ++ [
-          "TUR-0"
           "user-filters"
 
           "https://raw.githubusercontent.com/DandelionSprout/adfilt/refs/heads/master/BrowseWebsitesWithoutLoggingIn.txt"
@@ -103,11 +86,9 @@ let
         # YOUTUBE SHORTS -> WATCH
         ''||youtube.com/shorts/$document,uritransform=/^https:\/\/(?:www\.|m\.)?youtube\.com\/shorts\/([^\/?#]+)/https:\/\/www.youtube.com\/watch?v=\$1/''
 
-        # Embeds do YouTube quebram se bloqueados pelo filtro acima
+        # YouTube embeds break if matched by the redirect above.
         "@@||youtube.com/embed/$frame"
         "@@||youtube-nocookie.com/embed/$frame"
-
-        "dolap.com##.fancybox-wrap"
 
         # OLD REDDIT
         "@@||reddit.com/media$document"
@@ -130,11 +111,10 @@ let
         ''||reddit.com^$document,uritransform=/^https:\/\/(?:www\.|np\.|amp\.|i\.)?reddit\.com\/(?!gallery\/)/https:\/\/old.reddit.com\//''
 
         "old.reddit.com##:is(#eu-cookie-policy, #redesign-beta-optin-btn)"
-        # HOME NETWORK
-        # Hosts of the home tree, reached by their short name or under home.arpa.
-        "@@||sibila^"
-        "@@||home.arpa^"
-      ];
+      ]
+      # HOME NETWORK
+      # Hosts and domains of the DNS tree, reached by short name or FQDN.
+      ++ homeBypass;
     in
     {
       id = "blockjmkbacgjkknlgpkjjiijinjdanf";
@@ -226,10 +206,6 @@ let
 
     # DOWNLOADS
     PromptForDownloadLocation = true;
-
-    # Restrito pela Chromium upstream a dispositivos geridos (AD/Cloud
-    # Management); sem efeito em máquina pessoal, mas inofensivo manter.
-    RestoreOnStartup = 1;
 
     # BOOKMARKS
     ManagedBookmarks =
@@ -400,11 +376,6 @@ let
       }
     ];
   };
-
-  inherit (lib.attrsets) genAttrs;
-  inherit (lib.meta) getExe getExe';
-  inherit (lib.strings) toJSON;
-  inherit (lib.trivial) flip;
 
   helium = pkgs: inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in

@@ -1,7 +1,13 @@
 final: prev:
 let
   inherit (prev.attrsets) attrNames attrValues mapAttrs;
-  inherit (prev.lists) all concatLists singleton;
+  inherit (prev.lists)
+    all
+    concatLists
+    singleton
+    take
+    ;
+  inherit (prev.strings) concatStringsSep splitString;
   inherit (prev.trivial) const;
   inherit (prev.types)
     addCheck
@@ -10,6 +16,8 @@ let
     listOf
     strMatching
     ;
+
+  octet = "(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
 in
 {
   dns = {
@@ -23,6 +31,17 @@ in
 
     concatMapTree =
       function: final.dns.foldTree (node: children: function node ++ concatLists (attrValues children));
+
+    # Home LAN `/24` network prefix of an IPv4 address.
+    ipv4Subnet =
+      address:
+      (
+        address
+        |> splitString "."
+        |> take 3
+        |> concatStringsSep "."
+      )
+      + ".0/24";
   };
 
   types = prev.types // {
@@ -38,7 +57,7 @@ in
 
       rrset = elemType: coercedTo elemType singleton (listOf elemType);
 
-      ipv4 = strMatching "([0-9]{1,3}\\.){3}[0-9]{1,3}";
+      ipv4 = strMatching "${octet}\\.${octet}\\.${octet}\\.${octet}";
       ipv6 = strMatching "[0-9a-fA-F:]+";
 
       # A misspelled option (e.g. `SYSTME`) is a type error, not a new child.

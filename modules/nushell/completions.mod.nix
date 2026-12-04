@@ -1,14 +1,15 @@
 { config, lib, ... }:
 let
+  inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
   inherit (lib.modules) mkAfter;
 in
 {
-  flake.nixosModules.desktop = config.flake.nixosModules.completions;
-  flake.nixosModules.completions =
+  flake.nixosModules.desktop = config.flake.nixosModules.nushell-completions;
+  flake.nixosModules.nushell-completions =
     { pkgs, ... }:
     {
-      environment.sessionVariables.CARAPACE_BRIDGES = "inshellisense,carapace,zsh,fish,bash";
+      environment.sessionVariables.CARAPACE_BRIDGES = "carapace,bash";
 
       programs.nushell.interactiveShellInit = /* nu */ ''
         source ${
@@ -19,17 +20,11 @@ in
       '';
     };
 
-  flake.homeModules.cli = config.flake.homeModules.completions;
-  flake.homeModules.completions =
+  flake.homeModules.desktop = config.flake.homeModules.nushell-completions;
+  flake.homeModules.nushell-completions =
     { pkgs, ... }:
     {
-      packages = [
-        pkgs.carapace
-        pkgs.inshellisense
-        pkgs.zsh
-        pkgs.fish
-        pkgs.bash
-      ];
+      packages = singleton pkgs.carapace;
 
       xdg.config.files."nushell/settings.nu".value = {
         completions.algorithm = "substring";

@@ -6,8 +6,10 @@ in
 {
   flake.homeModules.desktop = config.flake.homeModules.emacs;
   flake.homeModules.emacs =
-    { pkgs, ... }:
+    { osConfig, pkgs, ... }:
     let
+      inherit (osConfig.theme) colors font;
+
       packages = epkgs: [
         # THEME
         epkgs.gruvbox-theme
@@ -57,7 +59,14 @@ in
           ++ singleton (
             epkgs.trivialBuild {
               pname = "default";
-              src = pkgs.writeText "default.el" <| fileContents ./init.el;
+              src = pkgs.writeText "default.el" (
+                /* elisp */ ''
+                  (defconst andi/theme-mono-font "${font.mono.name}-${toString font.mono.size}")
+                  (defconst andi/theme-hl-line "#${colors.base01}")
+
+                ''
+                + fileContents ./init.el
+              );
               version = "0.1.0";
               packageRequires = packages epkgs;
             }

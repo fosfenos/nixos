@@ -4,7 +4,7 @@ let
   inherit (lib.strings) escapeShellArgs;
 in
 {
-  flake.nixosModules.desktop = config.flake.nixosModules.zoxide;
+  flake.nixosModules.base = config.flake.nixosModules.zoxide;
   flake.nixosModules.zoxide =
     { config, pkgs, ... }:
     {

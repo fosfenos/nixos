@@ -11,7 +11,7 @@ let
   };
 in
 {
-  flake.nixosModules.desktop = config.flake.nixosModules.xdg-dirs;
+  flake.nixosModules.base = config.flake.nixosModules.xdg-dirs;
   flake.nixosModules.xdg-dirs.environment.sessionVariables =
     mapAttrs (_: path: "$HOME/${path}") histories
     // {

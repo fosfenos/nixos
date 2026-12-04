@@ -9,12 +9,12 @@ in
   flake.homeModules.krita =
     { pkgs, ... }:
     {
+      packages = singleton pkgs.krita;
+
       xdg.mime-apps.default-applications = flip genAttrs (const "org.kde.krita.desktop") [
         "application/x-krita"
         "image/openraster"
         "application/x-krita-paintoppreset"
       ];
-
-      packages = singleton pkgs.krita;
     };
 }

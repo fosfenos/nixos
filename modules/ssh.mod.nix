@@ -10,23 +10,54 @@ let
     optionals
     singleton
     ;
+  inherit (lib.meta) getExe';
   inherit (lib.modules) mkForce;
   inherit (lib.options) mkOption mkSubmoduleOption;
   inherit (lib.strings) concatMapStrings concatStringsSep;
   inherit (lib.types) nullOr port str;
+
+  entities = import ../entities.nix;
 
   # Only machines get a port: both are null without `SYSTEM`.
   sshServers = top.config.flake.dns |> concatMapTree (node: optional (node.SSH_PORT != null) node);
 
   initrdSshServers =
     top.config.flake.dns |> concatMapTree (node: optional (node.INITRD_SSH_PORT != null) node);
+
+  mkKnownHost =
+    {
+      name,
+      port,
+      publicKey,
+    }:
+    {
+      A,
+      AAAA,
+      FQDN,
+      HOSTNAME,
+      ...
+    }:
+    {
+      inherit name;
+      value = {
+        hostNames =
+          [
+            HOSTNAME
+            (last FQDN)
+          ]
+          ++ A
+          ++ AAAA
+          |> map (host: "[${host}]:${toString port}");
+        inherit publicKey;
+      };
+    };
 in
 {
   options.flake.dns = mkSubmoduleOption { } (
     { config, ... }:
     let
       # Reachable: the name resolves through `/etc/hosts` and its key is known.
-      reachable = key: config.SYSTEM != null && config.A != [ ] && key != null;
+      reachable = key: config.SYSTEM != null && (config.A != [ ] || config.AAAA != [ ]) && key != null;
     in
     {
       options.SSH_HOST_KEY = mkOption {
@@ -76,61 +107,33 @@ in
   config.flake.nixosModules.ssh =
     { config, ... }:
     {
-      programs.ssh.knownHosts =
-        (
-          sshServers
-          |> map (
-            {
-              A,
-              FQDN,
-              HOSTNAME,
-              SSH_HOST_KEY,
-              SSH_PORT,
-              ...
-            }:
-            {
-              name = HOSTNAME;
-              value = {
-                hostNames =
-                  [
-                    HOSTNAME
-                    (last FQDN)
-                  ]
-                  ++ A
-                  |> map (host: "[${host}]:${toString SSH_PORT}");
-                publicKey = SSH_HOST_KEY;
-              };
-            }
-          )
-          |> listToAttrs
+      programs.ssh.knownHosts = {
+        "codeberg.org".publicKey = entities.forges.codeberg;
+      }
+      // (
+        sshServers
+        |> map (
+          node:
+          mkKnownHost {
+            name = node.HOSTNAME;
+            port = node.SSH_PORT;
+            publicKey = node.SSH_HOST_KEY;
+          } node
         )
-        // (
-          initrdSshServers
-          |> map (
-            {
-              A,
-              FQDN,
-              HOSTNAME,
-              INITRD_SSH_HOST_KEY,
-              INITRD_SSH_PORT,
-              ...
-            }:
-            {
-              name = "${HOSTNAME}-initrd";
-              value = {
-                hostNames =
-                  [
-                    HOSTNAME
-                    (last FQDN)
-                  ]
-                  ++ A
-                  |> map (host: "[${host}]:${toString INITRD_SSH_PORT}");
-                publicKey = INITRD_SSH_HOST_KEY;
-              };
-            }
-          )
-          |> listToAttrs
-        );
+        |> listToAttrs
+      )
+      // (
+        initrdSshServers
+        |> map (
+          node:
+          mkKnownHost {
+            name = "${node.HOSTNAME}-initrd";
+            port = node.INITRD_SSH_PORT;
+            publicKey = node.INITRD_SSH_HOST_KEY;
+          } node
+        )
+        |> listToAttrs
+      );
 
       # Port and user, for every user of every machine.
       programs.ssh.extraConfig =
@@ -168,8 +171,8 @@ in
           )
         );
 
-      # Every SSH server of this flake, whatever turns it on (`server`, a `BUILDER`):
-      # keys only, and the host key is the agenix identity named by `SSH_HOST_KEY`.
+      # Every SSH server of this flake: keys only, and the host key is the agenix
+      # identity named by `SSH_HOST_KEY`.
       services.openssh.hostKeys =
         config.age.identityPaths
         |> map (path: {
@@ -184,11 +187,13 @@ in
     };
 
   config.flake.nixosModules.desktop = top.config.flake.nixosModules.mosh;
-  config.flake.nixosModules.mosh = {
-    programs.nushell.interactiveShellInit = /* nu */ ''
-      alias mosh = mosh --no-init
-    '';
-  };
+  config.flake.nixosModules.mosh =
+    { pkgs, ... }:
+    {
+      programs.nushell.interactiveShellInit = /* nu */ ''
+        alias mosh = ${getExe' pkgs.mosh "mosh"} --no-init
+      '';
+    };
 
   config.flake.homeModules.desktop = top.config.flake.homeModules.ssh;
   config.flake.homeModules.ssh =
@@ -266,7 +271,7 @@ in
         };
       };
 
-      users.users.root.openssh.authorizedKeys.keys = singleton (import ../entities.nix).people.andi;
+      users.users.root.openssh.authorizedKeys.keys = singleton entities.people.andi;
 
       # A passwordless stage 1 shell would bypass the Secure Boot chain.
       boot.initrd.systemd.emergencyAccess = false;
@@ -286,11 +291,6 @@ in
       networking.networkmanager.settings.device-initrd = {
         match-device = "type:ethernet";
         keep-configuration = "no";
-      };
-
-      services.chrony = {
-        enable = true;
-        extraConfig = "makestep 1 3";
       };
 
       boot.initrd.network.ssh = {
