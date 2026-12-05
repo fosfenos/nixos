@@ -281,6 +281,8 @@ in
         networks."10-wired" = {
           matchConfig.Type = "ether";
           networkConfig.DHCP = "yes";
+          # Match NetworkManager's MAC client identifier so stage 2 renews the same DHCP lease.
+          dhcpV4Config.ClientIdentifier = "mac";
         };
       };
 

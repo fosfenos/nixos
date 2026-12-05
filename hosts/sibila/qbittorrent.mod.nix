@@ -80,13 +80,15 @@ in
             Password_PBKDF2 = "@PASSWORD_PBKDF2@";
             LocalHostAuth = false;
             # Every name the other machines reach this one by, from its DNS node.
+            # Quoted because QSettings treats an unquoted `;` as an INI comment.
             ServerDomains =
               [
                 config.networking.hostName
                 config.networking.fqdn
               ]
               ++ node.A
-              |> concatStringsSep ";";
+              |> concatStringsSep ";"
+              |> (domains: ''"${domains}"'');
           };
         };
       };

@@ -4,7 +4,7 @@ let
 in
 {
   flake.dns.arpa.home.sibila = {
-    A = "192.168.1.250";
+    A = "192.168.0.250";
     SSH_HOST_KEY = (import ../../entities.nix).hosts.sibila;
     INITRD_SSH_HOST_KEY = (import ../../entities.nix).initrd.sibila;
 
