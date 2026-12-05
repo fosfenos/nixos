@@ -139,23 +139,32 @@ in
       ];
     };
 
-  flake.homeModules.editor-mime = {
-    xdg.mime-apps.default-applications = flip genAttrs (const "Helix.desktop") [
-      "application/x-shellscript"
-      "text/english"
-      "text/plain"
-      "text/x-c"
-      "text/x-c++"
-      "text/x-c++hdr"
-      "text/x-c++src"
-      "text/x-chdr"
-      "text/x-csrc"
-      "text/x-java"
-      "text/x-makefile"
-      "text/x-moc"
-      "text/x-pascal"
-      "text/x-tcl"
-      "text/x-tex"
-    ];
-  };
+  flake.homeModules.editor-mime =
+    { pkgs, ... }:
+    {
+      xdg.data.files."applications/Helix.desktop".source = pkgs.runCommand "Helix.desktop" { } /* bash */ ''
+        {
+          cat ${pkgs.helix}/share/applications/Helix.desktop
+          printf '\nNoDisplay=true\n'
+        } > "$out"
+      '';
+
+      xdg.mime-apps.default-applications = flip genAttrs (const "Helix.desktop") [
+        "application/x-shellscript"
+        "text/english"
+        "text/plain"
+        "text/x-c"
+        "text/x-c++"
+        "text/x-c++hdr"
+        "text/x-c++src"
+        "text/x-chdr"
+        "text/x-csrc"
+        "text/x-java"
+        "text/x-makefile"
+        "text/x-moc"
+        "text/x-pascal"
+        "text/x-tcl"
+        "text/x-tex"
+      ];
+    };
 }

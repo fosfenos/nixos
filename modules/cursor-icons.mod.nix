@@ -6,7 +6,7 @@ let
 in
 {
   flake.homeModules.desktop = config.flake.homeModules.cursor-icons;
-  # Cursor and icon theme for GTK, Qt (through the portal) and X11 clients.
+  # Cursor, icon theme, and dark preference for GTK and X11 clients.
   flake.homeModules.cursor-icons =
     { osConfig, pkgs, ... }:
     let
@@ -23,6 +23,7 @@ in
         };
 
       gtkSettings = {
+        gtk-application-prefer-dark-theme = true;
         gtk-cursor-theme-name = cursor.name;
         gtk-cursor-theme-size = cursor.size;
         gtk-icon-theme-name = icons.name;
@@ -80,6 +81,7 @@ in
 
       programs.dconf.profiles.user.databases = singleton {
         settings."org/gnome/desktop/interface" = {
+          color-scheme = "prefer-dark";
           cursor-size = mkInt32 cursor.size;
           cursor-theme = cursor.name;
           icon-theme = icons.name;

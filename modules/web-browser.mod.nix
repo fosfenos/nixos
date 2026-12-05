@@ -397,6 +397,9 @@ in
     {
       packages = singleton <| helium pkgs;
 
+      xdg.data.files."icons/hicolor/256x256/apps/helium.png".source =
+        "${helium pkgs}/share/pixmaps/helium.png";
+
       xdg.mime-apps.default-applications = flip genAttrs (const "helium.desktop") [
         "application/rdf+xml"
         "application/rss+xml"

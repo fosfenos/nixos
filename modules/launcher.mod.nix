@@ -29,6 +29,8 @@ in
             # Spawn through niri, so apps are children of the compositor, not of the launcher.
             launch-prefix = "${getExe osConfig.programs.niri.package} msg action spawn --";
             layer = "overlay";
+            icon-theme = osConfig.theme.icons.name;
+            filter-desktop = true;
           };
 
           border.radius = osConfig.theme.cornerRadius;

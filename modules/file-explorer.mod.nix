@@ -18,6 +18,11 @@ in
         pkgs.yazi
       ];
 
+      xdg.data.files."applications/yazi.desktop".text = /* ini */ ''
+        [Desktop Entry]
+        Hidden=true
+      '';
+
       xdg.mime-apps.default-applications = {
         "inode/directory" = "org.kde.dolphin.desktop";
       }

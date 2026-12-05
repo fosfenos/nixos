@@ -8,7 +8,7 @@ let
   inherit (lib.attrsets) genAttrs;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
-  inherit (lib.modules) mkBefore mkForce;
+  inherit (lib.modules) mkBefore;
   inherit (lib.options) mkOption;
   inherit (lib.trivial) const;
 in
@@ -52,13 +52,6 @@ in
 
         # Startup programs are declared in `spawn-at-startup`.
         services.xserver.desktopManager.runXdgAutostartIfNone = false;
-
-        # Replaces the portal choice of nixpkgs's niri module.
-        xdg.portal.config.niri = mkForce {
-          default = singleton "kde";
-          "org.freedesktop.impl.portal.ScreenCast" = singleton "gnome";
-          "org.freedesktop.impl.portal.Screenshot" = singleton "gnome";
-        };
 
         programs.niri.settings = {
           prefer-no-csd = true;

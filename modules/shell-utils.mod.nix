@@ -24,5 +24,10 @@
         pkgs.typos
         pkgs.gf
       ];
+
+      xdg.data.files."applications/btop.desktop".text = /* ini */ ''
+        [Desktop Entry]
+        Hidden=true
+      '';
     };
 }

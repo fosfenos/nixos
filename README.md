@@ -201,11 +201,6 @@ Files that are not auto-imported modules:
 
 Deliberate deviations from the style rules:
 
-- `modules/niri.mod.nix` uses `mkForce` on `xdg.portal.config.niri`: nixpkgs's
-  `programs.niri` defines its own portal choice, which this replaces on
-  purpose (KDE as default, GNOME for screencasting).
-- `modules/graphical-session.mod.nix` uses `mkForce` on `xdg.portal.extraPortals`
-  to replace `programs.niri`'s default portal list with KDE + GNOME.
 - `modules/network/network.mod.nix` uses `mkForce` on `networking.networkmanager.dns`:
   overrides `resolved.nix`'s `"systemd-resolved"` so DHCP DNS never reaches
   `systemd-resolved` and every query uses the global DoT servers.

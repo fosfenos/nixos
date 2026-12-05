@@ -45,17 +45,22 @@ in
       };
     in
     {
-      # Every Qt app reads its palette and style from kdeglobals.
-      qt = {
-        enable = true;
-        platformTheme = "kde";
-        style = "breeze";
+      environment.variables = {
+        QT_QPA_PLATFORMTHEME = "kde";
+        QT_STYLE_OVERRIDE = "breeze";
       };
+
+      environment.systemPackages = [
+        pkgs.kdePackages.breeze
+        pkgs.kdePackages.kio
+        pkgs.kdePackages.plasma-integration
+      ];
 
       # System-wide default. KConfig cascades it under the user's writable
       # ~/.config/kdeglobals, which apps keep writing their own settings to.
       environment.etc."xdg/kdeglobals".text = toINI { } {
         General.ColorScheme = "Gruvbox";
+        Icons.Theme = config.theme.icons.name;
 
         "Colors:Window" = colorGroup colors.base00 colors.base01;
         "Colors:View" = colorGroup colors.base00 colors.base01;
@@ -65,6 +70,25 @@ in
         "Colors:Complementary" = colorGroup colors.base00 colors.base01;
         "Colors:Selection" = colorGroup colors.base02 colors.base03;
       };
+
+      # Minimal XDG menu so `kbuildsycoca6` indexes `.desktop` entries for
+      # Dolphin's "Open With" dialog without pulling `plasma-workspace`.
+      environment.etc."xdg/menus/applications.menu".text = /* xml */ ''
+        <!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+         "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+        <Menu>
+          <Name>Applications</Name>
+          <DefaultAppDirs/>
+          <DefaultDirectoryDirs/>
+          <Include>
+            <All/>
+          </Include>
+        </Menu>
+      '';
+
+      # Sets QT_PLUGIN_PATH, QML2_IMPORT_PATH, and /share/color-schemes without
+      # pulling `kdePackages.systemsettings` or `kdePackages.breeze.qt5`.
+      qt.enable = true;
 
       # Inside the session, where XDG_DATA_DIRS includes the user profile.
       systemd.user.services.kbuildsycoca = {
