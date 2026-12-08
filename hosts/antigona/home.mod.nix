@@ -15,7 +15,8 @@ in
         XDG_PROJECTS_DIR = "${config.home.directory}/cornucopia/projects";
       };
 
-      home.files.".mame/mame.ini".value.rompath = "${config.home.directory}/cornucopia/games/arcade";
+      home.xdg.config.files."mame/mame.ini".value.rompath =
+        "${config.home.directory}/cornucopia/games/arcade";
 
       home.xdg.data.files."Steam".source = "${config.home.directory}/cornucopia/games/pc/steam";
 

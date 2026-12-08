@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+top@{ lib, ... }:
 let
   inherit (lib.lists) singleton;
 in
@@ -7,20 +7,25 @@ in
 
   # Applications without configuration of their own; one that needs some moves
   # to its own file here and is imported below.
-  flake.nixosModules.desktop = config.flake.nixosModules.gaming;
+  flake.nixosModules.desktop = top.config.flake.nixosModules.gaming;
   flake.nixosModules.gaming.imports = [
-    config.flake.nixosModules.steam
-    config.flake.nixosModules.uzdoom
+    top.config.flake.nixosModules.steam
+    top.config.flake.nixosModules.uzdoom
   ];
 
-  flake.homeModules.desktop = config.flake.homeModules.gaming;
+  flake.homeModules.desktop = top.config.flake.homeModules.gaming;
   flake.homeModules.gaming =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
       imports = [
-        config.flake.homeModules.mame
-        config.flake.homeModules.uzdoom
+        top.config.flake.homeModules.mame
+        top.config.flake.homeModules.uzdoom
       ];
+
+      environment.sessionVariables = {
+        MEDNAFEN_HOME = "${config.xdg.data.directory}/mednafen";
+        WINEPREFIX = "${config.xdg.data.directory}/wine";
+      };
 
       packages = [
         # LAUNCHERS

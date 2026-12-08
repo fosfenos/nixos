@@ -79,4 +79,15 @@ in
     };
     description = "hjem modules (one user's $HOME): groups, merged from every file, and named modules, each defined by one file and deduplicated by `key`.";
   };
+
+  options.flake.serviceModules = mkOption {
+    type = lazyAttrsOf deferredModule;
+    default = { };
+    apply = wrap {
+      kind = "serviceModules";
+      class = "service";
+      groups = [ ];
+    };
+    description = "Modular service modules (`system.services.*`), each defined by one file and deduplicated by `key`.";
+  };
 }

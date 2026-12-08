@@ -1,5 +1,6 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
+  inherit (lib.generators) toBazelrc;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
 in
@@ -11,7 +12,20 @@ in
   # No mkShell hooks: projects linking nixpkgs libraries also need a devShell.
   perSystem =
     { pkgs, ... }:
+    let
+      bazelRc = config.bazel.defaultRc |> toBazelrc |> pkgs.writeText "bazelrc";
+    in
     {
+      packages.bazel = pkgs.buildEnv {
+        name = "bazel-environment";
+        paths = [
+          (pkgs.writeShellScriptBin "bazel" /* bash */ ''
+            exec ${getExe pkgs.bazel_9} --bazelrc=${bazelRc} "$@"
+          '')
+          pkgs.bazel-buildtools
+        ];
+      };
+
       packages.clang = pkgs.buildEnv {
         name = "clang-environment";
         paths = [
@@ -47,7 +61,8 @@ in
         paths = [
           pkgs.python3
           pkgs.uv
-          pkgs.basedpyright
+          pkgs.ty
+          pkgs.ruff
         ];
 
         # uv's own Pythons are prebuilt binaries that do not run on NixOS.
@@ -66,6 +81,7 @@ in
         paths = [
           pkgs.cargo-deny
           pkgs.cargo-expand
+          pkgs.cargo-fuzz
           pkgs.cargo-nextest
 
           pkgs.evcxr
@@ -85,6 +101,9 @@ in
         # nixpkgs's rustc has no `rust-src` in its sysroot.
         nativeBuildInputs = singleton pkgs.makeWrapper;
         postBuild = /* bash */ ''
+          wrapProgram $out/bin/cargo \
+            --set CARGO_NET_GIT_FETCH_WITH_CLI true
+
           wrapProgram $out/bin/rust-analyzer \
             --set RUST_SRC_PATH ${pkgs.rustPlatform.rustLibSrc}
         '';

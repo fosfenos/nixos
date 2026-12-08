@@ -1,6 +1,14 @@
 { config, lib, ... }:
 let
-  inherit (lib.attrsets) genAttrs;
+  inherit (lib.attrsets)
+    genAttrs
+    getAttr
+    mapAttrs'
+    mapAttrsToList
+    nameValuePair
+    optionalAttrs
+    unionOfDisjoint
+    ;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
   inherit (lib.trivial) const flip;
@@ -16,7 +24,11 @@ in
       };
     };
 
-  flake.homeModules.cli = config.flake.homeModules.editor;
+  flake.homeModules.cli.imports = [
+    config.flake.homeModules.editor
+    config.flake.homeModules.helix-nushell
+  ];
+
   flake.homeModules.editor =
     { pkgs, ... }:
     let
@@ -35,13 +47,23 @@ in
             bufferline = "multiple";
             color-modes = true;
             cursorline = true;
+            end-of-line-diagnostics = "hint";
             file-picker.hidden = false;
             idle-timeout = 0;
+            insert-final-newline = true;
+            rainbow-brackets = true;
             shell = [
               (getExe pkgs.nushell)
               "--commands"
             ];
             text-width = 100;
+            trim-final-newlines = true;
+            trim-trailing-whitespace = true;
+          };
+
+          editor.inline-diagnostics = {
+            cursor-line = "disable";
+            other-lines = "disable";
           };
 
           editor.cursor-shape = {
@@ -66,45 +88,115 @@ in
             render.tab = "all";
           };
 
-          keys =
-            genAttrs [
-              "normal"
-              "select"
-            ]
-            <| const {
-              D = "extend_to_line_end";
-            };
+          keys.insert.A-r = "reverse_selection_contents";
+
+          keys.normal = {
+            D = "extend_to_line_end";
+            A-r = "reverse_selection_contents";
+            A-w = "move_next_sub_word_start";
+            A-b = "move_prev_sub_word_start";
+            A-e = "move_next_sub_word_end";
+          };
+
+          keys.select = {
+            D = "extend_to_line_end";
+            A-r = "reverse_selection_contents";
+            A-w = "extend_next_sub_word_start";
+            A-b = "extend_prev_sub_word_start";
+            A-e = "extend_next_sub_word_end";
+          };
         };
       };
 
       xdg.config.files."helix/languages.toml" = {
-        generator = toml.generate "helix-languages.toml";
+        generator =
+          value:
+          value
+          // optionalAttrs (value ? language) {
+            language = value.language |> mapAttrsToList (name: unionOfDisjoint { inherit name; });
+          }
+          |> toml.generate "helix-languages.toml";
         value = {
-          language-server = {
-            nil.command = "nil";
-            haskell-language-server.command = "haskell-language-server-wrapper";
-            rust-analyzer.command = "rust-analyzer";
+          language-server.nil.command = "nil";
+          language-server.haskell-language-server.command = "haskell-language-server-wrapper";
+
+          language-server.rust-analyzer = {
+            command = "rust-analyzer";
+            config = {
+              cargo.features = "all";
+              check.command = "clippy";
+              completion.callable.snippets = "add_parentheses";
+              diagnostics.disabled = [
+                "inactive-code"
+                "unlinked-file"
+              ];
+            };
           };
 
-          language = [
-            {
-              name = "nix";
-              auto-format = true;
-              formatter.command = "nixfmt";
-            }
-            {
-              name = "haskell";
-              auto-format = true;
-              formatter.command = "fourmolu";
-            }
-            {
-              name = "rust";
-              auto-format = true;
-              formatter.command = "rustfmt";
-            }
-          ];
+          language.nix = {
+            auto-format = true;
+            formatter.command = "nixfmt";
+          };
+
+          language.haskell = {
+            auto-format = true;
+            formatter.command = "fourmolu";
+          };
+
+          language.python = {
+            auto-format = true;
+            language-servers = [
+              "ty"
+              "ruff"
+            ];
+          };
+
+          language.rust = {
+            auto-format = true;
+            formatter.command = "rustfmt";
+          };
+
+          language.starlark = {
+            auto-format = true;
+            formatter.command = "buildifier";
+            formatter.args = singleton "--mode=format";
+          };
+
+          language.toml.auto-format = true;
         };
       };
+    };
+
+  flake.homeModules.helix-nushell =
+    { config, osConfig, ... }:
+    {
+      xdg.config.files."nushell/settings.nu".value = {
+        edit_mode = "helix";
+        cursor_shape =
+          config.xdg.config.files."helix/config.toml".value.editor.cursor-shape
+          |> mapAttrs' (
+            mode: value:
+            nameValuePair "helix_${mode}"
+            <| getAttr value {
+              bar = "line";
+              block = "block";
+              underline = "underscore";
+            }
+          );
+      }
+      // optionalAttrs (osConfig ? theme) {
+        color_config.selection = {
+          bg = "#${osConfig.theme.colors.base02}";
+          attr = "normal";
+        };
+        color_config.selection_cursor = {
+          attr = "normal";
+        };
+      };
+
+      xdg.config.files."nushell/config.nu".text = /* nu */ ''
+        $env.config.buffer_editor = [ $env.EDITOR "{file}:{line}:{col}" ]
+      '';
     };
 
   flake.homeModules.desktop.imports = [

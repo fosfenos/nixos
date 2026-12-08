@@ -1,20 +1,54 @@
-{
-  config,
-  self,
+top@{
   inputs,
   lib,
+  self,
   ...
 }:
 let
-  inherit (lib.attrsets) attrNames;
-  inherit (lib.lists) singleton;
+  inherit (lib.attrsets)
+    attrNames
+    filterAttrs
+    mapAttrs
+    mapAttrsToList
+    ;
+  inherit (lib.dns) concatMapTree;
+  inherit (lib.lists) optional singleton;
   inherit (lib.meta) getExe;
+  inherit (lib.modules) evalModules mkDefault;
+  inherit (lib.options) mkOption mkSubmoduleOption;
   inherit (lib.strings) toJSON;
+  inherit (lib.trivial) const;
+  inherit (lib.types) isType nullOr submodule;
+
+  buildMachineOptions =
+    (evalModules {
+      modules = [
+        "${inputs.nixpkgs}/nixos/modules/config/nix-remote-build.nix"
+        { _module.check = false; }
+      ];
+    }).options.nix.buildMachines.type.nestedTypes.elemType.getSubModules;
 in
 {
-  flake.nixosModules.base = config.flake.nixosModules.nix;
-  flake.nixosModules.nix =
-    { pkgs, ... }:
+  options.flake.dns = mkSubmoduleOption { } (
+    { config, ... }:
+    {
+      options.BUILDER = mkOption {
+        type =
+          nullOr
+          <| submodule {
+            imports = buildMachineOptions;
+
+            hostName = mkDefault config.HOSTNAME;
+          };
+        default = null;
+        description = "Configuration for using this node as a Nix remote builder.";
+      };
+    }
+  );
+
+  config.flake.nixosModules.base = top.config.flake.nixosModules.nix;
+  config.flake.nixosModules.nix =
+    { config, pkgs, ... }:
     {
       programs.nh = {
         enable = true;
@@ -33,6 +67,16 @@ in
         max-jobs = "auto";
       };
 
+      nix.distributedBuilds = config.nix.buildMachines != [ ];
+      nix.buildMachines =
+        self.dns |> concatMapTree ({ BUILDER, ... }: optional (BUILDER != null) BUILDER);
+
+      nix.registry =
+        filterAttrs (const <| isType "flake") inputs // { default = inputs.nixpkgs; }
+        |> mapAttrs (_: flake: { inherit flake; });
+
+      nix.nixPath = config.nix.registry |> mapAttrsToList (name: const "${name}=flake:${name}");
+
       systemd.tmpfiles.rules = singleton "d /nix/tmp 0755 root root -";
 
       system.disableInstallerTools = true;
@@ -44,8 +88,8 @@ in
       nix.package = pkgs.nixVersions.latest;
     };
 
-  flake.nixosModules.desktop = config.flake.nixosModules.nix-shortcuts;
-  flake.nixosModules.nix-shortcuts =
+  config.flake.nixosModules.desktop = top.config.flake.nixosModules.nix-shortcuts;
+  config.flake.nixosModules.nix-shortcuts =
     { config, pkgs, ... }:
     let
       nix = getExe config.nix.package;

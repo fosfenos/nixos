@@ -1,8 +1,9 @@
 { config, lib, ... }:
 let
-  inherit (lib.generators) toGitINI toYAML;
+  inherit (lib.generators) toGitINI toJSON toYAML;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
+  inherit (lib.modules) mkDefault;
 in
 {
   flake.homeModules.desktop = config.flake.homeModules.version-control;
@@ -10,6 +11,7 @@ in
     config.flake.homeModules.git
     config.flake.homeModules.jujutsu
     config.flake.homeModules.difftastic
+    config.flake.homeModules.watchman
   ];
 
   # GIT
@@ -31,6 +33,8 @@ in
         value = {
           user.name = "andi";
           user.email = "ti.chiamo.ti.chiamo.chimera@gmail.com";
+
+          credential."https://github.com".helper = "!${getExe pkgs.gh} auth git-credential";
 
           fetch.fsckObjects = true;
           receive.fsckObjects = true;
@@ -64,7 +68,7 @@ in
         }
       '';
 
-      # Other features (e.g. difftastic) add to `value`.
+      # Other features (e.g. difftastic, watchman) add to `value`.
       xdg.config.files."jj/config.toml".generator = (pkgs.formats.toml { }).generate "config.toml";
       xdg.config.files."jj/config.toml".value = {
         inherit (config.xdg.config.files."git/config".value) user;
@@ -138,6 +142,140 @@ in
 
         aliases.u = singleton "undo";
 
+        aliases.open = [
+          "util"
+          "exec"
+          "--"
+          (
+            getExe
+            <| pkgs.writers.writeNuBin "jj-open" /* nu */ ''
+              def resolve-revision [revision: string] {
+                do { ^${jj} --ignore-working-copy --no-integrate-operation log --no-graph --template commit_id --revisions $revision }
+                | complete
+                | if $in.exit_code == 0 { $in.stdout }
+              }
+
+              def resolve-revision-in [--remote: any, symbol: string] {
+                [(if $remote != null { $"($symbol)@($remote)" }) $symbol]
+                | compact
+                | where {|candidate| resolve-revision $candidate | is-not-empty }
+                | get --optional 0
+              }
+
+              # Open a GitHub/Forgejo/etc URL locally, cloning the project to ~/Projects (by default) if it doesn't exist.
+              def main [
+                --at: path = ~/Projects # Directory the repository will be cloned into.
+                url: string # URL to the file to open.
+              ] {
+                let span = (metadata $url).span
+                let url = $url | url parse
+
+                # PARSE
+                let target = match ($url.path | split row "/" | where { is-not-empty }) {
+                  [$owner, $repository] => {
+                    owner: $owner,
+                    repository: $repository,
+                    revision: "@",
+                    file: "."
+                  }
+
+                  # <owner>/<repository>/{blob,tree}/<revision>/<file>
+                  [$owner, $repository, _, $revision, ..$file] => {
+                    owner: $owner
+                    repository: $repository
+                    revision: $'"($revision)"'
+                    file: ($file | path join | default "." --empty)
+                  }
+
+                  _ => {
+                    error make {
+                      msg: "not a repository url"
+                      label: {
+                        text: "expected <owner>/<repository>"
+                        span: $span
+                      }
+                    }
+                  }
+                }
+                | insert line ($url.fragment | parse --regex 'L(?<line>\d+)' | get --optional line.0)
+
+                let repository_url = {
+                  scheme: $url.scheme
+                  host: $url.host
+                  path: $"/($target.owner)/($target.repository)"
+                }
+                | url join
+
+                # CLONE
+                do --env {
+                  let destination = $at | path join $target.repository
+
+                  if not ($destination | path exists) {
+                    ^${jj} git clone $repository_url $destination
+                  }
+
+                  cd $destination
+                }
+
+                # RESOLVE REMOTE
+                let remote = do {
+                  let existing = ^${jj} git remote list
+                  | lines
+                  | parse "{name} {url}"
+                  | where {|remote| $remote.url | str replace --regex '\.git$' "" | str ends-with $"($target.owner)/($target.repository)" }
+                  | get --optional name.0
+
+                  if $existing != null {
+                    return $existing
+                  }
+
+                  # Repository is a fork/upstream of the one on disk,
+                  # so add it as a remote named after its owner.
+                  ^${jj} git remote add $target.owner $repository_url
+                  $target.owner
+                }
+
+                # RESOLVE SYMBOL
+                let symbol = do {
+                  let symbol = resolve-revision-in --remote $remote $target.revision
+
+                  if $symbol != null {
+                    return $symbol
+                  }
+
+                  ^${jj} git fetch --remote $remote
+                  let symbol = resolve-revision-in --remote $remote $target.revision
+
+                  if $symbol == null {
+                    error make {
+                      msg: $"unknown revision: ($target.revision)"
+                      label: {
+                        text: "from here"
+                        span: $span
+                      }
+                    }
+                  }
+
+                  $symbol
+                }
+
+                # CHECKOUT
+                if (resolve-revision $"($symbol) & @ | ($symbol) & @-" | is-empty) {
+                  # Create a fresh revision and make it the workspace
+                  # if the revision to open is not current or the parent.
+                  ^${jj} new $symbol
+                }
+
+                # EDIT
+                exec $env.EDITOR (match $target.line {
+                  null => $target.file
+                  $line => $"($target.file):($line)"
+                })
+              }
+            ''
+          )
+        ];
+
         aliases.fork = [
           "util"
           "exec"
@@ -159,8 +297,15 @@ in
           )
         ];
 
+        revsets.bookmark-advance-from = /* jjrevset */ ''
+          coalesce(
+            heads(::to & bookmarks() & ~immutable()),
+            heads(::to & bookmarks()),
+          )
+        '';
+
         revsets.bookmark-advance-to = /* jjrevset */ ''
-          heads(::@ & ~description(exact:"") & (~empty() | merges()))
+          heads(::@ & mutable() & ~description(exact:"") & (~empty() | merges()))
         '';
 
         revsets.log = /* jjrevset */ ''
@@ -237,8 +382,36 @@ in
         (getExe difft)
         "--color"
         "always"
+        "--width=$width"
         "$left"
         "$right"
       ];
+    };
+
+  # WATCHMAN
+  flake.homeModules.watchman =
+    { config, pkgs, ... }:
+    {
+      environment.sessionVariables.WATCHMAN_CONFIG_FILE = "${config.xdg.config.directory}/watchman/watchman.json";
+
+      packages = singleton pkgs.watchman;
+
+      xdg.config.files."watchman/watchman.json" = {
+        generator = toJSON { };
+        value = {
+          ignore_dirs = [
+            ".direnv"
+            "node_modules"
+            "target"
+          ];
+        };
+      };
+
+      xdg.config.files."jj/config.toml".generator =
+        mkDefault <| (pkgs.formats.toml { }).generate "config.toml";
+      xdg.config.files."jj/config.toml".value = {
+        fsmonitor.backend = "watchman";
+        fsmonitor.watchman.register-snapshot-trigger = true;
+      };
     };
 }

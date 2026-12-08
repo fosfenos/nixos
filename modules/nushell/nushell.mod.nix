@@ -22,7 +22,12 @@ in
 {
   flake.homeModules.cli = config.flake.homeModules.nushell;
   flake.homeModules.nushell =
-    { config, osConfig, ... }:
+    {
+      config,
+      osConfig,
+      pkgs,
+      ...
+    }:
     let
       # Session variables refer to these with POSIX syntax.
       variablesMap =
@@ -79,11 +84,6 @@ in
 
         recursion_limit = 100;
 
-        edit_mode = "helix";
-        cursor_shape.helix_insert = "line";
-        cursor_shape.helix_normal = "block";
-        cursor_shape.helix_select = "underscore";
-
         use_kitty_protocol = true;
 
         shell_integration.osc2 = true;
@@ -128,6 +128,24 @@ in
         render_right_prompt_on_last_line = false;
 
         float_precision = 2;
+
+        abbreviations = {
+          c = "clear";
+          e = "^$env.EDITOR";
+
+          la = "ls --all";
+          ll = "ls --long";
+          lla = "ls --long --all";
+          sl = "ls";
+
+          cp = "cp --recursive --verbose --progress";
+          mk = "mkdir";
+          mv = "mv --verbose";
+          rm = "rm --recursive --verbose";
+
+          pstree = "${getExe pkgs.pstree} -g 3";
+          tree = "${getExe pkgs.eza} --tree --git-ignore --group-directories-first";
+        };
       };
 
       # Features of this folder add their parts at the default order, after these.
@@ -155,23 +173,5 @@ in
         '';
         inherit (pkgs.nh) meta;
       };
-
-      programs.nushell.interactiveShellInit = /* nu */ ''
-        alias c = clear
-        alias e = ^$env.EDITOR
-
-        alias la = ls --all
-        alias ll = ls --long
-        alias lla = ls --long --all
-        alias sl = ls
-
-        alias cp = cp --recursive --verbose --progress
-        alias mk = mkdir
-        alias mv = mv --verbose
-        alias rm = rm --recursive --verbose
-
-        alias pstree = ${getExe pkgs.pstree} -g 3
-        alias tree = ${getExe pkgs.eza} --tree --git-ignore --group-directories-first
-      '';
     };
 }

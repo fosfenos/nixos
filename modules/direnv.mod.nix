@@ -21,7 +21,12 @@ in
             local name=$1
             local flake=${config.programs.nh.flake}
             local link=.direnv/environment-$name
-            local sources=("$flake/flake.lock" "$flake/packages/environments.mod.nix")
+            local sources=(
+              "$flake/flake.lock"
+              "$flake/lib/generators.nix"
+              "$flake/options/dns-bazel.mod.nix"
+              "$flake/packages/environments.mod.nix"
+            )
 
             watch_file "''${sources[@]}"
 

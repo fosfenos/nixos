@@ -1,5 +1,18 @@
-;; separated file for emacs auto-generating config
-(setq custom-file (expand-file-name "custom.el" user-emacs-directory))
+;; xdg directories (keep state in XDG_STATE_HOME and native-comp cache in XDG_CACHE_HOME)
+(defvar no-littering-etc-directory)
+(defvar no-littering-var-directory)
+(declare-function no-littering-expand-var-file-name "no-littering")
+
+(unless noninteractive
+  (let ((xdg-config (or (getenv "XDG_CONFIG_HOME") (expand-file-name "~/.config")))
+        (xdg-state (or (getenv "XDG_STATE_HOME") (expand-file-name "~/.local/state")))
+        (xdg-cache (or (getenv "XDG_CACHE_HOME") (expand-file-name "~/.cache"))))
+    (setq no-littering-etc-directory (expand-file-name "emacs/etc/" xdg-config)
+          no-littering-var-directory (expand-file-name "emacs/" xdg-state))
+    (when (fboundp 'startup-redirect-eln-cache)
+      (startup-redirect-eln-cache (expand-file-name "emacs/eln-cache/" xdg-cache)))
+    (require 'no-littering)
+    (setq custom-file (no-littering-expand-var-file-name "custom.el"))))
 
 ;; performance
 (setq read-process-output-max (* 1024 1024))
@@ -125,14 +138,15 @@ exec-path until envrc finishes loading it."
 (add-to-list 'auto-mode-alist '("\\.rs\\'" . rust-ts-mode))
 
 ;; emacs dir
-(setq backup-directory-alist
-      `((".*" . ,(expand-file-name "file-backups/" user-emacs-directory))))
+(unless noninteractive
+  (setq backup-directory-alist
+        `((".*" . ,(no-littering-expand-var-file-name "file-backups/"))))
 
-;; unlike backups, auto-save does not create its directory
-(let ((auto-save-directory (expand-file-name "auto-saves/" user-emacs-directory)))
-  (make-directory auto-save-directory t)
-  (setq auto-save-file-name-transforms
-	`((".*" ,auto-save-directory t))))
+  ;; unlike backups, auto-save does not create its directory
+  (let ((auto-save-directory (no-littering-expand-var-file-name "auto-saves/")))
+    (make-directory auto-save-directory t)
+    (setq auto-save-file-name-transforms
+          `((".*" ,auto-save-directory t)))))
 
 
 ;; Duplicate line

@@ -7,7 +7,6 @@
       packages = [
         # SHELL UTILS
         pkgs.asciinema
-        pkgs.btop
         pkgs.fastfetch
         pkgs.fd
         pkgs.jc
@@ -24,10 +23,5 @@
         pkgs.typos
         pkgs.gf
       ];
-
-      xdg.data.files."applications/btop.desktop".text = /* ini */ ''
-        [Desktop Entry]
-        Hidden=true
-      '';
     };
 }

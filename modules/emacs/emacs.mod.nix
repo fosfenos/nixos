@@ -15,6 +15,7 @@ in
         epkgs.gruvbox-theme
 
         # GENERAL
+        epkgs.no-littering
         epkgs.meow
         epkgs.vertico
         epkgs.orderless
@@ -50,7 +51,7 @@ in
       ];
     in
     {
-      # `init.el` is loaded as `default.el`, before `~/.emacs.d/init.el`.
+      # `init.el` is loaded as `default.el`, before `~/.config/emacs/init.el`.
       packages =
         singleton
         <| (pkgs.emacsPackagesFor pkgs.emacs-pgtk).emacsWithPackages (
@@ -72,5 +73,8 @@ in
             }
           )
         );
+
+      # Emacs uses `$XDG_CONFIG_HOME/emacs` once `~/.emacs.d` does not exist.
+      xdg.config.files."emacs".type = "directory";
     };
 }

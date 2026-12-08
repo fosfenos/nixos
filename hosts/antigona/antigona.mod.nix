@@ -1,8 +1,6 @@
-top@{ lib, self, ... }:
+top@{ lib, ... }:
 let
-  inherit (lib.attrsets) attrValues;
-  inherit (lib.lists) elem foldl' singleton;
-  inherit (lib.trivial) flip;
+  inherit (lib.lists) singleton;
 in
 {
   flake.dns.arpa.home.antigona = {
@@ -17,21 +15,6 @@ in
         ];
 
         programs.nh.flake = "${config.users.users.andi.home}/nixos";
-
-        # Keep every flake input source in the system closure, so `nh clean`
-        # never collects them and rebuilds keep working offline.
-        system.extraDependencies =
-          let
-            collect =
-              collected: parent:
-              (parent.inputs or { })
-              |> attrValues
-              |> flip foldl' collected (
-                collected: child:
-                if elem "${child}" collected then collected else collect (singleton "${child}" ++ collected) child
-              );
-          in
-          collect [ ] self;
 
         secrets.password.file = ./password.age;
         users.users.root.hashedPasswordFile = config.secrets.password.path;

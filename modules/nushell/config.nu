@@ -17,3 +17,15 @@ def --env mc [path: path]: nothing -> nothing {
   mkdir $path
   cd $path
 }
+
+# `which`, but with the paths of externals canonicalized.
+def realwhich [
+  ...applications: string
+  --all (-a) # List all executables.
+]: nothing -> table {
+  which ...$applications --all=$all
+  | update path {|row| match $row.type {
+    "external" => { $row.path | path expand }
+    _ => $row.path
+  } }
+}

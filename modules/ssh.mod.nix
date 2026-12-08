@@ -1,9 +1,11 @@
 top@{ lib, ... }:
 let
-  inherit (lib.attrsets) listToAttrs;
+  inherit (lib.attrsets) listToAttrs unionOfDisjoint;
   inherit (lib.dns) concatMapTree;
+  inherit (lib.generators) toSSHConfig;
   inherit (lib.lists)
     filter
+    foldl'
     head
     last
     optional
@@ -210,16 +212,14 @@ in
       # The identity is the same for every SSH server of the tree; port and user
       # come from the system SSH config above.
       files.".ssh/config".text = /* sshconfig */ ''
-        Host codeberg.org
-          IdentitiesOnly yes
-          IdentityFile ~/.ssh/sibila-git
-          User git
-        ${
+        Include ${config.xdg.config.directory}/ssh/config
+      '';
+
+      xdg.config.files."ssh/config" = {
+        generator = toSSHConfig;
+        value.Host =
           top.config.flake.dns
           |> concatMapTree (
-            { SSH_PORT, INITRD_SSH_PORT, ... }@node: optional (SSH_PORT != null || INITRD_SSH_PORT != null) node
-          )
-          |> concatMapStrings (
             {
               FQDN,
               HOSTNAME,
@@ -227,8 +227,8 @@ in
               INITRD_SSH_PORT,
               ...
             }:
-            /* sshconfig */ ''
-              Host ${
+            optional (SSH_PORT != null || INITRD_SSH_PORT != null) {
+              ${
                 concatStringsSep " "
                 <|
                   optionals (SSH_PORT != null) [
@@ -236,18 +236,29 @@ in
                     HOSTNAME
                   ]
                   ++ optional (INITRD_SSH_PORT != null) "${last FQDN}-initrd"
-              }
-                IdentitiesOnly yes
-                IdentityFile ~/.ssh/andi
-            ''
+              } =
+                {
+                  IdentitiesOnly = true;
+                  IdentityFile = "~/.ssh/andi";
+                };
+            }
           )
-        }Host *
-          ControlMaster auto
-          ControlPath ${config.xdg.cache.directory}/ssh/%r@%n:%p
-          ControlPersist 60m
-          ServerAliveInterval 60
-          SetEnv COLORTERM="truecolor"
-      '';
+          |> foldl' unionOfDisjoint {
+            "codeberg.org" = {
+              IdentitiesOnly = true;
+              IdentityFile = "~/.ssh/sibila-git";
+              User = "git";
+            };
+
+            "*" = {
+              ControlMaster = "auto";
+              ControlPath = "${config.xdg.cache.directory}/ssh/%r@%n:%p";
+              ControlPersist = "60m";
+              ServerAliveInterval = 60;
+              SetEnv = ''COLORTERM="truecolor"'';
+            };
+          };
+      };
     };
 
   # SERVER

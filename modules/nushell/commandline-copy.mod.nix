@@ -21,6 +21,7 @@
 
       commandline
       | nu-highlight-default
+      | ansi opt --compat
       | [
         "```ansi"
         $in

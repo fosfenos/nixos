@@ -131,6 +131,10 @@ let
 
         userSettings = [
           [
+            "suspendUntilListsAreLoaded"
+            "true"
+          ]
+          [
             "userFiltersTrusted"
             "true"
           ]
@@ -147,10 +151,8 @@ let
 
   # SERVICES
   extensions.kagi.id = "cdglnehniifkbagbbombnjghhcihifij";
-  extensions.kagi-privacy-pass = {
-    id = "mendokngpagmkejfpmeellpppjgbpdaj";
-    settings.toolbar_pin = "force_pinned";
-  };
+  # Uncomment temporarily for Flash content in `nh os test` sessions.
+  # extensions.ruffle.id = "donbcfbmhbcapadipfkeojnmajbakjdc";
   extensions.keepassxc-browser = {
     id = "oboonakemofpalcgghocfoadofidjkkk";
 
@@ -200,6 +202,9 @@ let
     DeveloperToolsAvailability = 1;
 
     BatterySaverModeAvailability = 0;
+
+    # Always open a clean New Tab page instead of restoring the previous session.
+    RestoreOnStartup = 5;
 
     # BOOKMARKS
     BookmarkBarEnabled = true;
@@ -351,6 +356,57 @@ let
               document.designMode = document.designMode === "on" ? "off" : "on";
 
               ${mkIndication /* js */ ''"Design mode " + document.designMode''}
+            '')
+
+            (mkScriptlet "Selections" /* javascript */ ''
+              let enabler = (window.__forceSelection ??= Object.assign(document.createElement("style"), {
+                textContent: `
+                  *, *::before, *::after { user-select: text !important; }
+                  [data-force-selection-before]::before { content: none !important; }
+                  [data-force-selection-after]::after { content: none !important; }
+                `,
+                stop: (event) => event.stopPropagation(),
+              }));
+
+              if (!enabler.isConnected) {
+                document.head.appendChild(enabler);
+
+                ["copy", "cut", "paste", "selectstart", "contextmenu", "dragstart"].forEach((eventName) => {
+                  document.addEventListener(eventName, enabler.stop, true);
+                });
+
+                /* Generated content (::before/::after) is unselectable,
+                   so replace it with real text nodes and suppress the originals. */
+                document.querySelectorAll("*").forEach((element) => {
+                  [
+                    ["::before", "data-force-selection-before", "afterbegin"],
+                    ["::after", "data-force-selection-after", "beforeend"],
+                  ].forEach(([pseudo, attribute, position]) => {
+                    let content = getComputedStyle(element, pseudo).content.match(/^"(.*)"$/s)?.[1];
+                    if (content == null) return;
+
+                    element.setAttribute(attribute, "");
+                    element.insertAdjacentElement(position, Object.assign(document.createElement("span"), {
+                      className: "force-selection-pseudo",
+                      textContent: content,
+                    }));
+                  });
+                });
+              } else {
+                enabler.remove();
+
+                ["copy", "cut", "paste", "selectstart", "contextmenu", "dragstart"].forEach((eventName) => {
+                  document.removeEventListener(eventName, enabler.stop, true);
+                });
+
+                document.querySelectorAll(".force-selection-pseudo").forEach((span) => span.remove());
+                document.querySelectorAll("[data-force-selection-before], [data-force-selection-after]").forEach((element) => {
+                  element.removeAttribute("data-force-selection-before");
+                  element.removeAttribute("data-force-selection-after");
+                });
+              }
+
+              ${mkIndication /* js */ ''"Selections " + (enabler.isConnected ? "enabled" : "disabled")''}
             '')
           ]
         ))

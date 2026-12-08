@@ -12,6 +12,7 @@
     builders-use-substitutes = true;
     flake-registry = "";
     http-connections = 50;
+    sandbox = true;
     show-trace = true;
     trusted-users = [
       "@wheel"

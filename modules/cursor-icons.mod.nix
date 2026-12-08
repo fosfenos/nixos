@@ -36,13 +36,10 @@ in
       ];
 
       # CURSOR
-      files.".icons/default/index.theme".source = defaultCursor;
-      files.".icons/${cursor.name}".source = "${cursor.package}/share/icons/${cursor.name}";
-
       xdg.data.files."icons/default/index.theme".source = defaultCursor;
       xdg.data.files."icons/${cursor.name}".source = "${cursor.package}/share/icons/${cursor.name}";
 
-      files.".Xresources".text = /* xresources */ ''
+      xdg.config.files."X11/Xresources".text = /* xresources */ ''
         Xcursor.size: ${toString cursor.size}
         Xcursor.theme: ${cursor.name}
       '';
@@ -58,7 +55,7 @@ in
         value.Settings = gtkSettings;
       };
 
-      files.".gtkrc-2.0".text = /* gtkrc */ ''
+      xdg.config.files."gtk-2.0/gtkrc".text = /* gtkrc */ ''
         gtk-cursor-theme-name = "${cursor.name}"
         gtk-cursor-theme-size = ${toString cursor.size}
         gtk-icon-theme-name = "${icons.name}"
@@ -76,7 +73,8 @@ in
         XCURSOR_THEME = cursor.name;
         XCURSOR_SIZE = cursor.size;
 
-        GTK2_RC_FILES = "$HOME/.gtkrc-2.0";
+        XENVIRONMENT = "$HOME/.config/X11/Xresources";
+        GTK2_RC_FILES = "$HOME/.config/gtk-2.0/gtkrc";
       };
 
       programs.dconf.profiles.user.databases = singleton {

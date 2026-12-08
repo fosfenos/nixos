@@ -121,6 +121,15 @@ let
     "gh workflow list*"
     "gh workflow view*"
 
+    "bazel aquery*"
+    "bazel build*"
+    "bazel cquery*"
+    "bazel info*"
+    "bazel query*"
+    "bazel test*"
+    "bazel version*"
+    "buildifier*"
+
     "cargo clippy*"
     "cargo nextest*"
   ];
@@ -129,6 +138,7 @@ let
   allowed.paths = [
     "/etc/profiles"
     "/nix/store"
+    "/run/current-system"
   ];
 
   # Each rule feeds every agent's deny list and the global instructions.
@@ -240,7 +250,7 @@ in
 
   # CLAUDE CODE
   flake.homeModules.claude-code =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       jj = getExe pkgs.jujutsu;
 
@@ -424,95 +434,98 @@ in
       '';
     in
     {
+      environment.sessionVariables.CLAUDE_CONFIG_DIR = "${config.xdg.config.directory}/claude-code";
+
       packages = singleton <| withAgentPath pkgs pkgs.claude-code;
 
-      files.".claude/CLAUDE.md".text = instructions;
+      xdg.config.files."claude-code/CLAUDE.md".text = instructions;
 
-      files.".claude/settings.json".source =
-        (pkgs.formats.json { }).generate "claude-code-settings.json"
-          {
-            "$schema" = "https://json.schemastore.org/claude-code-settings.json";
+      # Copied, not linked: Claude Code rewrites settings.json on changes.
+      xdg.config.files."claude-code/settings.json" = {
+        type = "copy";
+        source = (pkgs.formats.json { }).generate "claude-code-settings.json" {
+          "$schema" = "https://json.schemastore.org/claude-code-settings.json";
 
-            cleanupPeriodDays = 365 * 1000;
+          cleanupPeriodDays = 365 * 1000;
 
-            # Double slash: absolute filesystem path in Claude Code permission rules.
-            permissions.allow =
-              map (command: "Bash(${command})") allowed.commands
-              ++ map (path: "Read(/${path}/**)") allowed.paths
-              ++ [
-                "Glob"
-                "Grep"
-                "LSP"
-                "WebFetch"
-                "WebSearch"
-                "TaskCreate"
-                "TaskUpdate"
-                "TaskGet"
-                "TaskList"
-                "TaskOutput"
-                "TaskStop"
-              ];
-            permissions.deny = concatMap (
-              { commands, ... }: map (command: "Bash(${command})") commands
-            ) forbidden.rules;
+          # Double slash: absolute filesystem path in Claude Code permission rules.
+          permissions.allow =
+            map (command: "Bash(${command})") allowed.commands
+            ++ map (path: "Read(/${path}/**)") allowed.paths
+            ++ [
+              "Glob"
+              "Grep"
+              "LSP"
+              "WebFetch"
+              "WebSearch"
+              "TaskCreate"
+              "TaskUpdate"
+              "TaskGet"
+              "TaskList"
+              "TaskOutput"
+              "TaskStop"
+            ];
+          permissions.deny = concatMap (
+            { commands, ... }: map (command: "Bash(${command})") commands
+          ) forbidden.rules;
 
-            # BETTER
-            alwaysThinkingEnabled = true;
-            env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING = "1";
-            env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1";
-            env.DISABLE_AUTO_COMPACT = "1";
-            env.ENABLE_TOOL_SEARCH = "auto:5";
-            env.MAX_THINKING_TOKENS = "31999";
+          # BETTER
+          alwaysThinkingEnabled = true;
+          env.CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING = "1";
+          env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1";
+          env.DISABLE_AUTO_COMPACT = "1";
+          env.ENABLE_TOOL_SEARCH = "auto:5";
+          env.MAX_THINKING_TOKENS = "31999";
 
-            # LESS
-            skipWebFetchPreflight = true;
-            env.CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1";
-            env.DISABLE_AUTOUPDATER = "1";
-            env.DISABLE_ERROR_REPORTING = "1";
-            env.DISABLE_INSTALLATION_CHECKS = "1";
-            env.DISABLE_TELEMETRY = "1";
+          # LESS
+          skipWebFetchPreflight = true;
+          env.CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1";
+          env.DISABLE_AUTOUPDATER = "1";
+          env.DISABLE_ERROR_REPORTING = "1";
+          env.DISABLE_INSTALLATION_CHECKS = "1";
+          env.DISABLE_TELEMETRY = "1";
 
-            # UNDOCUMENTED
-            env.CLAUDE_BASH_NO_LOGIN = "1";
-            env.CLAUDE_CODE_EAGER_FLUSH = "1";
-            env.CLAUDE_CODE_FORCE_GLOBAL_CACHE = "1";
-            env.CLAUDE_CODE_HIDE_ACCOUNT_INFO = "1";
-            env.CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY = "20";
-            env.CLAUDE_CODE_PLAN_V2_AGENT_COUNT = "5";
-            env.CLAUDE_CODE_PLAN_V2_EXPLORE_AGENT_COUNT = "5";
-            env.ENABLE_MCP_LARGE_OUTPUT_FILES = "1";
+          # UNDOCUMENTED
+          env.CLAUDE_BASH_NO_LOGIN = "1";
+          env.CLAUDE_CODE_EAGER_FLUSH = "1";
+          env.CLAUDE_CODE_FORCE_GLOBAL_CACHE = "1";
+          env.CLAUDE_CODE_HIDE_ACCOUNT_INFO = "1";
+          env.CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY = "20";
+          env.CLAUDE_CODE_PLAN_V2_AGENT_COUNT = "5";
+          env.CLAUDE_CODE_PLAN_V2_EXPLORE_AGENT_COUNT = "5";
+          env.ENABLE_MCP_LARGE_OUTPUT_FILES = "1";
 
-            # TOOLS
-            hooks.WorktreeCreate = singleton {
-              hooks = singleton {
-                type = "command";
-                command = /* bash */ ''${jj} workspace add "$(${getExe pkgs.jq} --raw-output '.name')"'';
-              };
+          # TOOLS
+          hooks.WorktreeCreate = singleton {
+            hooks = singleton {
+              type = "command";
+              command = /* bash */ ''${jj} workspace add "$(${getExe pkgs.jq} --raw-output '.name')"'';
             };
-            hooks.WorktreeRemove = singleton {
-              hooks = singleton {
-                type = "command";
-                command = /* bash */ ''${jj} workspace forget "$(${getExe pkgs.jq} --raw-output '.name')"'';
-              };
-            };
-
-            enabledPlugins."clangd-lsp@claude-plugins-official" = true;
-            enabledPlugins."code-review@claude-plugins-official" = true;
-            enabledPlugins."code-simplifier@claude-plugins-official" = true;
-            enabledPlugins."kotlin-lsp@claude-plugins-official" = true;
-            enabledPlugins."ralph-loop@claude-plugins-official" = true;
-            enabledPlugins."rust-analyzer-lsp@claude-plugins-official" = true;
-
-            # VISUAL
-            attribution.commit = "";
-            attribution.pr = "";
-
-            env.CLAUDE_CODE_DISABLE_TERMINAL_TITLE = "1";
-            env.DISABLE_COST_WARNINGS = "1";
-
-            statusLine.type = "command";
-            statusLine.command = getExe statusLine;
           };
+          hooks.WorktreeRemove = singleton {
+            hooks = singleton {
+              type = "command";
+              command = /* bash */ ''${jj} workspace forget "$(${getExe pkgs.jq} --raw-output '.worktree_path')"'';
+            };
+          };
+
+          enabledPlugins."clangd-lsp@claude-plugins-official" = true;
+          enabledPlugins."code-review@claude-plugins-official" = true;
+          enabledPlugins."code-simplifier@claude-plugins-official" = true;
+          enabledPlugins."ralph-loop@claude-plugins-official" = true;
+          enabledPlugins."rust-analyzer-lsp@claude-plugins-official" = true;
+
+          # VISUAL
+          attribution.commit = "";
+          attribution.pr = "";
+
+          env.CLAUDE_CODE_DISABLE_TERMINAL_TITLE = "1";
+          env.DISABLE_COST_WARNINGS = "1";
+
+          statusLine.type = "command";
+          statusLine.command = getExe statusLine;
+        };
+      };
     };
 
   # AUTOLITH
