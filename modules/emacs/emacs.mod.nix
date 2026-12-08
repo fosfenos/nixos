@@ -62,6 +62,8 @@ in
               pname = "default";
               src = pkgs.writeText "default.el" (
                 /* elisp */ ''
+                  ;;; default.el --- Andi's Emacs configuration -*- lexical-binding: t; -*-
+
                   (defconst andi/theme-mono-font "${font.mono.name}-${toString font.mono.size}")
                   (defconst andi/theme-hl-line "#${colors.base01}")
 
