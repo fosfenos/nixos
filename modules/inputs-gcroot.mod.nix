@@ -1,11 +1,11 @@
 {
   config,
+  inputs,
   lib,
-  self,
   ...
 }:
 let
-  inherit (lib.attrsets) attrValues;
+  inherit (lib.attrsets) attrValues removeAttrs;
   inherit (lib.lists) elem foldl' singleton;
   inherit (lib.trivial) flip;
 
@@ -23,6 +23,6 @@ in
   # never collects them and rebuilds keep working offline.
   flake.nixosModules.desktop = config.flake.nixosModules.inputs-gcroot;
   flake.nixosModules.inputs-gcroot = {
-    system.extraDependencies = collect [ ] self;
+    system.extraDependencies = collect [ ] { inputs = removeAttrs inputs <| singleton "self"; };
   };
 }

@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  inputs,
+  lib,
+  ...
+}:
 let
   inherit (lib.attrsets)
     genAttrs
@@ -12,6 +17,25 @@ let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe;
   inherit (lib.trivial) const flip;
+
+  helix =
+    pkgs:
+    pkgs.callPackage "${inputs.helix}/default.nix" {
+      gitRev = inputs.helix.rev;
+
+      # WORKAROUND: tree-sitter-perl's bundled `src/bsearch.c` defines `void *bsearch(...)`,
+      # which collides with glibc 2.43+'s C23 `_Generic` macro for `bsearch`.
+      grammarOverlays = singleton (
+        _: prev: {
+          perl = prev.perl.overrideAttrs (old: {
+            postPatch = (old.postPatch or "") + /* bash */ ''
+              substituteInPlace src/bsearch.c \
+                --replace-fail 'void *bsearch(' $'#undef bsearch\nvoid *bsearch('
+            '';
+          });
+        }
+      );
+    };
 in
 {
   flake.nixosModules.base = config.flake.nixosModules.editor;
@@ -19,8 +43,8 @@ in
     { pkgs, ... }:
     {
       environment.sessionVariables = {
-        EDITOR = getExe pkgs.helix;
-        VISUAL = getExe pkgs.helix;
+        EDITOR = getExe <| helix pkgs;
+        VISUAL = getExe <| helix pkgs;
       };
     };
 
@@ -35,7 +59,7 @@ in
       toml = pkgs.formats.toml { };
     in
     {
-      packages = singleton pkgs.helix;
+      packages = singleton <| helix pkgs;
 
       xdg.config.files."helix/config.toml" = {
         generator = toml.generate "helix-config.toml";
@@ -236,7 +260,7 @@ in
     {
       xdg.data.files."applications/Helix.desktop".source = pkgs.runCommand "Helix.desktop" { } /* bash */ ''
         {
-          cat ${pkgs.helix}/share/applications/Helix.desktop
+          cat ${helix pkgs}/share/applications/Helix.desktop
           printf '\nNoDisplay=true\n'
         } > "$out"
       '';
