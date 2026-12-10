@@ -22,8 +22,14 @@ in
 
         security.lockKernelModules = true;
 
-        # Loaded at boot so it stays available after module loading is locked.
-        boot.kernelModules = singleton "wireguard";
+        # Loaded at boot so they stay available after module loading is locked
+        # (including USB external drives hotplugged after boot).
+        boot.kernelModules = [
+          "ext4"
+          "uas"
+          "usb_storage"
+          "wireguard"
+        ];
 
         secrets.password.file = ./password.age;
         users.users.root.hashedPasswordFile = config.secrets.password.path;
@@ -35,6 +41,13 @@ in
         services.openssh.sftpFlags = singleton "-u 0002";
 
         fileSystems."/srv/external0" = {
+          device = "/dev/disk/by-uuid/f213d245-9603-439b-9f7a-9bdd42b7120f";
+          fsType = "ext4";
+
+          options = singleton "nofail";
+        };
+
+        fileSystems."/srv/external1" = {
           device = "/dev/disk/by-uuid/cd40d1bb-ddea-4fa2-a7c8-8ca543e2cfa7";
           fsType = "ext4";
 
