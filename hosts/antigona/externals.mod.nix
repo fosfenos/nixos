@@ -1,17 +1,20 @@
 top@{ lib, ... }:
 let
-  inherit (lib.attrsets) listToAttrs nameValuePair;
-  inherit (lib.lists) last singleton;
+  inherit (lib.attrsets) attrNames listToAttrs nameValuePair;
+  inherit (lib.lists) filter last singleton;
+  inherit (lib.strings) hasPrefix removePrefix;
 in
 {
   # Port and host key come from the DNS tree.
   flake.dns.arpa.home.antigona.SYSTEM =
     { config, pkgs, ... }:
     let
+      sibila = top.config.flake.dns.arpa.home.sibila;
+
       mkMount =
         name:
         nameValuePair "/mnt/cornucopia/${name}" {
-          device = "andi@${last top.config.flake.dns.arpa.home.sibila.FQDN}:/srv/${name}";
+          device = "andi@${last sibila.FQDN}:/srv/${name}";
           fsType = "sshfs";
 
           options = [
@@ -33,10 +36,10 @@ in
       system.fsPackages = singleton pkgs.sshfs;
 
       fileSystems =
-        [
-          "external0"
-          "external1"
-        ]
+        sibila.SYSTEM.config.fileSystems
+        |> attrNames
+        |> filter (hasPrefix "/srv/")
+        |> map (removePrefix "/srv/")
         |> map mkMount
         |> listToAttrs;
     };

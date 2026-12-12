@@ -21,10 +21,6 @@
     max-substitution-jobs = 32;
     sandbox = true;
     show-trace = true;
-    trusted-users = [
-      "root"
-      "@wheel"
-    ];
     use-cgroups = true;
     use-xdg-base-directories = true;
     warn-dirty = false;
@@ -73,9 +69,14 @@
 
   inputs.lanzaboote = {
     url = "github:nix-community/lanzaboote/v1.1.0";
+    inputs.crane.follows = "crane";
     inputs.nixpkgs.follows = "nixpkgs";
     inputs.pre-commit.follows = "";
     inputs.rust-overlay.follows = "rust-overlay";
+  };
+
+  inputs.crane = {
+    url = "github:ipetkov/crane";
   };
 
   inputs.rust-overlay = {
@@ -89,8 +90,9 @@
 
   inputs.autolith = {
     url = "github:lambda-symbolics/autolith";
-    inputs.nixpkgs.follows = "nixpkgs";
+    inputs.defingerprinter.inputs.crane.follows = "crane";
     inputs.flake-parts.follows = "flake-parts";
+    inputs.nixpkgs.follows = "nixpkgs";
   };
 
   # Indirection so Nix asks for `pipe-operators` before parsing files that use it.

@@ -1,9 +1,8 @@
 { lib, ... }:
 let
-  inherit (lib.dns) ipv4Subnet;
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
-  inherit (lib.modules) mkAfter;
+  inherit (lib.modules) mkAfter mkForce;
   inherit (lib.strings) concatStringsSep fileContents;
 in
 {
@@ -11,7 +10,6 @@ in
     {
       config,
       pkgs,
-      node,
       ...
     }:
     let
@@ -30,21 +28,36 @@ in
         enable = true;
         wireguardConfigFile = config.secrets.wgConf.path;
 
-        allowedIngress = map ipv4Subnet node.A;
-
         portMappings = singleton {
           from = config.services.qbittorrent.webuiPort;
           to = config.services.qbittorrent.webuiPort;
         };
       };
 
+      # Block all L3 forwarding between interfaces; the WebUI is reached only via
+      # local SSH port forwarding (`ssh -N sibila-qbt`), which uses host OUTPUT -> wg-br.
+      networking.firewall.filterForward = true;
+
       systemd.services.qbittorrent.vpnConfinement = {
         enable = true;
         vpnNamespace = "wg";
       };
 
-      systemd.services.qbittorrent.serviceConfig.SupplementaryGroups = singleton "media";
-      systemd.services.qbittorrent.serviceConfig.UMask = "0002";
+      systemd.services.qbittorrent.serviceConfig = {
+        SupplementaryGroups = singleton "media";
+        UMask = "0002";
+
+        # EXCEPTION: nixpkgs's qbittorrent module sets ProtectSystem="full" and
+        # PrivateTmp=false without mkDefault; tighten them for an internet-facing daemon.
+        ProtectSystem = mkForce "strict";
+        PrivateTmp = mkForce true;
+        ReadWritePaths = [
+          config.services.qbittorrent.profileDir
+          "/srv/external0/downloads"
+        ];
+        NoExecPaths = "/";
+        ExecPaths = singleton "/nix/store";
+      };
       systemd.services.qbittorrent.unitConfig.RequiresMountsFor = "/srv/external0";
 
       services.qbittorrent = {
@@ -79,14 +92,14 @@ in
             # Placeholder: the hash stays out of the store, filled in at start from agenix.
             Password_PBKDF2 = "@PASSWORD_PBKDF2@";
             LocalHostAuth = false;
-            # Every name the other machines reach this one by, from its DNS node.
             # Quoted because QSettings treats an unquoted `;` as an INI comment.
             ServerDomains =
               [
+                "localhost"
+                "127.0.0.1"
                 config.networking.hostName
                 config.networking.fqdn
               ]
-              ++ node.A
               |> concatStringsSep ";"
               |> (domains: ''"${domains}"'');
           };
@@ -100,6 +113,9 @@ in
 
       systemd.services.natpmp-renew = {
         description = "Renew the Proton VPN port forward and point qBittorrent at it";
+
+        after = singleton "qbittorrent.service";
+        requisite = singleton "qbittorrent.service";
 
         environment = {
           QBITTORRENT_WEBUI_PORT = toString config.services.qbittorrent.webuiPort;

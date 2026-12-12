@@ -534,23 +534,39 @@ in
   flake.homeModules.autolith =
     { pkgs, ... }:
     let
-      # WORKAROUND: Upstream's fff-c build does not include libgit2 in buildInputs,
-      # which fails under nixpkgs' rustPlatform (LIBGIT2_NO_VENDOR=1).
       autolith = import "${inputs.autolith}/nix/package.nix" {
-        inherit (inputs.autolith.inputs) crane;
+        inherit (inputs.autolith.inputs) defingerprinter;
         src = inputs.autolith;
 
         pkgs = pkgs // {
-          rustPlatform = pkgs.rustPlatform // {
-            buildRustPackage =
-              args:
-              pkgs.rustPlatform.buildRustPackage (
-                if isAttrs args && args.pname or null == "fff-c" then
-                  args // { buildInputs = (args.buildInputs or [ ]) ++ singleton pkgs.libgit2; }
-                else
-                  args
-              );
+          # WORKAROUND: Upstream strips pkgs.gitMinimal with a postInstall that
+          # removes $out/bin/git-jump, which no longer exists without
+          # perlSupport in newer nixpkgs. Reuse our cached pkgs.gitMinimal
+          # directly instead of rebuilding a stripped copy from source.
+          gitMinimal = pkgs.gitMinimal // {
+            override =
+              _:
+              pkgs.gitMinimal
+              // {
+                overrideAttrs = _: pkgs.gitMinimal;
+              };
           };
+
+          # WORKAROUND: Upstream's fff-c build does not include libgit2 in
+          # buildInputs, which fails under nixpkgs' rustPlatform
+          # (LIBGIT2_NO_VENDOR=1). Wrap callPackage since pkgs.callPackage
+          # closes over the unextended pkgs rather than a shallow override.
+          callPackage =
+            fn: args:
+            let
+              drv = pkgs.callPackage fn args;
+            in
+            if isAttrs drv && drv.pname or null == "fff-c" then
+              drv.overrideAttrs (old: {
+                buildInputs = (old.buildInputs or [ ]) ++ singleton pkgs.libgit2;
+              })
+            else
+              drv;
         };
       };
     in

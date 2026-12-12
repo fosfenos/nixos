@@ -11,13 +11,15 @@ NixOS configuration of two hosts, built with flake-parts and the
 
 ```
 flake.nix          inputs and nixConfig only
-flake.output.nix   mkFlake: extends lib with lib/, imports every **/*.mod.nix
+flake.output.nix   mkFlake: merges sub-flake inputs, extends lib with lib/, imports every **/*.mod.nix
 entities.nix       public keys of people and hosts
 agenix-rules.nix   agenix recipients
-lib/               lib extensions (types.dns.*)
-options/           top-level options: flake.nixosModules, flake.dns, unfree
+lib/               lib extensions (types.dns.*, generators.*, network.*, options.*)
+options/           top-level options: flake.{nixos,home,service}Modules, flake.dns, unfree
 modules/           one file per concern, defining named modules attached to groups
 hosts/<host>/      the host's node in the DNS tree and its own SYSTEM parts
+packages/          development environments and generic rescue ISO / flasher
+services/          modular service primitives (`flake.serviceModules.base`)
 ```
 
 Every Nix file that is not listed under "Exceptions" is a flake-parts module
@@ -82,8 +84,8 @@ else than `base` (`bat`, `regdom`); others read options of their group
 | `server` | SSH server, remote initrd unlock, chrony | sibila |
 
 Two named modules are imported directly: `secureboot` (Lanzaboote) by both
-hosts, and `regdom` (wireless regulatory domain, which machines get through
-`network`) by the rescue ISO (`packages/rescue.mod.nix`).
+hosts, and `regdom` (wireless regulatory domain, which desktops get through
+`wifi`) by the rescue ISO (`packages/rescue.mod.nix`).
 
 `$HOME` is managed by hjem. A feature writes hjem modules into
 `flake.homeModules`, next to its system configuration:
@@ -116,7 +118,10 @@ have the same merged type:
 | --- | --- | --- |
 | `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/ssh.mod.nix` | host keys for `known_hosts` |
 | `SSH_PORT`, `INITRD_SSH_PORT` (derived) | `modules/ssh.mod.nix` | port of the SSH server, or null if the other machines cannot reach it |
+| `BUILDER` | `modules/nix.mod.nix` | `nix.buildMachines` entry; every other machine offloads to it |
 | `PACKAGE`, `SHELL`, `CHECK` | `options/dns-package.mod.nix` | functions of the `perSystem` arguments; projected to `packages.dns`, `devShells.dns` and `checks.dns` |
+| `BAZEL` | `options/dns-bazel.mod.nix` | per-node Bazel 9 devShell and `buildifier` formatting check |
+| `RUST` | `options/dns-rust.mod.nix` | per-node Rust crate package, devShell, clippy, nextest and formatting checks |
 
 Actions on a machine are children of its node with a `PACKAGE`, defined by the
 concern for every node with a `SYSTEM`, and its `CHECK` is its toplevel, so
@@ -136,7 +141,8 @@ nix run .#dns.arpa.home.antigona.rollback                 # pick the generation
 nix run .#dns.arpa.home.sibila.rollback -- 42 --mode boot
 nix run .#dns.arpa.home.sibila.keys                       # on sibila: pack its keys for install
 nix run .#dns.arpa.home.sibila.install -- <keys>          # as root on the target, from a live ISO: formats the disks
-nix flake check                                           # builds every machine
+nix run .#flash-rescue -- <device>                        # writes the rescue ISO to a USB stick, preserving its `keys` partition
+nix flake check                                           # builds every machine, rescue toplevel, and formatting check
 ```
 
 `nh os switch` keeps working: `nixosConfigurations` holds every `SYSTEM`.
@@ -157,7 +163,7 @@ generated from the tree (`modules/dns.mod.nix` for `/etc/hosts`, `modules/ssh.mo
 ## Development environments
 
 The essentials of each language are packages of this flake
-(`packages/environments.mod.nix`): `clang`, `haskell`, `lua`, `python`,
+(`packages/environments.mod.nix`): `bazel`, `clang`, `haskell`, `lua`, `python`,
 `racket`, `rust`. They are the single source of every project's toolchain,
 pinned by this flake's `flake.lock`. Libraries and crates are not part of them:
 the project manages those in its own manifest and lock (`Cargo.lock`, `.cabal`,
@@ -192,6 +198,7 @@ Files that are not auto-imported modules:
 | File | Why |
 | --- | --- |
 | `flake.nix`, `flake.output.nix` | entry points; the indirection lets Nix ask for `pipe-operators` before parsing files that use it |
+| `modules/editor/flake.{nix,lock}` | sub-flake for the `helix` input, auto-merged by `flake.output.nix`; update separately with `nix flake update --flake ./modules/editor` |
 | `entities.nix` | plain data, also read by the agenix CLI through `agenix-rules.nix` |
 | `agenix-rules.nix` | agenix recipients file, read by the agenix CLI |
 | `lib/*.nix` | `lib` extensions (`final: prev: { ... }`), merged by `flake.output.nix` |
@@ -207,3 +214,8 @@ Deliberate deviations from the style rules:
 - `modules/ssh.mod.nix` uses `mkForce` on `boot.initrd.systemd.services.sshd.preStart`
   and `boot.initrd.secrets`: the initrd host key is read directly from the ESP at
   boot instead of being copied into the initrd image.
+- `hosts/sibila/qbittorrent.mod.nix` uses `mkForce` on
+  `systemd.services.qbittorrent.serviceConfig.{ProtectSystem,PrivateTmp}`:
+  overrides nixpkgs's `"full"` and `false` (declared without `mkDefault`) to
+  keep the internet-facing daemon under `ProtectSystem = "strict"` and
+  `PrivateTmp = true`.

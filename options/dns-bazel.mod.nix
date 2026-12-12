@@ -247,9 +247,9 @@ in
         check.bazel-fmt.CHECK =
           { pkgs, ... }:
           pkgs.runCommand "check.${config.check.bazel-fmt.HOSTNAME}" { } /* bash */ ''
-            files=(${dirOf config.BAZEL.buildFile})
+            files=("${dirOf config.BAZEL.buildFile}")
             for root_file in BUILD.bazel MODULE.bazel REPO.bazel; do
-              if [[ -f ${self}/$root_file ]]; then
+              if [[ -f "${self}/$root_file" ]]; then
                 files+=("${self}/$root_file")
               fi
             done

@@ -1,6 +1,5 @@
 { config, lib, ... }:
 let
-  inherit (lib.lists) singleton;
   inherit (lib.modules) mkDefault;
 in
 {
@@ -12,7 +11,5 @@ in
     # No kernel command line editing from the boot menu.
     boot.loader.systemd-boot.editor = false;
     boot.loader.efi.canTouchEfiVariables = true;
-
-    boot.kernelParams = singleton "pci=noaer";
   };
 }

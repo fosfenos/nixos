@@ -1,5 +1,6 @@
 { config, lib, ... }:
 let
+  inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
 in
 {
@@ -10,6 +11,11 @@ in
       stat = getExe' pkgs.coreutils "stat";
     in
     {
+      assertions = singleton {
+        assertion = config.programs.nh.flake != null;
+        message = "`direnv` requires `programs.nh.flake` to locate the system flake.";
+      };
+
       # Also installs the nushell `pre_prompt` hook (`enableNushellIntegration`).
       programs.direnv = {
         enable = true;
@@ -22,6 +28,7 @@ in
             local flake=${config.programs.nh.flake}
             local link=.direnv/environment-$name
             local sources=(
+              "$flake/flake.nix"
               "$flake/flake.lock"
               "$flake/lib/generators.nix"
               "$flake/options/dns-bazel.mod.nix"
@@ -31,7 +38,7 @@ in
             watch_file "''${sources[@]}"
 
             local built=0
-            [[ -L $link ]] && built=$(${stat} --format=%Y "$link")
+            [[ -e $link ]] && built=$(${stat} --format=%Y "$link")
 
             local source
             for source in "''${sources[@]}"; do

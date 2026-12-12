@@ -19,8 +19,6 @@ in
       playerctl = getExe pkgs.playerctl;
     in
     {
-      users.users.andi.extraGroups = singleton "audio";
-
       security.rtkit.enable = true;
 
       services.pipewire = {

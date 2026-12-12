@@ -89,6 +89,9 @@ in
     {
       packages.rescue = top.config.flake.nixosConfigurations.rescue.config.system.build.isoImage;
 
+      # Toplevel only: catches configuration regressions without compressing the full ISO on every check.
+      checks.rescue = top.config.flake.nixosConfigurations.rescue.config.system.build.toplevel;
+
       packages.flash-rescue =
         let
           inherit (pkgs) util-linux;

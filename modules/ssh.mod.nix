@@ -240,6 +240,8 @@ in
                 {
                   IdentitiesOnly = true;
                   IdentityFile = "~/.ssh/andi";
+                  ControlMaster = false;
+                  ControlPersist = false;
                 };
             }
           )
@@ -266,8 +268,6 @@ in
   config.flake.nixosModules.ssh-server =
     { config, ... }:
     {
-      programs.mosh.enable = true;
-
       fileSystems."/boot".neededForBoot = true;
 
       services.openssh = {
@@ -279,6 +279,14 @@ in
             "SHELLS"
             "COLORTERM"
           ];
+          AllowAgentForwarding = false;
+          AllowTcpForwarding = "local";
+          AllowUsers = [
+            "root"
+            "andi"
+          ];
+          LoginGraceTime = 30;
+          MaxAuthTries = 3;
         };
       };
 

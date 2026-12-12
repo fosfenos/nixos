@@ -296,7 +296,7 @@ Declared by concerns through `mkSubmoduleOption`:
 | --- | --- | --- |
 | `SSH_HOST_KEY`, `INITRD_SSH_HOST_KEY` | `modules/ssh.mod.nix` | Host public keys, from `entities.nix` |
 | `SSH_PORT`, `INITRD_SSH_PORT` | `modules/ssh.mod.nix` | readOnly: port of the (initrd) SSH server, null unless the machine has an `A` record, the matching key and the server enabled; the single reachability criterion for `known_hosts`, SSH configs and builders |
-| `BUILDER` | `modules/builder.mod.nix` | `nullOr` a `nix.buildMachines` entry (`hostName` defaults to `HOSTNAME`); every other machine offloads to it. Requires `SYSTEM`: a builder is trusted, so it must be a machine of this flake |
+| `BUILDER` | `modules/nix.mod.nix` | `nullOr` a `nix.buildMachines` entry (`hostName` defaults to `HOSTNAME`); every other machine offloads to it. Requires `SYSTEM`: a builder is trusted, so it must be a machine of this flake |
 | `PACKAGE`, `SHELL`, `CHECK` | `options/dns-package.mod.nix` | Functions of the `perSystem` arguments, folded into `packages.dns`, `devShells.dns` and `checks.dns` (each check links those of its descendants). A machine's `CHECK` is its toplevel, on its own platform |
 
 Action nodes, defined for every node with a `SYSTEM` (each a `PACKAGE`):
@@ -309,7 +309,7 @@ Action nodes, defined for every node with a `SYSTEM` (each a `PACKAGE`):
 | `keys` | `modules/install.mod.nix` | Packs the state `install` reads into an encrypted bundle |
 
 The per-host `IMAGE` was replaced by the generic rescue ISO
-(`nixosConfigurations.rescue`, `modules/iso.mod.nix`).
+(`nixosConfigurations.rescue`, `packages/rescue.mod.nix`, with its toplevel checked by `checks.rescue`).
 
 Usage:
 
@@ -345,7 +345,7 @@ the freeform children, through `_CHILDREN` (`lib.dns.foldTree`,
 { config, ... }:
 {
   flake.dns.arpa.home.sibila = {
-    A = "192.168.100.143";
+    A = "192.168.0.250";
     SSH_HOST_KEY = (import ../../entities.nix).hosts.sibila;
 
     SYSTEM.imports = [
@@ -473,7 +473,9 @@ CHIP-8 SDL frontend) keep a `devShell` in **their own** flake.
 
 ### 7.4 TODO: Bazel with toolchains and rule sets owned by Nix
 
-Status: **OPEN**, not started. Start it only when a real Bazel project exists;
+Status: **OPEN** for full Nix-owned BCR closure (not started); curated Bazel 9 rc
+defaults and per-node `BAZEL` shells already exist in `options/dns-bazel.mod.nix` and
+`packages/environments.mod.nix`. Start the BCR closure work only when a real Bazel project exists;
 most of the design below can only be validated against one. Origin: the
 HSVSphere/sin-ack discussion (December 2026) and a draft design
 (`bazel-toolchains-nix.md`, outside the repository) reviewed against this
@@ -821,7 +823,6 @@ merge into `main`.
 | `/home` | one subvolume for all of `/home` · one subvolume per selected user directory (needs tmpfiles for ownership) | one subvolume for `/home`; narrow later if desired | phase 7 |
 | `machine-id` | persist `/var/lib/systemd` + fixed `machine-id` · new id each boot | fixed `machine-id` (stable journal identity) | phase 7 |
 | sibila compression | `zstd:9` (ncc default) · `lz4` foreground + `zstd:9` background | `lz4` + background `zstd:9` | phase 7 |
-| sibila services | keep Jellyfin + Samba · storage + seedbox only | owner is evaluating removal | any |
 | Bazel (§7.4) | none · Nix-owned `nix_<lang>` modules + pinned BCR closure + shared PATH-scanning `bazel` wrapper | none until a real Bazel project exists; then the latter | first Bazel project |
 
 ---

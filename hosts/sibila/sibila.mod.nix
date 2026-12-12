@@ -70,7 +70,7 @@ in
               format = "vfat";
               mountpoint = "/boot";
               mountOptions = [
-                "fmask=0077"
+                "fmask=0177"
                 "dmask=0077"
               ];
             };

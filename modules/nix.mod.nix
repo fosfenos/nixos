@@ -48,7 +48,12 @@ in
 
   config.flake.nixosModules.base = top.config.flake.nixosModules.nix;
   config.flake.nixosModules.nix =
-    { config, pkgs, ... }:
+    {
+      config,
+      node,
+      pkgs,
+      ...
+    }:
     {
       programs.nh = {
         enable = true;
@@ -69,7 +74,8 @@ in
 
       nix.distributedBuilds = config.nix.buildMachines != [ ];
       nix.buildMachines =
-        self.dns |> concatMapTree ({ BUILDER, ... }: optional (BUILDER != null) BUILDER);
+        self.dns
+        |> concatMapTree ({ BUILDER, FQDN, ... }: optional (BUILDER != null && FQDN != node.FQDN) BUILDER);
 
       nix.registry =
         filterAttrs (const <| isType "flake") inputs // { default = inputs.nixpkgs; }
@@ -77,7 +83,7 @@ in
 
       nix.nixPath = config.nix.registry |> mapAttrsToList (name: const "${name}=flake:${name}");
 
-      systemd.tmpfiles.rules = singleton "d /nix/tmp 0755 root root -";
+      systemd.tmpfiles.rules = singleton "D /nix/tmp 0755 root root -";
 
       system.disableInstallerTools = true;
 
@@ -95,6 +101,8 @@ in
       nix = getExe config.nix.package;
     in
     {
+      nix.settings.trusted-users = singleton "@wheel";
+
       environment.systemPackages = [
         pkgs.nix-index
         pkgs.nix-output-monitor

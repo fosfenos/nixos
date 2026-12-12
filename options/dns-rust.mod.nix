@@ -83,7 +83,7 @@ in
       buildCrate =
         { pkgs, ... }:
         extra:
-        pkgs.rustPlatform.buildRustPackage (
+        (pkgs.rustPlatform.buildRustPackage (
           {
             pname = package.name;
             inherit (package) version;
@@ -92,7 +92,8 @@ in
             cargoLock.lockFile = config.RUST.source + "/Cargo.lock";
           }
           // extra
-        );
+        )).overrideAttrs
+          config.RUST.overrideAttrs;
     in
     {
       options.RUST = mkOption {
@@ -115,15 +116,14 @@ in
       };
 
       config = mkIf (options.RUST.value != null) {
-        PACKAGE = args: (buildCrate args { doCheck = false; }).overrideAttrs config.RUST.overrideAttrs;
+        PACKAGE = args: buildCrate args { doCheck = false; };
 
         debug.PACKAGE =
           args:
-          (buildCrate args {
+          buildCrate args {
             buildType = "debug";
             doCheck = false;
-          }).overrideAttrs
-            config.RUST.overrideAttrs;
+          };
 
         rustfmt.PACKAGE =
           { pkgs, ... }:
@@ -150,7 +150,12 @@ in
 
         check.package.CHECK = config.PACKAGE;
 
-        check.test.CHECK = args: buildCrate args { doCheck = true; };
+        check.test.CHECK =
+          args:
+          buildCrate args {
+            doCheck = true;
+            useNextest = true;
+          };
 
         check.clippy.CHECK =
           { pkgs, ... }@args:

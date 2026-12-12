@@ -42,6 +42,28 @@
 
       # Require CAP_BPF to use bpf.
       "kernel.unprivileged_bpf_disabled" = 1;
+
+      # Reject ICMP redirects and source-routed packets.
+      "net.ipv4.conf.all.accept_redirects" = false;
+      "net.ipv4.conf.default.accept_redirects" = false;
+      "net.ipv4.conf.all.secure_redirects" = false;
+      "net.ipv4.conf.default.secure_redirects" = false;
+      "net.ipv4.conf.all.send_redirects" = false;
+      "net.ipv4.conf.default.send_redirects" = false;
+      "net.ipv4.conf.all.accept_source_route" = false;
+      "net.ipv4.conf.default.accept_source_route" = false;
+
+      "net.ipv6.conf.all.accept_redirects" = false;
+      "net.ipv6.conf.default.accept_redirects" = false;
+      "net.ipv6.conf.all.accept_source_route" = false;
+      "net.ipv6.conf.default.accept_source_route" = false;
+
+      # Loose reverse-path filtering (compatible with asymmetric VPN namespaces).
+      "net.ipv4.conf.all.rp_filter" = 2;
+      "net.ipv4.conf.default.rp_filter" = 2;
+
+      # SYN flood protection.
+      "net.ipv4.tcp_syncookies" = true;
     };
 
     # https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html

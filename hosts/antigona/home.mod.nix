@@ -1,12 +1,29 @@
-{ lib, ... }:
+top@{ lib, ... }:
 let
   inherit (lib.lists) singleton;
 in
 {
   flake.dns.arpa.home.antigona.SYSTEM =
     { config, ... }:
+    let
+      sibila = top.config.flake.dns.arpa.home.sibila;
+      qbtPort = toString sibila.SYSTEM.config.services.qbittorrent.webuiPort;
+    in
     {
       wallpaper = "${config.home.directory}/cornucopia/pictures/wallpapers/utena2.jpg";
+
+      # Encrypted local tunnel to sibila's qBittorrent WebUI (`ssh -N sibila-qbt`).
+      home.xdg.config.files."ssh/config".value.Host."sibila-qbt" = {
+        HostName = sibila.HOSTNAME;
+        Port = sibila.SSH_PORT;
+        User = "andi";
+        IdentitiesOnly = true;
+        IdentityFile = "~/.ssh/andi";
+        ControlMaster = false;
+        ControlPersist = false;
+        LocalForward = "127.0.0.1:${qbtPort} ${sibila.SYSTEM.config.vpnNamespaces.wg.namespaceAddress}:${qbtPort}";
+        RequestTTY = false;
+      };
 
       home.xdg.config.files."user-dirs.dirs".value = {
         XDG_DOCUMENTS_DIR = "${config.home.directory}/cornucopia/documents";

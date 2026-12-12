@@ -48,16 +48,22 @@ in
               ${system.system.build.diskoScript}
 
               # Only the private key is kept; the public half is derived from it.
-              def install-key [source: path, target: path] {
+              # On FAT32 (ESP), permissions come from the mount mask (`fmask=0177`),
+              # so avoid `install --mode`, whose `chmod` fails with EPERM without `quiet`.
+              def install-key [source: path, target: path, --esp] {
                 mkdir ($target | path dirname)
-                ^${install} --mode=0600 $source $target
+                if $esp {
+                  ^${cp} $source $target
+                } else {
+                  ^${install} --mode=0600 $source $target
+                }
                 ^${ssh-keygen} -y -f $target | save --force ($target + ".pub")
               }
 
               install-key ($keys | path join ($identity | path basename)) ("/mnt" + $identity)
 
               ${optionalString initrdSsh /* nu */ ''
-                install-key ($keys | path join initrd_ssh_host_ed25519_key) "/mnt/boot${
+                install-key --esp ($keys | path join initrd_ssh_host_ed25519_key) "/mnt/boot${
                   removePrefix "/esp" <| head system.boot.initrd.network.ssh.hostKeys
                 }"
               ''}
