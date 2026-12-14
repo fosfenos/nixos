@@ -31,8 +31,10 @@ in
           requisite = singleton "graphical-session.target";
           wantedBy = singleton "niri.service";
 
+          unitConfig.ConditionPathExists = config.wallpaper;
+
           serviceConfig = {
-            ExecStart = "${getExe pkgs.swaybg} -i ${config.wallpaper} -m fill";
+            ExecStart = "${getExe pkgs.swaybg} --image ${config.wallpaper} --mode fill";
             Restart = "on-failure";
           };
         };

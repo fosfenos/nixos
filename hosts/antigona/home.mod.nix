@@ -44,6 +44,13 @@ in
         unitConfig.RequiresMountsFor = singleton "${config.home.directory}/cornucopia";
       };
 
+      # The wallpaper lives on the same nofail bind mount; if graphical-session
+      # starts before the mount finishes, re-trigger swaybg once it is mounted.
+      systemd.user.services.swaybg = {
+        after = singleton "home-andi-cornucopia.mount";
+        wantedBy = singleton "home-andi-cornucopia.mount";
+      };
+
       programs.niri.settings = {
         layout.gaps = 8;
         layout.struts = {
