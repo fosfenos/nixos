@@ -355,7 +355,7 @@ in
 
         signing.backend = "ssh";
         signing.behavior = "drop"; # To not error on leftover signatures from the past.
-        signing.key = "${config.directory}/.ssh/sibila-git.pub";
+        signing.key = "${config.directory}/.ssh/andi-git.pub";
       };
     };
 
