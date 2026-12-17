@@ -1,6 +1,12 @@
 final: prev:
 let
-  inherit (prev.strings) hasInfix hasPrefix match;
+  inherit (prev) hashString;
+  inherit (prev.strings)
+    hasInfix
+    hasPrefix
+    match
+    substring
+    ;
 in
 {
   network = {
@@ -17,5 +23,13 @@ in
     isSocketAddressV4 = address: !hasPrefix "[" address;
 
     familyOf = address: if match "\\[.*|.*:.*:.*" address != null then "v6" else "v4";
+
+    # Deterministic IPv6 Unique Local Address `/48` prefix derived from a name.
+    ula =
+      string:
+      let
+        hash = hashString "sha256" string;
+      in
+      "fd${substring 0 2 hash}:${substring 2 4 hash}:${substring 6 4 hash}";
   };
 }

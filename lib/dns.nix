@@ -4,6 +4,7 @@ let
   inherit (prev.lists)
     all
     concatLists
+    reverseList
     singleton
     take
     ;
@@ -53,7 +54,10 @@ in
       hostname = strMatching "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*";
 
       # Root first: `sibila.home.arpa` is `[ "arpa" "home" "sibila" ]`.
-      name = listOf final.types.dns.label;
+      # Eagerly checks elements so `coercedTo name singleton (listOf name)` does not wrap a list of names.
+      name = addCheck (listOf final.types.dns.label) (all final.types.dns.label.check) // {
+        render = labels: "${labels |> reverseList |> concatStringsSep "."}.";
+      };
 
       rrset = elemType: coercedTo elemType singleton (listOf elemType);
 

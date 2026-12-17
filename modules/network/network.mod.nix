@@ -1,7 +1,6 @@
 top@{ lib, ... }:
 let
   inherit (lib.lists) singleton;
-  inherit (lib.modules) mkForce;
 in
 {
   flake.nixosModules.base = top.config.flake.nixosModules.network;
@@ -13,26 +12,9 @@ in
     networking.networkmanager = {
       enable = true;
 
-      # EXCEPTION: overrides resolved.nix's "systemd-resolved" so DHCP-provided
-      # DNS never reaches resolved; every lookup goes through the global DoT servers.
-      dns = mkForce "none";
+      # `/etc/resolv.conf` is managed statically by the local Hickory resolver.
+      dns = "none";
     };
-
-    services.resolved = {
-      enable = true;
-
-      settings.Resolve = {
-        # Fail closed: never fall back to plaintext DNS.
-        DNSOverTLS = "true";
-        # Route every lookup through the global servers below, not the DHCP-provided ones.
-        Domains = singleton "~.";
-      };
-    };
-
-    networking.nameservers = [
-      "1.1.1.2#security.cloudflare-dns.com"
-      "1.0.0.2#security.cloudflare-dns.com"
-    ];
 
     networking.nftables.enable = true;
   };

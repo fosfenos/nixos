@@ -9,12 +9,14 @@ let
   inherit (flake-parts-lib) mkTransposedPerSystemModule;
   inherit (lib.attrsets)
     attrNames
+    attrValues
     mapAttrs
     removeAttrs
     unionOfDisjoint
     ;
   inherit (lib.dns) concatMapTree foldTree;
   inherit (lib.lists)
+    concatLists
     drop
     foldl'
     init
@@ -26,9 +28,9 @@ let
     ;
   inherit (lib.options) getChildOptions mkOption mkSubmoduleOption;
   inherit (lib.strings)
+    concatLines
     concatStringsSep
     escape
-    hasInfix
     stringLength
     ;
   inherit (lib.trivial)
@@ -36,14 +38,19 @@ let
     isFunction
     mapNullable
     throwIf
+    warnIf
     ;
   inherit (lib.types)
+    addCheck
+    coercedTo
     deferredModule
+    ints
     lazyAttrsOf
     listOf
     nullOr
     raw
     str
+    submodule
     ;
   inherit (lib.types.dns)
     children
@@ -53,6 +60,16 @@ let
     name
     rrset
     ;
+
+  # An empty list means no records, not a single root name.
+  rrsetName =
+    coercedTo (
+      addCheck raw (value: value != [ ] && name.check value)
+      // {
+        inherit (name) description;
+      }
+    ) singleton
+    <| listOf name;
 in
 {
   # Every other field is declared by the concern that uses it, with its own
@@ -94,6 +111,63 @@ in
             type = rrset str;
             default = [ ];
             description = "Text records of this name.";
+          };
+
+          options.NS = mkOption {
+            type = rrsetName;
+            default = [ ];
+            description = "Name server records of this name, as root-first label paths.";
+          };
+
+          options.PTR = mkOption {
+            type = rrsetName;
+            default = [ ];
+            description = "Pointer records of this name, as root-first label paths.";
+          };
+
+          options.SOA = mkOption {
+            type =
+              nullOr
+              <| submodule {
+                options = {
+                  mname = mkOption {
+                    type = name;
+                    description = "Primary nameserver of this zone.";
+                  };
+
+                  rname = mkOption {
+                    type = name;
+                    description = "Mailbox of the person responsible for this zone.";
+                  };
+
+                  serial = mkOption {
+                    type = ints.u32;
+                    description = "Zone serial number (YYYYMMDDnn).";
+                  };
+
+                  refresh = mkOption {
+                    type = str;
+                    description = "Time interval before the zone should be refreshed.";
+                  };
+
+                  retry = mkOption {
+                    type = str;
+                    description = "Time interval before a failed refresh should be retried.";
+                  };
+
+                  expire = mkOption {
+                    type = str;
+                    description = "Upper limit before the zone is no longer authoritative.";
+                  };
+
+                  minimum = mkOption {
+                    type = str;
+                    description = "Minimum / negative-cache TTL of the zone.";
+                  };
+                };
+              };
+            default = null;
+            description = "Start of authority record for this zone.";
           };
 
           # MACHINE
@@ -146,17 +220,23 @@ in
             readOnly = true;
             default =
               (
-                map (address: "${owner} IN A ${address}") config.A
-                ++ map (address: "${owner} IN AAAA ${address}") config.AAAA
-                ++ optional (config.CNAME != null) "${owner} IN CNAME ${config.CNAME}."
+                optional (config.SOA != null) (
+                  let
+                    inherit (config) SOA;
+                  in
+                  "${owner} 1h IN SOA ${name.render SOA.mname} ${name.render SOA.rname} ${toString SOA.serial} ${SOA.refresh} ${SOA.retry} ${SOA.expire} ${SOA.minimum}"
+                )
+                ++ map (ns: "${owner} 1h IN NS ${name.render ns}") config.NS
+                ++ map (address: "${owner} 1h IN A ${address}") config.A
+                ++ map (address: "${owner} 1h IN AAAA ${address}") config.AAAA
+                ++ optional (config.CNAME != null) "${owner} 1h IN CNAME ${config.CNAME}."
+                ++ map (target: "${owner} 1h IN PTR ${name.render target}") config.PTR
                 ++ map (
                   text:
-                  ''${owner} IN TXT "${escape [ ''"'' "\\" ] text}"''
+                  ''${owner} 1h IN TXT "${escape [ ''"'' "\\" ] text}"''
                   |> throwIf (
                     stringLength text > 255
                   ) "A TXT record of `${config.HOSTNAME}` is longer than 255 bytes."
-                  # unbound's `local-data` wraps the record in single quotes.
-                  |> throwIf (hasInfix "'" text) "A TXT record of `${config.HOSTNAME}` contains a single quote."
                 ) config.TXT
               )
               |> (
@@ -166,6 +246,32 @@ in
                 ) "`${config.HOSTNAME}` has a CNAME next to other records." records
               );
             description = "Zone-file lines of the records of this name.";
+          };
+
+          options.ZONE_RECORDS_RENDERED = mkOption {
+            type = str;
+            readOnly = true;
+            default =
+              let
+                walk =
+                  currentNode:
+                  currentNode.RECORDS
+                  ++ (
+                    currentNode._CHILDREN
+                    |> attrValues
+                    |> map (child: if child.SOA == null then walk child else [ ])
+                    |> concatLists
+                  );
+              in
+              walk config
+              |> warnIf (
+                config.SOA == null
+              ) "records of zone '${name.render config.FQDN}' which does not declare an authority were evaluated"
+              |> throwIf (
+                config.SOA != null && config.NS == [ ]
+              ) "zone '${name.render config.FQDN}' declares a SOA but no NS records."
+              |> concatLines;
+            description = "The BIND zone file body for this zone.";
           };
 
           options._CHILDREN = mkOption {
