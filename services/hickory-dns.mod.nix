@@ -378,6 +378,59 @@ in
                 defaultText = literalExpression "[ ]";
                 description = "Networks allowed to access the server.";
               };
+
+              udp_socket = mkOption {
+                type =
+                  nullOr
+                  <| submodule {
+                    options = {
+                      recv_buffer_size = mkOption {
+                        type = nullOr ints.unsigned;
+                        default = null;
+                        description = "UDP socket receive buffer size in bytes.";
+                      };
+
+                      send_buffer_size = mkOption {
+                        type = nullOr ints.unsigned;
+                        default = null;
+                        description = "UDP socket send buffer size in bytes.";
+                      };
+
+                      sockets = mkOption {
+                        type = nullOr ints.positive;
+                        default = null;
+                        defaultText = literalExpression "1";
+                        description = "Number of UDP sockets (with `SO_REUSEPORT`) to create per listen address.";
+                      };
+                    };
+                  };
+                default = null;
+                description = "UDP socket configuration options.";
+              };
+
+              tcp_socket = mkOption {
+                type =
+                  nullOr
+                  <| submodule {
+                    options = {
+                      listen_backlog = mkOption {
+                        type = nullOr ints.unsigned;
+                        default = null;
+                        defaultText = literalExpression "128";
+                        description = "TCP listen backlog size.";
+                      };
+
+                      response_buffer_size = mkOption {
+                        type = nullOr ints.unsigned;
+                        default = null;
+                        defaultText = literalExpression "32";
+                        description = "Maximum number of queued DNS responses per TCP connection.";
+                      };
+                    };
+                  };
+                default = null;
+                description = "TCP socket configuration options.";
+              };
             };
           };
         };

@@ -1,10 +1,17 @@
 top@{ lib, ... }:
 let
+  inherit (lib.attrsets) getAttr;
   inherit (lib.lists) singleton;
+  inherit (lib.modules) mkIf;
+  inherit (lib.network) mac;
+  inherit (lib.options) mkOption;
+  inherit (lib.types) enum;
 in
 {
   flake.nixosModules.base = top.config.flake.nixosModules.network;
   flake.nixosModules.network = {
+    imports = singleton top.config.flake.nixosModules.mac;
+
     users.users.andi.extraGroups = singleton "networkmanager";
 
     networking.dhcpcd.enable = false;
@@ -18,6 +25,61 @@ in
 
     networking.nftables.enable = true;
   };
+
+  # MAC POLICY
+  flake.nixosModules.mac =
+    { config, ... }:
+    let
+      ethernetMac = mac "${config.networking.hostName}/ethernet";
+    in
+    {
+      options.networking.macPolicy = mkOption {
+        type = enum [
+          "hardware"
+          "random"
+          "hostname"
+        ];
+        default = "hostname";
+        description = ''
+          How interface MAC addresses are assigned:
+
+          - `hardware`: use the permanent hardware MAC.
+          - `random`: randomize per connection (or per network on iwd).
+          - `hostname`: a stable locally-administered MAC deterministically derived from the hostname.
+        '';
+      };
+
+      config = {
+        networking.networkmanager.ethernet.macAddress = getAttr config.networking.macPolicy {
+          hardware = "permanent";
+          random = "random";
+          hostname = ethernetMac;
+        };
+
+        networking.networkmanager.wifi.macAddress = getAttr config.networking.macPolicy {
+          hardware = "permanent";
+          random = "random";
+          hostname = mac "${config.networking.hostName}/wifi";
+        };
+
+        # Keep stage 1 and stage 2 on the same MAC so DHCP lease renewal stays consistent.
+        boot.initrd.systemd.network.networks."10-wired".linkConfig.MACAddress = mkIf (
+          config.networking.macPolicy == "hostname" && config.boot.initrd.systemd.network.enable
+        ) ethernetMac;
+
+        # NetworkManager's iwd backend currently ignores `wifi.macAddress`.
+        networking.wireless.iwd.settings.General.AddressRandomization =
+          mkIf config.networking.wireless.iwd.enable
+          <| getAttr config.networking.macPolicy {
+            hardware = "disabled";
+            random = "network";
+            hostname = "disabled";
+          };
+
+        networking.wireless.iwd.settings.General.AddressRandomizationRange =
+          mkIf config.networking.wireless.iwd.enable "full";
+      };
+    };
 
   # WIFI
   # Wired-only servers omit this module, avoiding iwd and Wi-Fi credentials on them.

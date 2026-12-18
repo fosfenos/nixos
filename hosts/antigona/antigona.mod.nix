@@ -4,6 +4,7 @@ let
 in
 {
   flake.dns.arpa.home.antigona = {
+    A = "192.168.0.249";
     SSH_HOST_KEY = (import ../../entities.nix).hosts.antigona;
 
     SYSTEM =

@@ -1,12 +1,16 @@
 final: prev:
 let
   inherit (prev) hashString;
+  inherit (prev.lists) elemAt range singleton;
   inherit (prev.strings)
+    concatStringsSep
     hasInfix
     hasPrefix
     match
+    stringLength
     substring
     ;
+  inherit (prev.trivial) fromHexString mod;
 in
 {
   network = {
@@ -23,6 +27,37 @@ in
     isSocketAddressV4 = address: !hasPrefix "[" address;
 
     familyOf = address: if match "\\[.*|.*:.*:.*" address != null then "v6" else "v4";
+
+    # Deterministic locally-administered unicast MAC address derived from a name.
+    mac =
+      string:
+      let
+        # Per-flake salt isolating derived MAC addresses from other configurations
+        # using this function. Regenerate randomly (e.g. from `/dev/urandom`) if copied.
+        namespaceSalt = "TUjbOjLKlwykqrStrkvOZCnckD1gTYz37cqxx2cy8ipfbZwGPkPXc99HqpuiTGp";
+
+        hash =
+          assert stringLength namespaceSalt == 63;
+          hashString "sha256" (namespaceSalt + string);
+
+        head =
+          substring 0 1 hash
+          + (
+            substring 1 1 hash
+            |> fromHexString
+            |> (n: mod n 4)
+            |> elemAt [
+              # Locally-administered (bit 1 = 1) and unicast (bit 0 = 0).
+              "2"
+              "6"
+              "a"
+              "e"
+            ]
+          );
+
+        tail = range 1 5 |> map (i: substring (i * 2) 2 hash);
+      in
+      singleton head ++ tail |> concatStringsSep ":";
 
     # Deterministic IPv6 Unique Local Address `/48` prefix derived from a name.
     ula =

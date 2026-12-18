@@ -18,14 +18,18 @@ in
           inputs.vpn-confinement.nixosModules.default
         ];
 
-        boot.initrd.availableKernelModules = singleton "r8169";
+        boot.initrd.availableKernelModules = [
+          "r8152"
+          "r8169"
+        ];
 
         security.lockKernelModules = true;
 
         # Loaded at boot so they stay available after module loading is locked
-        # (including USB external drives hotplugged after boot).
+        # (including USB Ethernet and external drives hotplugged after boot).
         boot.kernelModules = [
           "ext4"
+          "r8152"
           "uas"
           "usb_storage"
           "wireguard"
