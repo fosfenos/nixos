@@ -5,7 +5,6 @@ let
   inherit (prev.strings)
     concatStringsSep
     hasInfix
-    hasPrefix
     match
     stringLength
     substring
@@ -13,18 +12,9 @@ let
   inherit (prev.trivial) fromHexString mod;
 in
 {
-  network = {
-    isLoopback = address: match "127\\..*|::1" address != null;
-    isPrivate =
-      address:
-      match "10\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*|192\\.168\\..*|f[cd][0-9a-fA-F]{2}:.*" address
-      != null;
-
+  network = prev.network // {
     isAddressV6 = address: hasInfix ":" address;
     isAddressV4 = address: !hasInfix ":" address;
-
-    isSocketAddressV6 = address: hasPrefix "[" address;
-    isSocketAddressV4 = address: !hasPrefix "[" address;
 
     familyOf = address: if match "\\[.*|.*:.*:.*" address != null then "v6" else "v4";
 
@@ -38,7 +28,7 @@ in
 
         hash =
           assert stringLength namespaceSalt == 63;
-          hashString "sha256" (namespaceSalt + string);
+          hashString "sha256" <| namespaceSalt + string;
 
         head =
           substring 0 1 hash

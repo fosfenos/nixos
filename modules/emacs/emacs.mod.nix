@@ -51,7 +51,7 @@ in
       ];
     in
     {
-      # `init.el` is loaded as `default.el`, before `~/.config/emacs/init.el`.
+      # `init.el` is loaded as `default.el`, after `~/.config/emacs/init.el`.
       packages =
         singleton
         <| (pkgs.emacsPackagesFor pkgs.emacs-pgtk).emacsWithPackages (

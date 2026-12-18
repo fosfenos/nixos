@@ -3,27 +3,10 @@
 
   nixConfig = {
     experimental-features = [
-      "cgroups"
       "flakes"
       "nix-command"
       "pipe-operators"
     ];
-
-    builders-use-substitutes = true;
-    download-buffer-size = 67108864;
-    # eval-cores = 0;
-    flake-registry = "";
-    http-connections = 50;
-    http3 = true;
-    keep-going = true;
-    # lazy-trees = true;
-    # log-format = "tui-tree";
-    max-substitution-jobs = 32;
-    sandbox = true;
-    show-trace = true;
-    use-cgroups = true;
-    use-xdg-base-directories = true;
-    warn-dirty = false;
   };
 
   inputs.nixpkgs = {

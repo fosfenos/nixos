@@ -18,7 +18,7 @@ in
   flake.nixosModules.kde-integration =
     { config, pkgs, ... }:
     let
-      inherit (config.theme) colors;
+      inherit (config.theme) colors font;
 
       # "rrggbb" -> "r,g,b", the format KConfig colors use.
       rgb =
@@ -45,7 +45,7 @@ in
       };
     in
     {
-      environment.variables = {
+      environment.sessionVariables = {
         QT_QPA_PLATFORMTHEME = "kde";
         QT_STYLE_OVERRIDE = "breeze";
       };
@@ -59,7 +59,11 @@ in
       # System-wide default. KConfig cascades it under the user's writable
       # ~/.config/kdeglobals, which apps keep writing their own settings to.
       environment.etc."xdg/kdeglobals".text = toINI { } {
-        General.ColorScheme = "Gruvbox";
+        General = {
+          ColorScheme = "Gruvbox";
+          font = "${font.sans.name},10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1";
+          fixed = "${font.mono.name},${toString font.mono.size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1";
+        };
         Icons.Theme = config.theme.icons.name;
 
         "Colors:Window" = colorGroup colors.base00 colors.base01;
@@ -97,6 +101,11 @@ in
         partOf = singleton "graphical-session.target";
         after = singleton "graphical-session.target";
         wantedBy = singleton "graphical-session.target";
+
+        restartTriggers = [
+          config.environment.etc."xdg/kdeglobals".source
+          config.environment.etc."xdg/menus/applications.menu".source
+        ];
 
         serviceConfig = {
           Type = "oneshot";

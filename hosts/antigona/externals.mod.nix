@@ -7,7 +7,7 @@ in
 {
   # Port and host key come from the DNS tree.
   flake.dns.arpa.home.antigona.SYSTEM =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
       sibila = top.config.flake.dns.arpa.home.sibila;
 
@@ -24,10 +24,11 @@ in
             "x-systemd.idle-timeout=10min"
             "x-systemd.mount-timeout=15s"
             "allow_other"
+            "default_permissions"
             "reconnect"
             "ServerAliveInterval=15"
             "ServerAliveCountMax=3"
-            "IdentityFile=${config.users.users.andi.home}/.ssh/andi"
+            "IdentityFile=/etc/ssh/sshfs_ed25519"
             "IdentitiesOnly=yes"
           ];
         };

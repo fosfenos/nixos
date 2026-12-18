@@ -2,12 +2,14 @@
 let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
+  inherit (lib.strings) escapeShellArg;
 in
 {
   flake.nixosModules.desktop = config.flake.nixosModules.direnv;
   flake.nixosModules.direnv =
     { config, pkgs, ... }:
     let
+      mkdir = getExe' pkgs.coreutils "mkdir";
       stat = getExe' pkgs.coreutils "stat";
     in
     {
@@ -25,13 +27,13 @@ in
         direnvrcExtra = /* bash */ ''
           use_environment() {
             local name=$1
-            local flake=${config.programs.nh.flake}
+            local flake=${escapeShellArg config.programs.nh.flake}
             local link=.direnv/environment-$name
             local sources=(
               "$flake/flake.nix"
+              "$flake/flake.output.nix"
               "$flake/flake.lock"
               "$flake/lib/generators.nix"
-              "$flake/options/dns-bazel.mod.nix"
               "$flake/packages/environments.mod.nix"
             )
 
@@ -42,7 +44,8 @@ in
 
             local source
             for source in "''${sources[@]}"; do
-              if (( $(${stat} --format=%Y "$source") > built )); then
+              if [[ -e $source ]] && (( $(${stat} --format=%Y "$source") > built )); then
+                ${mkdir} --parents .direnv
                 ${getExe config.nix.package} build --out-link "$link" "$flake#$name" || return 1
                 break
               fi

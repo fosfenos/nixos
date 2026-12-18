@@ -29,7 +29,7 @@ in
           # "i.A is not a constructor", leaving the client stuck on the splash).
           withVencord = false;
           # Chromium rejects Vulkan with --ozone-platform=wayland; force the GL path.
-          commandLineArgs = "--enable-features=UseOzonePlatform --ozone-platform=wayland --disable-features=Vulkan";
+          commandLineArgs = "--ozone-platform=wayland --disable-features=Vulkan";
         };
 
       xdg.mime-apps.default-applications."x-scheme-handler/discord" = "discord.desktop";

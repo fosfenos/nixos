@@ -10,6 +10,7 @@ let
     filterAttrs
     mapAttrs
     mapAttrsToList
+    removeAttrs
     ;
   inherit (lib.dns) concatMapTree;
   inherit (lib.lists) optional singleton;
@@ -62,14 +63,31 @@ in
         clean.extraArgs = "--keep 5 --keep-since 14d --no-gcroots";
       };
 
-      nix.settings = (import ../flake.nix).nixConfig // {
+      nix.settings = {
+        experimental-features = [
+          "cgroups"
+          "flakes"
+          "nix-command"
+          "pipe-operators"
+        ];
+
         build-dir = "/nix/tmp";
-
+        builders-use-substitutes = true;
         connect-timeout = 5;
-        download-attempts = 3;
-
         cores = 0;
+        download-attempts = 3;
+        download-buffer-size = 67108864;
+        flake-registry = "";
+        http-connections = 50;
+        http3 = true;
+        keep-going = true;
         max-jobs = "auto";
+        max-substitution-jobs = 32;
+        sandbox = true;
+        show-trace = true;
+        use-cgroups = true;
+        use-xdg-base-directories = true;
+        warn-dirty = false;
       };
 
       nix.distributedBuilds = config.nix.buildMachines != [ ];
@@ -77,9 +95,10 @@ in
         self.dns
         |> concatMapTree ({ BUILDER, FQDN, ... }: optional (BUILDER != null && FQDN != node.FQDN) BUILDER);
 
-      nix.registry =
-        filterAttrs (const <| isType "flake") inputs // { default = inputs.nixpkgs; }
-        |> mapAttrs (_: flake: { inherit flake; });
+      nix.registry = {
+        default.flake = inputs.nixpkgs;
+        nixpkgs.flake = inputs.nixpkgs;
+      };
 
       nix.nixPath = config.nix.registry |> mapAttrsToList (name: const "${name}=flake:${name}");
 
@@ -101,7 +120,13 @@ in
       nix = getExe config.nix.package;
     in
     {
-      nix.settings.trusted-users = singleton "@wheel";
+      nix.registry =
+        removeAttrs inputs [
+          "self"
+          "nixpkgs"
+        ]
+        |> filterAttrs (const <| isType "flake")
+        |> mapAttrs (_: flake: { inherit flake; });
 
       environment.systemPackages = [
         pkgs.nix-index
@@ -121,7 +146,7 @@ in
           }
         }
 
-        def --wrapped * [program: string = "", ...arguments] {
+        def --wrapped * [program: string, ...arguments] {
           ^${nix} run ($program | >?) -- ...$arguments
         }
 

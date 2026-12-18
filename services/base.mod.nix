@@ -1,6 +1,7 @@
 { lib, ... }:
 let
   inherit (lib.attrsets) attrNames filterAttrs;
+  inherit (lib.filesystem) dirOf;
   inherit (lib.fixedPoints) fix;
   inherit (lib.lists)
     any
@@ -17,7 +18,6 @@ let
   inherit (lib.options) mkOption;
   inherit (lib.strings)
     concatStringsSep
-    escapeShellArgs
     hasPrefix
     match
     splitString
@@ -37,6 +37,7 @@ let
     path
     port
     str
+    strMatching
     submodule
     ;
 
@@ -220,17 +221,17 @@ in
               };
 
               options.unix = mkOption {
-                type = nullOr path;
+                type = nullOr <| strMatching "/.*";
                 default = null;
-                description = "Unix-domain socket path allowed for access.";
+                description = "Absolute Unix-domain socket path allowed for access.";
               };
             };
           default = [ ];
           description = ''
             Local sockets the service may bind; anything else is denied. A `unix`
             path also grants write access to its parent directory, in which the
-            socket file is created. A `tcp`/`udp` port of `0` marks an ephemeral
-            bind and disables bind filtering for the whole service.
+            socket file is created. A `tcp`/`udp` port of `0` allows ephemeral
+            binds for that address family and protocol.
           '';
         };
 
@@ -297,15 +298,20 @@ in
           Restart = config.exec.again;
           RestartSec = config.exec.after;
 
-          ExecStartPre = mkIf (config.exec.pre.argv != [ ]) <| escapeShellArgs config.exec.pre.argv;
-          ExecStopPost = mkIf (config.exec.post.argv != [ ]) <| escapeShellArgs config.exec.post.argv;
+          ExecStartPre =
+            mkIf (config.exec.pre.argv != [ ]) <| config.systemd.lib.escapeSystemdExecArgs config.exec.pre.argv;
+          ExecStopPost =
+            mkIf (config.exec.post.argv != [ ])
+            <| config.systemd.lib.escapeSystemdExecArgs config.exec.post.argv;
         }
 
         (
           let
             allow =
               family: proto: port:
-              optional (port != null && port != 0) "${family}:${proto}:${toString port}";
+              optional (port != null) (
+                if port == 0 then "${family}:${proto}" else "${family}:${proto}:${toString port}"
+              );
           in
           fix (self: {
             # NETWORKING
@@ -313,7 +319,7 @@ in
             IPAddressDeny = "any";
             IPAddressAllow = config.network.reach;
 
-            SocketBindDeny = mkIf (config.network.bind |> concatMap portsOf |> (ports: !elem 0 ports)) "any";
+            SocketBindDeny = "any";
             SocketBindAllow =
               config.network.bind
               |> concatMap (
@@ -323,7 +329,7 @@ in
               );
 
             ReadWritePaths =
-              config.network.bind |> concatMap ({ unix, ... }: optional (unix != null) (dirOf unix));
+              config.network.bind |> concatMap ({ unix, ... }: optional (unix != null) <| dirOf unix);
             RestrictAddressFamilies =
               [ ]
               ++ optional (
@@ -350,11 +356,13 @@ in
             PrivateMounts = true;
             PrivateTmp = "disconnected";
             # ProtectHome hides the home hierarchy as an unoverridable
-            # InaccessiblePaths, so drop it when a file grant reaches into it.
+            # InaccessiblePaths, so drop it when a granted path or Unix socket reaches into it.
             ProtectHome =
               !(
-                config.files
-                |> attrNames
+                (
+                  filesWith (capabilities: capabilities != [ ])
+                  ++ (config.network.bind |> concatMap ({ unix, ... }: optional (unix != null) <| dirOf unix))
+                )
                 |> any (
                   path:
                   [
@@ -435,7 +443,8 @@ in
             # Capabilities granted to a private user namespace are ineffective against the host.
             PrivateUsers =
               !(
-                rootful || (config.network.bind |> concatMap portsOf |> any (port: port != 0 && privileged port))
+                config.limits.capabilities != [ ]
+                || (config.network.bind |> concatMap portsOf |> any (port: port != 0 && privileged port))
               );
             RestrictNamespaces = true;
           }

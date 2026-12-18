@@ -9,9 +9,10 @@ in
     { pkgs, ... }:
     {
       packages = [
-        pkgs.libreoffice
+        pkgs.libreoffice-qt
         pkgs.hunspellDicts.en_US
         pkgs.hunspellDicts.en_GB-ize
+        pkgs.hunspellDicts.pt_BR
       ];
 
       xdg.mime-apps.default-applications =

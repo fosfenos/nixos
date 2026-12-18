@@ -3,7 +3,6 @@
   flake.nixosModules.base = config.flake.nixosModules.linux-kernel;
   flake.nixosModules.linux-kernel = {
     # security.lockKernelModules is enabled per host (sibila); it breaks hotplug on desktops.
-    # security.lockKernelModules = true; # TODO
 
     # Stand-in for "lockdown=confidentiality" until NixOS embeds module
     # certificates in the kernel image: blocks kexec and hibernation.
@@ -97,7 +96,7 @@
       "af_802154" # IEEE 802.15.4
       "appletalk" # Appletalk
       "atm" # ATM
-      "ax25" # Amatuer X.25
+      "ax25" # Amateur X.25
       "can" # Controller Area Network
       "dccp" # Datagram Congestion Control Protocol
       "decnet" # DECnet
@@ -141,7 +140,6 @@
       "omfs" # Optimized MPEG Filesystem
       "qnx4" # Extent-based file system used by the QNX4 OS.
       "qnx6" # Extent-based file system used by the QNX6 OS.
-      # "squashfs" # compressed read-only file system (used by live CDs) # TODO
       "sysv" # implements all of Xenix FS, SystemV/386 FS and Coherent FS.
       "udf" # https://docs.kernel.org/5.15/filesystems/udf.html
       "vivid" # Virtual Video Test Driver (unnecessary)

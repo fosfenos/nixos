@@ -58,7 +58,8 @@ let
       # Transient unit: a dropped connection must not kill the activation halfway.
       export def activate [toplevel: string, mode: string] {
         run-target --escalate [
-          $"($toplevel)/sw/bin/systemd-run" --collect --no-ask-password --pipe --quiet
+          $"($toplevel)/sw/bin/systemd-run" --collect --no-ask-password --wait --quiet
+          --property=StandardOutput=journal --property=StandardError=journal
           --service-type=exec --unit=deploy-switch-to-configuration
           $"($toplevel)/bin/switch-to-configuration" $mode
         ]

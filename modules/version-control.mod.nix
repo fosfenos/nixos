@@ -129,8 +129,10 @@ in
         aliases.resolve-ast = [
           "resolve"
           "--tool"
-          "${getExe pkgs.mergiraf}"
+          "mergiraf"
         ];
+
+        merge-tools.mergiraf.program = getExe pkgs.mergiraf;
 
         aliases.s = singleton "squash";
         aliases.si = [
@@ -162,9 +164,11 @@ in
                 | get --optional 0
               }
 
-              # Open a GitHub/Forgejo/etc URL locally, cloning the project to ~/Projects (by default) if it doesn't exist.
+              # Open a GitHub/Forgejo/etc URL locally, cloning the project into XDG_PROJECTS_DIR by default.
               def main [
-                --at: path = ~/Projects # Directory the repository will be cloned into.
+                --at: path = "${
+                  config.xdg.config.files."user-dirs.dirs".value.XDG_PROJECTS_DIR
+                }" # Directory the repository will be cloned into.
                 url: string # URL to the file to open.
               ] {
                 let span = (metadata $url).span
@@ -286,7 +290,7 @@ in
               ^${gh} repo fork --remote
               ^${gh} repo set-default upstream
 
-              let trunk = ^${jj} --ignore-working-copy config get 'revset-aliases."trunk()"'
+              let trunk = ^${jj} --ignore-working-copy config get 'revset-aliases."trunk()"' | str trim
               ^${jj} --ignore-working-copy config set --repo 'revset-aliases."trunk()"' ($trunk | str replace "origin" "upstream")
 
               ^${jj} git fetch

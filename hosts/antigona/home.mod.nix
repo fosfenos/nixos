@@ -18,7 +18,7 @@ in
         Port = sibila.SSH_PORT;
         User = "andi";
         IdentitiesOnly = true;
-        IdentityFile = "~/.ssh/andi";
+        IdentityFile = "~/.ssh/andi.pub";
         ControlMaster = false;
         ControlPersist = false;
         LocalForward = "127.0.0.1:${qbtPort} ${sibila.SYSTEM.config.vpnNamespaces.wg.namespaceAddress}:${qbtPort}";
@@ -37,18 +37,18 @@ in
 
       home.xdg.data.files."Steam".source = "${config.home.directory}/cornucopia/games/pc/steam";
 
-      # The links above point into a nofail bind mount; hjem does not derive mount
-      # dependencies from link sources, so order its activation after the mount.
+      # The links above point into a nofail bind mount; soft-order activation after
+      # the mount without turning a failing data disk into a hard boot dependency.
       systemd.services."hjem-activate@andi" = {
         overrideStrategy = "asDropin";
-        unitConfig.RequiresMountsFor = singleton "${config.home.directory}/cornucopia";
+        after = singleton "home-andi-cornucopia.mount";
       };
 
-      # The wallpaper lives on the same nofail bind mount; if graphical-session
-      # starts before the mount finishes, re-trigger swaybg once it is mounted.
-      systemd.user.services.swaybg = {
-        after = singleton "home-andi-cornucopia.mount";
-        wantedBy = singleton "home-andi-cornucopia.mount";
+      # The wallpaper lives on the same nofail bind mount; watch the file so swaybg
+      # starts automatically if the mount completes after graphical-session.target.
+      systemd.user.paths.swaybg = {
+        wantedBy = singleton "graphical-session.target";
+        pathConfig.PathExists = config.wallpaper;
       };
 
       programs.niri.settings = {

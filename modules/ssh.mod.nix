@@ -188,7 +188,10 @@ in
       };
     };
 
-  config.flake.nixosModules.desktop = top.config.flake.nixosModules.mosh;
+  config.flake.nixosModules.desktop.imports = [
+    top.config.flake.nixosModules.mosh
+    top.config.flake.nixosModules.ssh-agent
+  ];
   config.flake.nixosModules.mosh =
     { pkgs, ... }:
     {
@@ -196,6 +199,10 @@ in
         alias mosh = ${getExe' pkgs.mosh "mosh"} --no-init
       '';
     };
+
+  config.flake.nixosModules.ssh-agent = {
+    programs.ssh.startAgent = true;
+  };
 
   config.flake.homeModules.desktop = top.config.flake.homeModules.ssh;
   config.flake.homeModules.ssh =
@@ -208,6 +215,17 @@ in
         type = "directory";
         permissions = "700";
       };
+
+      # Expose `programs.ssh.startAgent`'s socket to systemd --user (niri, KeePassXC) and Nushell.
+      xdg.config.files."environment.d/10-ssh-agent.conf".text = /* systemd */ ''
+        SSH_AUTH_SOCK=''${XDG_RUNTIME_DIR}/ssh-agent
+      '';
+
+      xdg.config.files."nushell/config.nu".text = /* nu */ ''
+        if ($env.SSH_AUTH_SOCK? | is-empty) and ($env.XDG_RUNTIME_DIR? | is-not-empty) {
+          $env.SSH_AUTH_SOCK = ($env.XDG_RUNTIME_DIR | path join ssh-agent)
+        }
+      '';
 
       # The identity is the same for every SSH server of the tree; port and user
       # come from the system SSH config above.
@@ -239,7 +257,7 @@ in
               } =
                 {
                   IdentitiesOnly = true;
-                  IdentityFile = "~/.ssh/andi";
+                  IdentityFile = "~/.ssh/andi.pub";
                   ControlMaster = false;
                   ControlPersist = false;
                 };
@@ -248,7 +266,7 @@ in
           |> foldl' unionOfDisjoint {
             "codeberg.org" = {
               IdentitiesOnly = true;
-              IdentityFile = "~/.ssh/andi-git";
+              IdentityFile = "~/.ssh/andi-git.pub";
               User = "git";
             };
 
@@ -291,9 +309,6 @@ in
       };
 
       users.users.root.openssh.authorizedKeys.keys = singleton entities.people.andi;
-
-      # A passwordless stage 1 shell would bypass the Secure Boot chain.
-      boot.initrd.systemd.emergencyAccess = false;
 
       boot.initrd.systemd.network = {
         enable = true;

@@ -13,7 +13,8 @@ let
         pkgs.wl-clipboard
       ];
       text = /* bash */ ''
-        cliphist list | fuzzel --dmenu | cliphist decode | wl-copy
+        selection="$(cliphist list | fuzzel --dmenu)" || exit 0
+        printf '%s\n' "$selection" | cliphist decode | wl-copy
       '';
     };
 in
@@ -37,7 +38,7 @@ in
       };
     in
     {
-      systemd.user.services.cliphist = cliphistService "Clipboard management daemon" "";
+      systemd.user.services.cliphist = cliphistService "Clipboard management daemon" " --type text";
       systemd.user.services.cliphist-images = cliphistService "Clipboard management daemon - images" " --type image";
 
       programs.niri.settings.binds."super+ctrl+v".action.spawn = getExe <| clipboard-history pkgs;

@@ -107,9 +107,11 @@ in
       };
 
       # After the module installs qBittorrent.conf from serverConfig (its own ExecStartPre).
-      systemd.services.qbittorrent.serviceConfig.ExecStartPre = mkAfter (
-        singleton "${getExe pkgs.replace-secret} '@PASSWORD_PBKDF2@' ${config.secrets.qbittorrentPassword.path} ${config.services.qbittorrent.profileDir}/qBittorrent/config/qBittorrent.conf"
-      );
+      systemd.services.qbittorrent.serviceConfig.ExecStartPre =
+        mkAfter
+        <| singleton "${getExe pkgs.replace-secret} '@PASSWORD_PBKDF2@' ${config.secrets.qbittorrentPassword.path} ${config.services.qbittorrent.profileDir}/qBittorrent/config/qBittorrent.conf";
+
+      systemd.services.qbittorrent.restartTriggers = singleton config.secrets.qbittorrentPassword.file;
 
       systemd.services.natpmp-renew = {
         description = "Renew the Proton VPN port forward and point qBittorrent at it";
@@ -167,11 +169,13 @@ in
       };
 
       systemd.timers.natpmp-renew = {
-        wantedBy = singleton "timers.target";
+        wantedBy = singleton "qbittorrent.service";
+        partOf = singleton "qbittorrent.service";
+        after = singleton "qbittorrent.service";
 
         timerConfig = {
-          OnBootSec = "30s";
-          OnUnitActiveSec = "45s";
+          OnActiveSec = "15s";
+          OnUnitInactiveSec = "45s";
           AccuracySec = "1s";
         };
       };

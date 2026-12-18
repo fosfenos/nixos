@@ -71,7 +71,7 @@ in
               ${optionalString lanzaboote /* nu */ ''
                 let pki = "/mnt${system.boot.lanzaboote.pkiBundle}"
                 mkdir ($pki | path dirname)
-                ^${cp} --recursive --no-target-directory ($keys | path join sbctl) $pki
+                ^${cp} --archive --no-target-directory ($keys | path join sbctl) $pki
               ''}
 
               # Built straight into /mnt: the live store is RAM, and this script stays
@@ -112,7 +112,7 @@ in
                 ''}
 
                 ${optionalString lanzaboote /* nu */ ''
-                  ^${cp} --recursive --no-target-directory "${system.boot.lanzaboote.pkiBundle}" ($staging | path join sbctl)
+                  ^${cp} --archive --no-target-directory "${system.boot.lanzaboote.pkiBundle}" ($staging | path join sbctl)
                 ''}
 
                 if $deploy_key != null {

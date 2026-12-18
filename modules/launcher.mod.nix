@@ -25,7 +25,7 @@ in
         generator = (pkgs.formats.ini { }).generate "fuzzel.ini";
         value = {
           main = {
-            terminal = osConfig.environment.sessionVariables.TERMINAL;
+            terminal = "${osConfig.environment.sessionVariables.TERMINAL} -e";
             # Spawn through niri, so apps are children of the compositor, not of the launcher.
             launch-prefix = "${getExe osConfig.programs.niri.package} msg action spawn --";
             layer = "overlay";

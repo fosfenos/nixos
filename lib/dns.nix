@@ -6,9 +6,8 @@ let
     concatLists
     reverseList
     singleton
-    take
     ;
-  inherit (prev.strings) concatStringsSep splitString;
+  inherit (prev.strings) concatStringsSep;
   inherit (prev.trivial) const;
   inherit (prev.types)
     addCheck
@@ -31,18 +30,8 @@ in
       walk;
 
     concatMapTree =
-      function: final.dns.foldTree (node: children: function node ++ concatLists (attrValues children));
-
-    # Home LAN `/24` network prefix of an IPv4 address.
-    ipv4Subnet =
-      address:
-      (
-        address
-        |> splitString "."
-        |> take 3
-        |> concatStringsSep "."
-      )
-      + ".0/24";
+      function:
+      final.dns.foldTree (node: children: function node ++ (concatLists <| attrValues children));
   };
 
   types = prev.types // {

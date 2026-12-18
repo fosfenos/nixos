@@ -1,5 +1,7 @@
 ;;; init.el --- Andi's Emacs configuration -*- lexical-binding: t; -*-
 
+(require 'subr-x)
+
 (eval-when-compile
   (require 'use-package)
   (setq use-package-expand-minimally t))
@@ -24,6 +26,7 @@
     (when (fboundp 'startup-redirect-eln-cache)
       (startup-redirect-eln-cache (expand-file-name "emacs/eln-cache/" xdg-cache))))
   :config
+  (require 'no-littering)
   (setq custom-file (no-littering-expand-var-file-name "custom.el")
         backup-directory-alist
         `((".*" . ,(no-littering-expand-var-file-name "file-backups/"))))
@@ -47,7 +50,6 @@
   (scroll-bar-mode 0)
   (global-display-line-numbers-mode 1)
   (global-hl-line-mode 1)
-  (set-face-background 'hl-line andi/theme-hl-line)
 
   (defun duplicate-line ()
     "Duplicate current line."
@@ -81,7 +83,8 @@
 ;; THEME & VISUALS
 (use-package gruvbox-theme
   :config
-  (load-theme 'gruvbox-dark-hard t))
+  (load-theme 'gruvbox-dark-hard t)
+  (set-face-background 'hl-line andi/theme-hl-line))
 
 (use-package indent-bars
   :hook (prog-mode . indent-bars-mode))
@@ -124,8 +127,8 @@
 
 ;; https://blog.tjll.net/asynchronous-emacs-direnv-devshells/
 (use-package envrc
-  :defines (envrc--status envrc-global-mode envrc-mode)
-  :functions (envrc--apply)
+  :defines (envrc--running envrc--status envrc-global-mode envrc-mode)
+  :functions (envrc--apply envrc--find-env-dir)
   :config
   (envrc-global-mode 1)
 
@@ -143,7 +146,9 @@
     "Call ORIGINAL-FN now, or defer it until envrc finishes loading."
     (if (and (or (bound-and-true-p envrc-global-mode)
                  (bound-and-true-p envrc-mode))
-             (not (member envrc--status '(on error))))
+             (or (bound-and-true-p envrc--running)
+                 (and (envrc--find-env-dir)
+                      (not (member envrc--status '(on denied error))))))
         (push original-fn andi/direnv-defer--fns)
       (funcall original-fn)))
 
@@ -155,12 +160,14 @@
     "If envrc is active and still loading, defer ORIGINAL-FN with ARGS."
     (andi/direnv-defer--maybe (lambda () (apply original-fn args))))
 
-  (defun andi/direnv-defer--flush (buf &optional _result)
+  (defun andi/direnv-defer--flush (buf &optional result)
     "Fire the deferred functions for BUF once envrc applies the environment."
-    (with-current-buffer buf
-      (dolist (fn andi/direnv-defer--fns)
-        (funcall fn))
-      (setq andi/direnv-defer--fns nil)))
+    (when (and (buffer-live-p buf)
+               (not (eq result 'running)))
+      (with-current-buffer buf
+        (dolist (fn (nreverse andi/direnv-defer--fns))
+          (funcall fn))
+        (setq andi/direnv-defer--fns nil))))
 
   (defun andi/direnv-defer-mode-info ()
     "Show a waiting icon if any buffer is pending on envrc."

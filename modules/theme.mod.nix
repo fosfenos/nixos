@@ -101,8 +101,8 @@ in
         };
 
         cursor = {
-          name = "Adwaita";
-          package = pkgs.adwaita-icon-theme;
+          name = "breeze_cursors";
+          package = pkgs.kdePackages.breeze;
           size = 16;
         };
       };

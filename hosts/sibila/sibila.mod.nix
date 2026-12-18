@@ -1,12 +1,15 @@
 top@{ inputs, lib, ... }:
 let
   inherit (lib.lists) singleton;
+  inherit (lib.strings) concatStringsSep;
+
+  entities = import ../../entities.nix;
 in
 {
   flake.dns.arpa.home.sibila = {
     A = "192.168.0.250";
-    SSH_HOST_KEY = (import ../../entities.nix).hosts.sibila;
-    INITRD_SSH_HOST_KEY = (import ../../entities.nix).initrd.sibila;
+    SSH_HOST_KEY = entities.hosts.sibila;
+    INITRD_SSH_HOST_KEY = entities.initrd.sibila;
 
     SYSTEM =
       { config, ... }:
@@ -28,7 +31,6 @@ in
         # Loaded at boot so they stay available after module loading is locked
         # (including USB Ethernet and external drives hotplugged after boot).
         boot.kernelModules = [
-          "ext4"
           "r8152"
           "uas"
           "usb_storage"
@@ -41,7 +43,9 @@ in
         users.groups.media = { };
         users.users.andi.extraGroups = singleton "media";
 
-        users.users.andi.openssh.authorizedKeys.keys = config.users.users.root.openssh.authorizedKeys.keys;
+        users.users.andi.openssh.authorizedKeys.keys =
+          config.users.users.root.openssh.authorizedKeys.keys
+          ++ singleton ''restrict,command="internal-sftp ${concatStringsSep " " config.services.openssh.sftpFlags}" ${entities.sshfs.antigona}'';
         services.openssh.sftpFlags = singleton "-u 0002";
 
         fileSystems."/srv/external0" = {
