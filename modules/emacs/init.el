@@ -125,6 +125,7 @@
   :init
   (apheleia-global-mode 1))
 
+;; Adapted from ty@tjll.net (Copyright © 2012-2026):
 ;; https://blog.tjll.net/asynchronous-emacs-direnv-devshells/
 (use-package envrc
   :defines (envrc--running envrc--status envrc-global-mode envrc-mode)

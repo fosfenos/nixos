@@ -8,7 +8,7 @@
     # certificates in the kernel image: blocks kexec and hibernation.
     security.protectKernelImage = true;
 
-    # Credits:
+    # Adapted from NotAShelf/nyx (Copyright (c) NotAShelf, GPL-3.0-or-later):
     # - https://github.com/NotAShelf/nyx/blob/main/modules/core/common/system/security/kernel.nix
     # - "hsslister" user - raf (NotAShelf) - "I actually forgot the dudes GitHub"
     boot.kernel.sysctl = {
