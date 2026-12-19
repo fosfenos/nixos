@@ -1,6 +1,6 @@
 # NixOS
 
-Andi's personal NixOS flake!
+Andi's personal NixOS flake and config files!
 
 ## Credits & Attributions
 
