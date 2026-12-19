@@ -20,6 +20,12 @@ in
     sibila
   ];
 
+  # SLSKD
+  "hosts/sibila/slskd.env.age".publicKeys = [
+    andi
+    sibila
+  ];
+
   # ANTIGONA
   "hosts/antigona/password.age".publicKeys = [
     andi

@@ -8,6 +8,8 @@ in
     let
       sibila = top.config.flake.dns.arpa.home.sibila;
       qbtPort = toString sibila.SYSTEM.config.services.qbittorrent.webuiPort;
+      slskdPort = toString sibila.SYSTEM.config.services.slskd.settings.web.port;
+      wgAddress = sibila.SYSTEM.config.vpnNamespaces.wg.namespaceAddress;
     in
     {
       wallpaper = "${config.home.directory}/cornucopia/pictures/wallpapers/utena2.jpg";
@@ -21,7 +23,20 @@ in
         IdentityFile = "~/.ssh/andi.pub";
         ControlMaster = false;
         ControlPersist = false;
-        LocalForward = "127.0.0.1:${qbtPort} ${sibila.SYSTEM.config.vpnNamespaces.wg.namespaceAddress}:${qbtPort}";
+        LocalForward = "127.0.0.1:${qbtPort} ${wgAddress}:${qbtPort}";
+        RequestTTY = false;
+      };
+
+      # Encrypted local tunnel to sibila's slskd WebUI (`ssh -N sibila-slskd`).
+      home.xdg.config.files."ssh/config".value.Host."sibila-slskd" = {
+        HostName = sibila.HOSTNAME;
+        Port = sibila.SSH_PORT;
+        User = "andi";
+        IdentitiesOnly = true;
+        IdentityFile = "~/.ssh/andi.pub";
+        ControlMaster = false;
+        ControlPersist = false;
+        LocalForward = "127.0.0.1:${slskdPort} ${wgAddress}:${slskdPort}";
         RequestTTY = false;
       };
 
