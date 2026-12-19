@@ -110,7 +110,8 @@ in
     { config, ... }:
     {
       programs.ssh.knownHosts = {
-        "codeberg.org".publicKey = entities.forges.codeberg;
+        "github.com".publicKey = entities.forges.github;
+        "tangled.org".publicKey = entities.forges.tangled;
       }
       // (
         sshServers
@@ -264,7 +265,7 @@ in
             }
           )
           |> foldl' unionOfDisjoint {
-            "codeberg.org" = {
+            "github.com tangled.org" = {
               IdentitiesOnly = true;
               IdentityFile = "~/.ssh/andi-git.pub";
               User = "git";

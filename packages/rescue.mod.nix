@@ -39,7 +39,7 @@ in
             def main [
               host: string
               bundle: path
-              --flake: string = "git+ssh://git@codeberg.org/quimera/NixOS"
+              --flake: string = "git+ssh://git@github.com/fosfenos/nixos"
             ] {
               # The live session logs in as `nixos`; disko and nixos-install need root.
               if not (is-admin) {
@@ -75,7 +75,7 @@ in
           "pipe-operators"
         ];
 
-        programs.ssh.knownHosts."codeberg.org".publicKey = (import ../entities.nix).forges.codeberg;
+        programs.ssh.knownHosts."github.com".publicKey = (import ../entities.nix).forges.github;
       }
     );
   };

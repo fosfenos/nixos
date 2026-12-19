@@ -24,6 +24,7 @@ in
       ];
 
       xdg.config.files."gh/config.yml".text = toYAML { } {
+        git_protocol = "ssh";
         version = 1;
       };
 
@@ -352,7 +353,6 @@ in
         git.fetch = [
           "origin"
           "upstream"
-          "rad"
         ];
         git.push = "origin";
         revsets.git-sign-on-push = "~signed() & mine()";

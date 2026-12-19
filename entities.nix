@@ -8,6 +8,9 @@
 
   sshfs.antigona = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOA5UCEhEvteDp/dKkJuY8OHqcQx51024xhCW9aPjuTU antigona-sshfs";
 
-  # SHA256:mIlxA9k46MmM6qdJOdMnAQpzGxF4WIVVL+fj+wZbw0g, as published by Codeberg.
-  forges.codeberg = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIVIC02vnjFyL+I4RHfvIGNtOgJMe769VTF1VR4EB3ZB";
+  # SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU, as published by GitHub.
+  forges.github = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+
+  # SHA256:fLyp6ivr5HqmGI8yJiPYstTiJa2AXF/RAa9kF/ur1xo, via ssh-keyscan.
+  forges.tangled = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII2UShEm/FFPmYZUizaPnIqOJuynoCQpcLhl5PPHd02n";
 }
