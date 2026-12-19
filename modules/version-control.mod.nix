@@ -354,7 +354,10 @@ in
           "origin"
           "upstream"
         ];
-        git.push = "origin";
+        git.push = [
+          "origin"
+          "mirror"
+        ];
         revsets.git-sign-on-push = "~signed() & mine()";
 
         signing.backend = "ssh";

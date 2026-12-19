@@ -92,7 +92,6 @@ in
             # Run as root on this machine. Packs the state `install` expects into one
             # passphrase-encrypted file, with the same names it reads them by.
             def main [
-              --deploy-key: path # Read-only key for the private flake repository.
               --output: path = "${last config.FQDN}-keys.tar.age"
             ] {
               # In RAM: a failure halfway must not leave plaintext keys on a persistent disk.
@@ -114,10 +113,6 @@ in
                 ${optionalString lanzaboote /* nu */ ''
                   ^${cp} --archive --no-target-directory "${system.boot.lanzaboote.pkiBundle}" ($staging | path join sbctl)
                 ''}
-
-                if $deploy_key != null {
-                  ^${install} --mode=0600 $deploy_key ($staging | path join deploy_ed25519)
-                }
 
                 # Two steps, not a pipe: a pipeline only fails on its last command, so a
                 # failing `tar` would still leave a truncated bundle behind.

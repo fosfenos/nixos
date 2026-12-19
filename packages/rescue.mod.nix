@@ -39,7 +39,7 @@ in
             def main [
               host: string
               bundle: path
-              --flake: string = "git+ssh://git@github.com/fosfenos/nixos"
+              --flake: string = "github:fosfenos/nixos"
             ] {
               # The live session logs in as `nixos`; disko and nixos-install need root.
               if not (is-admin) {
@@ -50,16 +50,7 @@ in
               try {
                 ^${getExe pkgs.age} --decrypt $bundle | ^${getExe pkgs.gnutar} --extract --directory $keys
 
-                if not ($keys | path join deploy_ed25519 | path exists) {
-                  error make { msg: "the bundle has no deploy_ed25519: rerun dns.arpa.home.<host>.keys with --deploy-key" }
-                }
-
-                # The repository is private: fetch it with the deploy key from the bundle.
-                with-env {
-                  GIT_SSH_COMMAND: $"${getExe pkgs.openssh} -i ($keys | path join deploy_ed25519) -o IdentitiesOnly=yes"
-                } {
-                  ^${getExe config.nix.package} run $"($flake)#dns.arpa.home.($host).install" -- $keys
-                }
+                ^${getExe config.nix.package} run $"($flake)#dns.arpa.home.($host).install" -- $keys
               } finally {
                 rm --recursive --permanent $keys
               }
@@ -74,8 +65,6 @@ in
           "flakes"
           "pipe-operators"
         ];
-
-        programs.ssh.knownHosts."github.com".publicKey = (import ../entities.nix).forges.github;
       }
     );
   };
