@@ -1,6 +1,6 @@
 # NixOS
 
-Personal NixOS flake structured with [flake-parts](https://flake.parts/) following the Dendritic pattern (`*.mod.nix`).
+My NixOS configuration and config files for everything I use.
 
 ## Credits & Attributions
 
