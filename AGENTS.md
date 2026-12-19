@@ -39,7 +39,9 @@ Never use `git`. Instead of `git add`, use `jj file track`.
 - Prefer destructuring attrset arguments when it improves clarity. Use
   `{ home, ... }:` instead of `value: value.home` where it makes sense.
 - On Linux, use KDE applications (except Plasma). Dolphin over Thunar, Ark over
-  xfce archive tools, etc.
+  xfce archive tools, etc. Intentional lightweight Wayland/Niri exceptions
+  (to avoid Plasma bloat): `zathura`, `imv`, `swappy`, `pwvucontrol`, and
+  `blueman`.
 - Always put `/* lang */` before multiline code strings, e.g. `/* bash */ ''`.
 - Category/section comments should be uppercase with no period, e.g. `# DOCK`,
   not `# Dock.`.
