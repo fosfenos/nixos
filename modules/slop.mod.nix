@@ -5,14 +5,25 @@
   ...
 }:
 let
-  inherit (lib.attrsets) isAttrs;
-  inherit (lib.lists) concatMap singleton unique;
+  inherit (lib.attrsets) filterAttrs isAttrs mapAttrsToList;
+  inherit (lib.lists)
+    concatMap
+    elem
+    flatten
+    optional
+    singleton
+    unique
+    ;
   inherit (lib.meta) getExe';
   inherit (lib.strings)
     concatMapStrings
+    concatMapStringsSep
     escapeShellArg
+    hasPrefix
     makeBinPath
+    removePrefix
     removeSuffix
+    toJSON
     ;
 
   # The agents' shell commands find these tools even where the user's PATH lacks them.
@@ -141,6 +152,38 @@ let
     "/run/current-system"
   ];
 
+  # Expand bind-mounted paths to their backing device paths so string-based path
+  # deny rules cannot be bypassed through the underlying mount point.
+  withBindSources =
+    osConfig: paths:
+    let
+      binds = filterAttrs (_: fs: elem "bind" (fs.options or [ ])) (osConfig.fileSystems or { });
+      aliases =
+        path:
+        binds
+        |> mapAttrsToList (
+          mount: fs:
+          optional (path == mount || hasPrefix "${mount}/" path) (
+            if path == mount then fs.device else "${fs.device}/${removePrefix "${mount}/" path}"
+          )
+        )
+        |> flatten;
+    in
+    unique <| paths ++ concatMap aliases paths;
+
+  # Sensitive paths denied to every agent's native file tools.
+  forbiddenPaths =
+    { config, osConfig, ... }:
+    withBindSources osConfig [
+      "${config.directory}/.ssh"
+      "${config.xdg.data.directory}/gnupg"
+      "${config.xdg.config.directory}/discord"
+      "${config.xdg.config.directory}/gh"
+      "${config.xdg.config.directory}/keepassxc"
+      "${config.xdg.config.directory}/net.imput.helium"
+      config.xdg.config.files."user-dirs.dirs".value.XDG_DOCUMENTS_DIR
+    ];
+
   # Each rule feeds every agent's deny list and the global instructions.
   forbidden.rules = [
     {
@@ -177,14 +220,23 @@ in
   unfree = singleton "antigravity-cli";
 
   flake.homeModules.desktop = config.flake.homeModules.slop;
-  flake.homeModules.slop.imports = [
-    config.flake.homeModules.antigravity
-    config.flake.homeModules.autolith
-  ];
+  flake.homeModules.slop = {
+    imports = [
+      config.flake.homeModules.antigravity
+      config.flake.homeModules.autolith
+    ];
+
+    xdg.config.files."agents/skills".type = "directory";
+  };
 
   # ANTIGRAVITY
   flake.homeModules.antigravity =
-    { config, pkgs, ... }:
+    {
+      config,
+      osConfig,
+      pkgs,
+      ...
+    }:
     let
       directory = "${config.xdg.config.directory}/antigravity";
 
@@ -220,10 +272,15 @@ in
           pickerGrouping = "grouped";
 
           agentMode = "auto";
+          enableTerminalSandbox = true;
 
           permissions.allow =
             unique (map toRule allowed.commands) ++ map (path: "read_file(${path})") allowed.paths;
-          permissions.deny = unique (concatMap ({ commands, ... }: map toRule commands) forbidden.rules);
+          permissions.deny =
+            unique (concatMap ({ commands, ... }: map toRule commands) forbidden.rules)
+            ++ map (path: "read_file(${path})") (forbiddenPaths {
+              inherit config osConfig;
+            });
 
           verbosity = "high";
           useTerminalCursor = true;
@@ -242,17 +299,42 @@ in
         trigger: always_on
         ---
         ${instructions}'';
+
+      xdg.config.files."antigravity/config/skills.json".text = toJSON {
+        entries = singleton {
+          path = "${config.xdg.config.directory}/agents/skills";
+        };
+      };
     };
 
   # AUTOLITH
   # Built against our own nixpkgs instead of upstream's pinned one: a single
   # nixpkgs in the closure, and no third-party binary cache to trust.
   flake.homeModules.autolith =
-    { pkgs, ... }:
+    {
+      config,
+      osConfig,
+      pkgs,
+      ...
+    }:
     let
+      siteConfigRoot = pkgs.writeTextDir "init.lisp" /* lisp */ ''
+        (in-package #:autolith)
+
+        (setf *tool-path-blacklist*
+              '(${
+                forbiddenPaths { inherit config osConfig; }
+                |> concatMapStringsSep "\n        " (path: toJSON "${path}/")
+              }))
+
+        (setf (config :extra-skill-roots)
+              '(${toJSON "${config.xdg.config.directory}/agents/skills/"}))
+      '';
+
       autolith = import "${inputs.autolith}/nix/package.nix" {
         inherit (inputs.autolith.inputs) defingerprinter;
         src = inputs.autolith;
+        siteConfigRoot = "${siteConfigRoot}";
 
         pkgs = pkgs // {
           # WORKAROUND: Upstream strips pkgs.gitMinimal with a postInstall that
