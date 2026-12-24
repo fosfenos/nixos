@@ -45,10 +45,6 @@
     url = "github:amaanq/helium-flake";
     inputs.nixpkgs.follows = "nixpkgs";
   };
-  inputs.ublock = {
-    url = "github:imputnet/uBlock";
-    flake = false;
-  };
 
   inputs.lanzaboote = {
     url = "github:nix-community/lanzaboote/v1.1.0";

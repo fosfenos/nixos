@@ -45,7 +45,7 @@ let
   extensions.consent-o-matic.id = "mdjildafknihdffpkfmmpnpoiajfjnjd";
   extensions.ublock-origin =
     let
-      assets = importJSON "${inputs.ublock}/assets/assets.json";
+      assets = importJSON "${config.flake.dns.net.imput.ublock.SOURCE}/assets/assets.json";
 
       homeBypass =
         config.flake.dns
@@ -436,6 +436,8 @@ let
   helium = pkgs: inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 {
+  flake.dns.net.imput.ublock.SOURCE = "github:imputnet/uBlock";
+
   flake.nixosModules.desktop = config.flake.nixosModules.web-browser;
   flake.nixosModules.web-browser =
     { pkgs, ... }:

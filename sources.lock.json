@@ -1,0 +1,18 @@
+{
+  "helix.helix-editor.com": {
+    "lastModified": 1796020228,
+    "narHash": "sha256-jdHB5/uvwrlDis0ER0b6EfqElXqwJUSOj9g1fdxUqGQ=",
+    "owner": "helix-editor",
+    "repo": "helix",
+    "rev": "ffcec2edeb996a0169ca50e5d3e707cf1a1fb4b4",
+    "type": "github"
+  },
+  "ublock.imput.net": {
+    "lastModified": 1798066792,
+    "narHash": "sha256-XiEjFYwnOiPmAKtpBRZJRvA16NdvHU/G61V8s+oVLxA=",
+    "owner": "imputnet",
+    "repo": "uBlock",
+    "rev": "b943a9b7b2751777c4be868a879ea860951d751f",
+    "type": "github"
+  }
+}

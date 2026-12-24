@@ -10,7 +10,8 @@ let
   inherit (lib.modules) mkIf;
   inherit (lib.options) mkOption mkSubmoduleOption;
   inherit (lib.strings) concatStringsSep;
-  inherit (lib.types) functionTo package;
+  inherit (lib.trivial) const;
+  inherit (lib.types) attrsOf functionTo package;
 in
 {
   # Each field takes the `perSystem` arguments; `dnsFor.<system>` holds them applied.
@@ -34,6 +35,12 @@ in
         type = functionTo package;
         default = { pkgs, ... }: pkgs.emptyDirectory;
         description = "Check for this node, built by `nix flake check` with those of every other node.";
+      };
+
+      options.ACTIONS = mkOption {
+        type = functionTo <| attrsOf package;
+        default = const { };
+        description = "Per-system action packages exposed as children of this node in `packages.dns` without becoming DNS children.";
       };
 
       # Every machine's toplevel, on its own platform only. `options`, not `config`:
@@ -71,7 +78,9 @@ in
         );
     in
     {
-      packages.dns = config.dnsFor |> foldTree (node: children: node.PACKAGE |> mkNode children);
+      packages.dns =
+        config.dnsFor
+        |> foldTree (node: children: node.PACKAGE |> mkNode (unionOfDisjoint children node.ACTIONS));
 
       devShells.dns = config.dnsFor |> foldTree (node: children: node.SHELL |> mkNode children);
 

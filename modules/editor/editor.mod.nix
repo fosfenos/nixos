@@ -1,6 +1,5 @@
 {
   config,
-  inputs,
   lib,
   ...
 }:
@@ -20,8 +19,8 @@ let
 
   helix =
     pkgs:
-    pkgs.callPackage "${inputs.helix}/default.nix" {
-      gitRev = inputs.helix.rev;
+    pkgs.callPackage "${config.flake.dns.com.helix-editor.helix.SOURCE}/default.nix" {
+      gitRev = config.flake.dns.com.helix-editor.helix.SOURCE.rev;
 
       # WORKAROUND: tree-sitter-perl's bundled `src/bsearch.c` defines `void *bsearch(...)`,
       # which collides with glibc 2.43+'s C23 `_Generic` macro for `bsearch`.
@@ -38,6 +37,8 @@ let
     };
 in
 {
+  flake.dns.com.helix-editor.helix.SOURCE = "github:helix-editor/helix/master";
+
   flake.nixosModules.base = config.flake.nixosModules.editor;
   flake.nixosModules.editor =
     { pkgs, ... }:
