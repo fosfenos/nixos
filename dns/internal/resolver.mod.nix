@@ -1,6 +1,12 @@
-top@{ lib, self, ... }:
+top@{
+  config,
+  lib,
+  self,
+  ...
+}:
 let
-  inherit (lib.lists) map singleton;
+  inherit (lib.dns) concatMapTree;
+  inherit (lib.lists) map optional singleton;
   inherit (lib.network) ula;
 
   address = "${ula "resolver"}::1";
@@ -75,6 +81,8 @@ in
           tomlFormat = pkgs.formats.toml { };
           cacert = pkgs.cacert;
           localOnly = true;
+
+          zones = top.config.flake.dns |> concatMapTree (node: optional (node.SOA != null) node);
 
           settings = {
             listen_addrs_ipv6 = singleton address;

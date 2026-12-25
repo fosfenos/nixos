@@ -15,6 +15,7 @@ let
     concatMap
     init
     last
+    length
     optional
     optionals
     reverseList
@@ -47,22 +48,37 @@ let
   ];
 
   mountTree =
-    file: fqdn: attrs:
+    file: origin: fqdn: attrs:
+    let
+      writeRecord = optional (fqdn != origin) {
+        inherit file;
+        from = origin;
+        to = fqdn;
+      };
+    in
     if !isAttrs attrs then
-      singleton <| setAttrByPath (rootPath ++ fqdn) attrs
+      {
+        configs = singleton <| setAttrByPath (rootPath ++ fqdn) attrs;
+        parentWrites = writeRecord;
+      }
     else
       let
-        local = removeAttrs attrs [
-          "PARENT"
-          "ROOT"
-        ];
+        local = removeAttrs attrs <| singleton "PARENT";
+        parent =
+          if attrs ? PARENT then
+            throwIf (length fqdn <= 1) "`PARENT` cannot ascend to the DNS root (in '${file}')."
+            <| mountTree file origin (init fqdn) attrs.PARENT
+          else
+            {
+              configs = [ ];
+              parentWrites = [ ];
+            };
+        hasLocal = attrNames local != [ ];
       in
-      optionals (attrs ? ROOT) (mountTree file [ ] attrs.ROOT)
-      ++ optionals (attrs ? PARENT) (
-        throwIf (fqdn == [ ]) "`PARENT` cannot be used at the DNS root (in '${file}')."
-        <| mountTree file (init fqdn) attrs.PARENT
-      )
-      ++ optional (attrNames local != [ ]) (setAttrByPath (rootPath ++ fqdn) local);
+      {
+        configs = parent.configs ++ optional hasLocal (setAttrByPath (rootPath ++ fqdn) local);
+        parentWrites = parent.parentWrites ++ optionals hasLocal writeRecord;
+      };
 in
 {
   dns = {
@@ -103,7 +119,7 @@ in
       in
       init parts ++ singleton stem |> concatMap parseSegment;
 
-    # Mounts a DNS module file at `fqdn`, supporting `PARENT` and `ROOT` routing and passing `node`.
+    # Mounts a DNS module file at `fqdn`, supporting `PARENT` routing and passing `node`.
     mount =
       fqdn: file:
       let
@@ -119,10 +135,17 @@ in
           let
             node = getAttrFromPath (rootPath ++ fqdn) config;
             body = if isFunction raw then raw (args // { inherit node; }) else raw;
+            mounted = mountTree fileName fqdn fqdn body;
           in
           {
             _file = file;
-            config = mkMerge <| mountTree fileName fqdn body;
+            config =
+              mkMerge
+              <|
+                mounted.configs
+                ++ optional (mounted.parentWrites != [ ]) {
+                  _dnsParentWrites = mounted.parentWrites;
+                };
           }
         );
       };

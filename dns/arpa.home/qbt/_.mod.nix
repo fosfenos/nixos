@@ -1,42 +1,40 @@
-{ lib, ... }:
+top@{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.meta) getExe getExe';
   inherit (lib.modules) mkAfter mkForce;
   inherit (lib.strings) concatStringsSep fileContents;
+
+  sibila = config.flake.dns.arpa.home.sibila;
 in
 {
-  SYSTEM =
+  HOST = sibila.FQDN;
+
+  SSH_FORWARD = {
+    port = 8080;
+    address = sibila.SYSTEM.config.vpnNamespaces.wg.namespaceAddress;
+  };
+
+  NIXOS =
     {
       config,
       pkgs,
       ...
     }:
     let
-      natpmpRenew = pkgs.writers.writeNuBin "natpmp-renew" <| fileContents ./scripts/natpmp-renew.nu;
+      natpmpRenew = pkgs.writers.writeNuBin "natpmp-renew" <| fileContents ./natpmp-renew.nu;
     in
     {
-      secrets.wgConf.file = ./wg0.conf.age;
-
       secrets.qbittorrentPassword = {
-        file = ./qbittorrent-password.age;
+        file = ./password.age;
         owner = config.services.qbittorrent.user;
         mode = "0400";
       };
 
-      vpnNamespaces.wg = {
-        enable = true;
-        wireguardConfigFile = config.secrets.wgConf.path;
-
-        portMappings = singleton {
-          from = config.services.qbittorrent.webuiPort;
-          to = config.services.qbittorrent.webuiPort;
-        };
+      vpnNamespaces.wg.portMappings = singleton {
+        from = config.services.qbittorrent.webuiPort;
+        to = config.services.qbittorrent.webuiPort;
       };
-
-      # Block all L3 forwarding between interfaces; the WebUI is reached only via
-      # local SSH port forwarding (`ssh -N sibila-qbt`), which uses host OUTPUT -> wg-br.
-      networking.firewall.filterForward = true;
 
       systemd.services.qbittorrent.vpnConfinement = {
         enable = true;
@@ -62,7 +60,7 @@ in
 
       services.qbittorrent = {
         enable = true;
-        webuiPort = 8080;
+        webuiPort = top.node.SSH_FORWARD.port;
         profileDir = "/var/lib/qbittorrent";
 
         # Rewritten on every start: the flake is the only source of this file. The
@@ -97,6 +95,7 @@ in
               [
                 "localhost"
                 "127.0.0.1"
+                top.node.HOSTNAME
                 config.networking.hostName
                 config.networking.fqdn
               ]

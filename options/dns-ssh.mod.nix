@@ -2,7 +2,12 @@
 let
   inherit (lib.lists) head;
   inherit (lib.options) mkOption mkSubmoduleOption;
-  inherit (lib.types) nullOr port str;
+  inherit (lib.types)
+    nullOr
+    port
+    str
+    submodule
+    ;
 in
 {
   options.flake.dns = mkSubmoduleOption { } (
@@ -22,6 +27,36 @@ in
         type = nullOr str;
         default = null;
         description = "SSH host public key of the initrd of the machine at this name.";
+      };
+
+      options.SSH_FORWARD = mkOption {
+        type =
+          nullOr
+          <| submodule (
+            { config, ... }:
+            {
+              options = {
+                port = mkOption {
+                  type = port;
+                  description = "Remote port on the host to forward to.";
+                };
+
+                localPort = mkOption {
+                  type = port;
+                  default = config.port;
+                  description = "Local loopback port bound on the client; defaults to `port`.";
+                };
+
+                address = mkOption {
+                  type = str;
+                  default = "127.0.0.1";
+                  description = "Remote address reached from the host; defaults to loopback.";
+                };
+              };
+            }
+          );
+        default = null;
+        description = "SSH local port forwarding configuration to reach this hosted service.";
       };
 
       # DERIVED

@@ -1,12 +1,21 @@
 top@{ lib, ... }:
 let
-  inherit (lib.attrsets) listToAttrs unionOfDisjoint;
+  inherit (lib.attrsets)
+    filterAttrs
+    getAttrFromPath
+    listToAttrs
+    mapAttrsToList
+    unionOfDisjoint
+    zipAttrsWith
+    ;
   inherit (lib.dns) concatMapTree;
   inherit (lib.generators) toSSHConfig;
   inherit (lib.lists)
+    concatLists
     filter
     foldl'
     last
+    length
     optional
     optionals
     singleton
@@ -14,6 +23,7 @@ let
   inherit (lib.meta) getExe';
   inherit (lib.modules) mkForce;
   inherit (lib.strings) concatMapStrings concatStringsSep;
+  inherit (lib.trivial) throwIf;
 
   entities = import ../../entities.nix;
 
@@ -22,6 +32,56 @@ let
 
   initrdSshServers =
     top.config.flake.dns |> concatMapTree (node: optional (node.INITRD_SSH_PORT != null) node);
+
+  sshForwards =
+    top.config.flake.dns |> concatMapTree (node: optional (node.SSH_FORWARD != null) node);
+
+  forwardPortCollisions =
+    sshForwards
+    |> map (
+      { HOSTNAME, SSH_FORWARD, ... }:
+      {
+        ${toString SSH_FORWARD.localPort} = singleton HOSTNAME;
+      }
+    )
+    |> zipAttrsWith (_: concatLists)
+    |> filterAttrs (_: hosts: length hosts > 1);
+
+  forwardCollisionMessage =
+    forwardPortCollisions
+    |> mapAttrsToList (
+      localPort: hosts: "local port ${localPort} is claimed by ${concatStringsSep ", " hosts}"
+    )
+    |> concatStringsSep "; ";
+
+  mkForwardHost =
+    {
+      FQDN,
+      HOST,
+      HOSTNAME,
+      SSH_FORWARD,
+      ...
+    }:
+    let
+      host =
+        throwIf (HOST == null) "`${HOSTNAME}` defines `SSH_FORWARD` without a `HOST`."
+        <| getAttrFromPath HOST top.config.flake.dns;
+    in
+    throwIf (host.SSH_PORT == null)
+      "`${HOSTNAME}` defines `SSH_FORWARD`, but its host `${host.HOSTNAME}` has no reachable `SSH_PORT`."
+    <| {
+      "${last FQDN} ${HOSTNAME}" = {
+        HostName = host.HOSTNAME;
+        Port = host.SSH_PORT;
+        User = "andi";
+        IdentitiesOnly = true;
+        IdentityFile = "~/.ssh/andi.pub";
+        ControlMaster = false;
+        ControlPersist = false;
+        LocalForward = "127.0.0.1:${toString SSH_FORWARD.localPort} ${SSH_FORWARD.address}:${toString SSH_FORWARD.port}";
+        RequestTTY = false;
+      };
+    };
 
   mkKnownHost =
     {
@@ -185,48 +245,56 @@ in
       xdg.config.files."ssh/config" = {
         generator = toSSHConfig;
         value.Host =
-          top.config.flake.dns
-          |> concatMapTree (
-            {
-              FQDN,
-              HOSTNAME,
-              SSH_PORT,
-              INITRD_SSH_PORT,
-              ...
-            }:
-            optional (SSH_PORT != null || INITRD_SSH_PORT != null) {
-              ${
-                concatStringsSep " "
-                <|
-                  optionals (SSH_PORT != null) [
-                    (last FQDN)
-                    HOSTNAME
-                  ]
-                  ++ optional (INITRD_SSH_PORT != null) "${last FQDN}-initrd"
-              } =
+          throwIf (
+            forwardPortCollisions != { }
+          ) "Colliding `SSH_FORWARD` local ports: ${forwardCollisionMessage}."
+          <| (
+            (
+              top.config.flake.dns
+              |> concatMapTree (
                 {
-                  IdentitiesOnly = true;
-                  IdentityFile = "~/.ssh/andi.pub";
-                  ControlMaster = false;
-                  ControlPersist = false;
-                };
-            }
-          )
-          |> foldl' unionOfDisjoint {
-            "github.com tangled.org" = {
-              IdentitiesOnly = true;
-              IdentityFile = "~/.ssh/andi-git.pub";
-              User = "git";
-            };
+                  FQDN,
+                  HOSTNAME,
+                  SSH_PORT,
+                  INITRD_SSH_PORT,
+                  ...
+                }:
+                optional (SSH_PORT != null || INITRD_SSH_PORT != null) {
+                  ${
+                    concatStringsSep " "
+                    <|
+                      optionals (SSH_PORT != null) [
+                        (last FQDN)
+                        HOSTNAME
+                      ]
+                      ++ optional (INITRD_SSH_PORT != null) "${last FQDN}-initrd"
+                  } =
+                    {
+                      IdentitiesOnly = true;
+                      IdentityFile = "~/.ssh/andi.pub";
+                      ControlMaster = false;
+                      ControlPersist = false;
+                    };
+                }
+              )
+            )
+            ++ map mkForwardHost sshForwards
+            |> foldl' unionOfDisjoint {
+              "github.com tangled.org" = {
+                IdentitiesOnly = true;
+                IdentityFile = "~/.ssh/andi-git.pub";
+                User = "git";
+              };
 
-            "*" = {
-              ControlMaster = "auto";
-              ControlPath = "${config.xdg.cache.directory}/ssh/%r@%n:%p";
-              ControlPersist = "60m";
-              ServerAliveInterval = 60;
-              SetEnv = ''COLORTERM="truecolor"'';
-            };
-          };
+              "*" = {
+                ControlMaster = "auto";
+                ControlPath = "${config.xdg.cache.directory}/ssh/%r@%n:%p";
+                ControlPersist = "60m";
+                ServerAliveInterval = 60;
+                SetEnv = ''COLORTERM="truecolor"'';
+              };
+            }
+          );
       };
     };
 

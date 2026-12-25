@@ -15,13 +15,13 @@ in
   ];
 
   # QBITTORRENT
-  "dns/arpa.home/sibila/qbittorrent-password.age".publicKeys = [
+  "dns/arpa.home/qbt/password.age".publicKeys = [
     andi
     sibila
   ];
 
   # SLSKD
-  "dns/arpa.home/sibila/slskd.env.age".publicKeys = [
+  "dns/arpa.home/slskd/slskd.env.age".publicKeys = [
     andi
     sibila
   ];

@@ -32,7 +32,7 @@ Rules for `dns/`:
 
 - Directory and file segments are split on `.` to form root-first DNS labels (e.g. `arpa.home/sibila/`, `com.helix-editor.helix.mod.nix`).
 - Segments starting with `_` are transparent and mount on the enclosing directory (e.g. `_zone.mod.nix`, `_hardware.mod.nix`, `_.mod.nix`).
-- Mounted files receive `node` (this FQDN's evaluated config) alongside flake-parts args, and route upward/absolutely with `PARENT` and `ROOT` (no `GLOBAL` escape hatch; schema and flake-level config belong in `options/`).
+- Mounted files receive `node` (this FQDN's evaluated config) alongside flake-parts args, and route upward with `PARENT` within their authority/zone boundary (no `ROOT`/`GLOBAL` escape hatch; schema and flake-level config belong in `options/`).
 - FQDN reflects **authority/origin**, not merely the technology configured:
   - `dns/internal/`: this NixOS distribution's own decisions, configs, profiles (`base`, `desktop`, `server`), services (`service/`), dev environments (`env/`), and `rescue`.
   - External domains (`com.*`, `net.*`, ...): only canonical upstream entities (`SOURCE`, upstream `PACKAGE`).

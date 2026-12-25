@@ -1,4 +1,4 @@
-{ lib, ... }:
+top@{ lib, ... }:
 let
   inherit (lib.attrsets)
     attrValues
@@ -10,8 +10,8 @@ let
   inherit (lib.lists) optional reverseList singleton;
   inherit (lib.modules) mkIf;
   inherit (lib.options) mkOption mkSubmoduleOption;
-  inherit (lib.strings) concatStringsSep;
-  inherit (lib.trivial) const;
+  inherit (lib.strings) concatLines concatStringsSep;
+  inherit (lib.trivial) const throwIf;
   inherit (lib.types)
     attrsOf
     functionTo
@@ -110,6 +110,7 @@ in
                 |> mkNode active
             );
         in
-        if check == null then pkgs.emptyDirectory else check;
+        throwIf (top.config._dnsHostErrors != [ ]) (concatLines top.config._dnsHostErrors)
+        <| (if check == null then pkgs.emptyDirectory else check);
     };
 }

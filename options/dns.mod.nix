@@ -10,6 +10,8 @@ let
   inherit (lib.attrsets)
     attrNames
     attrValues
+    getAttrFromPath
+    hasAttrByPath
     mapAttrs
     removeAttrs
     unionOfDisjoint
@@ -17,15 +19,21 @@ let
   inherit (lib.dns) concatMapTree foldTree;
   inherit (lib.lists)
     concatLists
+    concatMap
     drop
+    filter
     foldl'
     init
     last
     length
     optional
+    optionals
+    range
     reverseList
     singleton
+    take
     ;
+  inherit (lib.modules) mkDefault mkIf;
   inherit (lib.options) getChildOptions mkOption mkSubmoduleOption;
   inherit (lib.strings)
     concatLines
@@ -38,6 +46,7 @@ let
     isFunction
     mapNullable
     throwIf
+    throwIfNot
     warnIf
     ;
   inherit (lib.types)
@@ -70,8 +79,84 @@ let
       }
     ) singleton
     <| listOf name;
+
+  parentBoundaryErrors =
+    top.config._dnsParentWrites
+    |> concatMap (
+      {
+        file,
+        from,
+        to,
+      }:
+      range (length to + 1) (length from)
+      |> map (prefixLen: take prefixLen from)
+      |> filter (prefix: (getAttrFromPath prefix self.dns).SOA != null)
+      |> map (
+        prefix:
+        "'${file}': `PARENT` at '${name.render from}' cannot cross the SOA boundary of '${name.render prefix}'."
+      )
+    );
+
+  hostErrors =
+    self.dns
+    |> concatMapTree (
+      {
+        FQDN,
+        HOST,
+        HOSTNAME,
+        ...
+      }:
+      optionals (HOST != null) (
+        if HOST == FQDN then
+          singleton "'${HOSTNAME}': `HOST` cannot point to itself."
+        else if !(hasAttrByPath HOST self.dns) then
+          singleton "'${HOSTNAME}': `HOST` '${name.render HOST}' does not exist."
+        else if (getAttrFromPath HOST self.dns).SYSTEM == null then
+          singleton "'${HOSTNAME}': `HOST` '${name.render HOST}' does not define a `SYSTEM`."
+        else
+          [ ]
+      )
+    );
+
+  assertParentBoundaries = throwIf (parentBoundaryErrors != [ ]) (concatLines parentBoundaryErrors);
+
+  assertHostTargets = throwIf (hostErrors != [ ]) (concatLines hostErrors);
 in
 {
+  options._dnsParentWrites = mkOption {
+    type =
+      listOf
+      <| submodule {
+        options = {
+          file = mkOption {
+            type = str;
+            description = "Source file that emitted this `PARENT` write.";
+          };
+
+          from = mkOption {
+            type = name;
+            description = "Root-first FQDN where the file was mounted.";
+          };
+
+          to = mkOption {
+            type = name;
+            description = "Root-first target FQDN reached via `PARENT`.";
+          };
+        };
+      };
+    default = [ ];
+    internal = true;
+    description = "Upward writes emitted by `lib.dns.mount`, validated against zone `SOA` boundaries.";
+  };
+
+  options._dnsHostErrors = mkOption {
+    type = listOf str;
+    internal = true;
+    readOnly = true;
+    default = hostErrors;
+    description = "Validation errors for `HOST` bindings in `flake.dns`.";
+  };
+
   # Every other field is declared by the concern that uses it, with its own
   # `options.flake.dns = mkSubmoduleOption { } …`: the submodules merge.
   options.flake.dns =
@@ -171,6 +256,20 @@ in
           };
 
           # MACHINE
+          options.HOST = mkOption {
+            type = nullOr name;
+            default = null;
+            description = "Root-first FQDN of the machine (`SYSTEM`) hosting this node; defaults `CNAME` to it and imports this node's `NIXOS` module onto it.";
+          };
+
+          config.CNAME = mkIf (config.HOST != null) (
+            mkDefault (
+              throwIf (config.HOST == config.FQDN) "`${config.HOSTNAME}` cannot set `HOST` to itself."
+              <| throwIfNot (hasAttrByPath config.HOST self.dns) "`${config.HOSTNAME}` sets `HOST` to `${name.render config.HOST}`, which does not exist."
+              <| (getAttrFromPath config.HOST self.dns).HOSTNAME
+            )
+          );
+
           options.SYSTEM = mkOption {
             type = nullOr deferredModule;
             default = null;
@@ -193,7 +292,13 @@ in
                       |> reverseList
                       |> concatStringsSep ".";
                   }
-                ];
+                ]
+                ++ (
+                  self.dns
+                  |> concatMapTree (
+                    service: optional (service.HOST == config.FQDN && service.NIXOS != null) service.NIXOS
+                  )
+                );
               }
             );
             description = "NixOS module of the machine at this name; definitions from several files merge. Read back, it is the evaluated system, whose modules receive this node as the `node` argument.";
@@ -302,23 +407,30 @@ in
     in
     {
       dnsFor =
-        self.dns
-        |> foldTree (
-          node: children:
-          (node |> mapAttrs (const forSystem))
-          // unionOfDisjoint children {
-            _CHILDREN = children;
-          }
+        assertParentBoundaries
+        <| (
+          self.dns
+          |> foldTree (
+            node: children:
+            (node |> mapAttrs (const forSystem))
+            // unionOfDisjoint children {
+              _CHILDREN = children;
+            }
+          )
         );
     };
 
   config.flake.nixosConfigurations =
-    self.dns
-    |> concatMapTree (
-      { FQDN, SYSTEM, ... }:
-      optional (SYSTEM != null) {
-        ${last FQDN} = SYSTEM;
-      }
-    )
-    |> foldl' unionOfDisjoint { };
+    assertParentBoundaries
+    <| assertHostTargets
+    <| (
+      self.dns
+      |> concatMapTree (
+        { FQDN, SYSTEM, ... }:
+        optional (SYSTEM != null) {
+          ${last FQDN} = SYSTEM;
+        }
+      )
+      |> foldl' unionOfDisjoint { }
+    );
 }

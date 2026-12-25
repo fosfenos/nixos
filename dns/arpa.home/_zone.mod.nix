@@ -14,7 +14,4 @@ in
   };
 
   NS = node.sibila.FQDN;
-
-  NIXOS.system.services.resolver.hickory-dns.zones = singleton node;
-  ROOT.internal.base.NIXOS = node.NIXOS;
 }

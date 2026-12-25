@@ -1,4 +1,4 @@
-top@{ inputs, lib, ... }:
+top@{ lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.strings) concatStringsSep;
@@ -16,8 +16,6 @@ in
       imports = [
         top.config.flake.dns.internal.server.NIXOS
         top.config.flake.dns.internal.secureboot.NIXOS
-
-        inputs.vpn-confinement.nixosModules.default
       ];
 
       boot.initrd.availableKernelModules = [
@@ -33,7 +31,6 @@ in
         "r8152"
         "uas"
         "usb_storage"
-        "wireguard"
       ];
 
       secrets.password.file = ./password.age;

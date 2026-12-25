@@ -1,10 +1,19 @@
-{ lib, ... }:
+top@{ config, lib, ... }:
 let
   inherit (lib.lists) singleton;
   inherit (lib.modules) mkForce;
+
+  sibila = config.flake.dns.arpa.home.sibila;
 in
 {
-  SYSTEM =
+  HOST = sibila.FQDN;
+
+  SSH_FORWARD = {
+    port = 5030;
+    address = sibila.SYSTEM.config.vpnNamespaces.wg.namespaceAddress;
+  };
+
+  NIXOS =
     { config, ... }:
     {
       secrets.slskdEnv = {
@@ -82,7 +91,7 @@ in
           filters.search.request = singleton "^.{1,2}$";
 
           web = {
-            port = 5030;
+            port = top.node.SSH_FORWARD.port;
             https.disabled = true;
           };
         };
