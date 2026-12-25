@@ -12,7 +12,6 @@ let
     toJSON
     ;
   inherit (lib.trivial)
-    boolToString
     importJSON
     mapNullable
     throwIfNot
@@ -21,17 +20,12 @@ let
 
   lock = importJSON ../sources.lock.json;
 
-  mkUpgrade =
-    {
-      hostname,
-      isRoot,
-      pkgs,
-      targets,
-    }:
+  mkUpgradeRunner =
+    pkgs:
     let
       nix = getExe pkgs.nixVersions.latest;
     in
-    pkgs.writers.writeNuBin ("upgrade" + optionalString (hostname != "") ".${hostname}") /* nu */ ''
+    pkgs.writers.writeNuBin "dns-upgrade" /* nu */ ''
       def find-root []: nothing -> path {
         mut dir = $env.PWD
         while not ($dir | path join "flake.nix" | path exists) {
@@ -56,19 +50,19 @@ let
       }
 
       def revision-of [entry: record]: nothing -> string {
-        $entry | get --optional rev | default $entry.narHash
+        $entry.locked | get --optional rev | default $entry.locked.narHash
       }
 
-      # Updates sources under this DNS node (and flake.lock at the root).
-      def main [] {
-        let root = find-root
-        let lock_file = $root | path join "sources.lock.json"
-        let targets = ${toJSON <| toJSON targets} | from json
+      # Updates sources listed in `targets_file` (and flake.lock when `--root` is passed).
+      def main [targets_file: path, --root] {
+        let repo_root = find-root
+        let lock_file = $repo_root | path join "sources.lock.json"
+        let targets = open $targets_file
 
-        ${optionalString isRoot /* nu */ ''
-          cd $root
+        if $root {
+          cd $repo_root
           ^${nix} flake update
-        ''}
+        }
 
         let existing = if ($lock_file | path exists) {
           open $lock_file
@@ -76,30 +70,57 @@ let
           {}
         }
 
-        mut updated = if ${boolToString isRoot} {
+        let fetched = $targets | par-each --keep-order {|target|
+          let result = ^${nix} flake prefetch --json --refresh $target.ref | from json
+          let locked = $result.locked | upsert narHash $result.hash | sort-record
+          let entry = { locked: $locked, ref: $target.ref } | sort-record
+          { hostname: $target.hostname, entry: $entry }
+        }
+
+        mut updated = if $root {
           {}
         } else {
           $existing
         }
 
-        for target in $targets {
-          let result = ^${nix} flake prefetch --json --refresh $target.ref | from json
-          let locked = $result.locked | upsert narHash $result.hash | sort-record
-          let old = $existing | get --optional $target.hostname
+        for item in $fetched {
+          let old = $existing | get --optional $item.hostname
+          let new = $item.entry
 
           if $old == null {
-            print $"Added ($target.hostname) from ($target.ref): (revision-of $locked)"
-          } else if $old == $locked {
-            print $"Unchanged ($target.hostname): (revision-of $locked)"
+            print $"Added ($item.hostname) from ($new.ref): (revision-of $new)"
+          } else if $old == $new {
+            print $"Unchanged ($item.hostname): (revision-of $new)"
+          } else if ($old | get --optional ref) != $new.ref {
+            let old_ref = $old | get --optional ref | default "<unknown>"
+            print $"Re-locked ($item.hostname) from ($old_ref) to ($new.ref): (revision-of $new)"
           } else {
-            print $"Upgraded ($target.hostname) from ($target.ref): (revision-of $old) -> (revision-of $locked)"
+            print $"Upgraded ($item.hostname) from ($new.ref): (revision-of $old) -> (revision-of $new)"
           }
 
-          $updated = ($updated | upsert $target.hostname $locked)
+          $updated = ($updated | upsert $item.hostname $new)
         }
 
         let sorted = $updated | sort-record
         $"($sorted | to json --indent 2)\n" | save --force $lock_file
+      }
+    '';
+
+  mkUpgrade =
+    {
+      hostname,
+      isRoot,
+      pkgs,
+      targets,
+    }:
+    let
+      suffix = optionalString (hostname != "") ".${hostname}";
+      targetsFile = pkgs.writeText "targets${suffix}.json" <| toJSON targets;
+    in
+    pkgs.writers.writeNuBin "upgrade${suffix}" /* nu */ ''
+      # Updates sources under this DNS node (and flake.lock at the root).
+      def main [] {
+        ^${getExe <| mkUpgradeRunner pkgs} ${targetsFile}${optionalString isRoot " --root"}
       }
     '';
 in
@@ -126,10 +147,17 @@ in
         apply = mapNullable (
           ref:
           let
-            locked =
+            upgradeCommand = "nix run .#dns.${concatStringsSep "." config.FQDN}.upgrade";
+
+            entry =
               throwIfNot (hasAttr config.HOSTNAME lock)
-                "Source '${config.HOSTNAME}' is not in `sources.lock.json`; run `nix run .#dns.${concatStringsSep "." config.FQDN}.upgrade` to lock it."
+                "Source '${config.HOSTNAME}' is not in `sources.lock.json`; run `${upgradeCommand}` to lock it."
                 lock.${config.HOSTNAME};
+
+            locked =
+              throwIfNot (entry.ref or null == ref)
+                "Source '${config.HOSTNAME}' changed ref ('${entry.ref or "<missing>"}' -> '${ref}'); run `${upgradeCommand}` to re-lock it."
+                entry.locked;
 
             tree = fetchTree locked;
           in
