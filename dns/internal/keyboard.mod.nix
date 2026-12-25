@@ -2,10 +2,8 @@
 {
   PARENT.base.NIXOS = node.NIXOS;
   NIXOS = {
-    # Console keymap
     console.keyMap = "br-abnt2";
 
-    # Keyboars rules
     services.keyd = {
       enable = true;
 

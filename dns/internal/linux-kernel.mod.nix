@@ -10,7 +10,6 @@
 
     # Adapted from NotAShelf/nyx (Copyright (c) NotAShelf, GPL-3.0-or-later):
     # - https://github.com/NotAShelf/nyx/blob/main/modules/core/common/system/security/kernel.nix
-    # - "hsslister" user - raf (NotAShelf) - "I actually forgot the dudes GitHub"
     boot.kernel.sysctl = {
       # The Magic SysRq key is a key combo that allows users connected to the
       # system console of a Linux kernel to perform some low-level commands.

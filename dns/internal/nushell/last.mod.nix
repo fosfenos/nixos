@@ -4,7 +4,7 @@
   HOME.xdg.config.files."nushell/config.nu".text = /* nu */ ''
     $env.config.hooks.display_output = {||
       tee { table --expand | print }
-      # SQLiteDatabase doesn't support equality comparisions
+      # SQLiteDatabase doesn't support equality comparisons
       | try { if $in != null { $env.last = $in } }
     }
 

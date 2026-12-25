@@ -14,8 +14,6 @@
 
     # Copy the current commandline, add syntax highlighting, wrap it in a
     # markdown code block, copy that to the system clipboard.
-    #
-    # Perfect for sharing code snippets on Discord.
     def "nu-keybind commandline-copy" []: nothing -> nothing {
       use std/clip
 

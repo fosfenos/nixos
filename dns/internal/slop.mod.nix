@@ -145,7 +145,6 @@ let
     "cargo nextest*"
   ];
 
-  # Absolute paths.
   allowed.paths = [
     "/etc/profiles"
     "/nix/store"

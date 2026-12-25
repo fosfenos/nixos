@@ -207,13 +207,11 @@ let
     # Always open a clean New Tab page instead of restoring the previous session.
     RestoreOnStartup = 5;
 
-    # BOOKMARKS
-    BookmarkBarEnabled = true;
-
     # DOWNLOADS
     PromptForDownloadLocation = true;
 
     # BOOKMARKS
+    BookmarkBarEnabled = true;
     ManagedBookmarks =
       let
         mkFolder = name: children: { inherit name children; };

@@ -5,7 +5,6 @@ let
 
   address = "${ula "resolver"}::1";
 
-  # NextDNS profile ID.
   nextDnsId = "15cd94";
 
   mkNextDnsServer =
