@@ -33,14 +33,14 @@ in
   ];
 
   # MY USER
-  "modules/users/andi-password.age".publicKeys = [
+  "dns/internal/users/andi-password.age".publicKeys = [
     andi
     antigona
     sibila
   ];
 
   # NETWORK
-  "modules/network/password.env.age".publicKeys = [
+  "dns/internal/network/password.env.age".publicKeys = [
     andi
     antigona
     sibila

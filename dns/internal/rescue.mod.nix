@@ -13,7 +13,7 @@ let
         # NetworkManager (`nmtui`) comes from the installer profile.
         imports = [
           (inputs.nixpkgs + /nixos/modules/installer/cd-dvd/installation-cd-minimal.nix)
-          top.config.flake.nixosModules.regdom
+          top.config.flake.dns.internal.network.regdom.NIXOS
         ];
 
         nixpkgs.hostPlatform = "x86_64-linux";

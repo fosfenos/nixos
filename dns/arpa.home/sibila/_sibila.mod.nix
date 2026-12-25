@@ -14,8 +14,8 @@ in
     { config, ... }:
     {
       imports = [
-        top.config.flake.nixosModules.server
-        top.config.flake.nixosModules.secureboot
+        top.config.flake.dns.internal.server.NIXOS
+        top.config.flake.dns.internal.secureboot.NIXOS
 
         inputs.vpn-confinement.nixosModules.default
       ];

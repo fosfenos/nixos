@@ -1,0 +1,3 @@
+{
+  SOURCE = "github:imputnet/uBlock";
+}

@@ -10,8 +10,8 @@ in
     { config, ... }:
     {
       imports = [
-        top.config.flake.nixosModules.desktop
-        top.config.flake.nixosModules.secureboot
+        top.config.flake.dns.internal.desktop.NIXOS
+        top.config.flake.dns.internal.secureboot.NIXOS
       ];
 
       programs.nh.flake = "${config.users.users.andi.home}/nixos";

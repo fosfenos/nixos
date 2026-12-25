@@ -20,12 +20,30 @@ Never use `git`. Instead of `git add`, use `jj file track`.
   `getFlake` copies the entire path to the nix store, which includes `target`
   dirs and is overall a waste of storage and time.
 
+# Repository Architecture
+
+The flake is organized into three strict layers:
+
+- `lib/`: pure functions, types, and combinators (no module-system state).
+- `options/`: flake-parts infrastructure and the `flake.dns` node schema (`*.mod.nix`).
+- `dns/`: path-mounted reverse-DNS tree (`*.mod.nix` mounted via `lib.dns.mount`).
+
+Rules for `dns/`:
+
+- Directory and file segments are split on `.` to form root-first DNS labels (e.g. `arpa.home/sibila/`, `com.helix-editor.helix.mod.nix`).
+- Segments starting with `_` are transparent and mount on the enclosing directory (e.g. `_zone.mod.nix`, `_hardware.mod.nix`, `_.mod.nix`).
+- Mounted files receive `node` (this FQDN's evaluated config) alongside flake-parts args, and route upward/absolutely with `PARENT` and `ROOT` (no `GLOBAL` escape hatch; schema and flake-level config belong in `options/`).
+- FQDN reflects **authority/origin**, not merely the technology configured:
+  - `dns/internal/`: this NixOS distribution's own decisions, configs, profiles (`base`, `desktop`, `server`), services (`service/`), dev environments (`env/`), and `rescue`.
+  - External domains (`com.*`, `net.*`, ...): only canonical upstream entities (`SOURCE`, upstream `PACKAGE`).
+  - `dns/arpa.home/` and `dns/arpa.in-addr.*`: LAN zones and managed hosts (`SYSTEM`).
+
 # Nix Style Rules
 
 - Prefer `lib.lists.singleton` over a single item list.
 - Always `let inherit (lib.<path>) foo;` with full paths like `lib.lists.head`,
   never `inherit (lib) foo` unless `foo` has no submodule path.
-- Always use the Dendritic Pattern (flake-parts `*.mod.nix` auto-discovery).
+- Always use the Dendritic Pattern (`*.mod.nix` auto-discovery under `options/` and `dns/`).
 - Always prefer `${getExe pkgs.something}` over bare command names in shell
   aliases. Use `package = getExe pkgs.something` when there are multiple usages.
 - Leave an empty line between unrelated options.
@@ -52,8 +70,9 @@ Never use `git`. Instead of `git add`, use `jj file track`.
   args, e.g. `pkgs.callPackage ({ stdenv, writeText }: ...) { }`.
 - For inline source code in packages, use `writeText` directly in the `src`
   attribute rather than a separate `let` binding.
-- If a package is its own concern (e.g. a custom C tool), put the `perSystem`
-  definition in its own `.mod.nix` file separate from the module that uses it.
+- If a package is its own concern (e.g. a custom tool or upstream build), put
+  its `PACKAGE` definition on its own DNS node `.mod.nix` file separate from
+  the internal module that configures it.
 - Prefer `<|` (pipe-last) over parentheses when the parenthesized expression is
   the final argument to a function. E.g. `mkIf condition <| toJSON { ... }`
   instead of `mkIf condition (toJSON { ... })`. Does not apply when the

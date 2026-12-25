@@ -179,12 +179,8 @@ in
               inputs.nixpkgs.lib.nixosSystem {
                 modules = [
                   # Every machine of the tree; hosts import only what they add to it.
-                  self.nixosModules.base
-                ]
-                ++ optional (
-                  self.dns ? internal && self.dns.internal ? base && self.dns.internal.base.NIXOS != null
-                ) self.dns.internal.base.NIXOS
-                ++ [
+                  self.dns.internal.base.NIXOS
+
                   module
                   {
                     # The machine's own node, so its modules read fields instead of searching the tree.

@@ -1,0 +1,188 @@
+{
+  inputs,
+  lib,
+  node,
+  ...
+}:
+let
+  inherit (lib.attrsets) genAttrs;
+  inherit (lib.lists) singleton;
+  inherit (lib.meta) getExe;
+  inherit (lib.modules) mkBefore;
+  inherit (lib.options) mkOption;
+  inherit (lib.trivial) const;
+in
+{
+  PARENT.desktop.HOME = node.HOME;
+  HOME =
+    { osConfig, ... }:
+    {
+      xdg.config.files."niri/config.kdl".source = osConfig.programs.niri.settings.validated {
+        inherit (osConfig.programs.niri) package;
+      };
+    };
+
+  PARENT.desktop.NIXOS = node.NIXOS;
+  NIXOS =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    {
+      options.programs.niri.settings = mkOption {
+        type = inputs.niri.lib.settings.make-type { inherit lib pkgs; };
+        default = { };
+        description = "niri configuration, rendered to KDL and checked with `niri validate` at build time.";
+      };
+
+      config = {
+        programs.niri.enable = true;
+        programs.niri.package = inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.niri-unstable;
+        programs.niri.useNautilus = false;
+
+        # X11 clients: niri runs it on demand.
+        environment.systemPackages =
+          singleton
+            inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.xwayland-satellite-unstable;
+
+        # Enabled by `services.graphical-desktop`; no text-to-speech here.
+        services.speechd.enable = false;
+
+        # Startup programs are declared in `spawn-at-startup`.
+        services.xserver.desktopManager.runXdgAutostartIfNone = false;
+
+        programs.niri.settings = {
+          prefer-no-csd = true;
+          hotkey-overlay.skip-at-startup = true;
+          overview.workspace-shadow.enable = false;
+
+          gestures.hot-corners = {
+            top-left = false;
+            top-right = false;
+            bottom-left = false;
+            bottom-right = false;
+          };
+
+          layout = {
+            background-color = "transparent";
+            focus-ring.enable = false;
+
+            preset-column-widths = singleton { proportion = 0.5; };
+
+            default-column-width = {
+              proportion = 0.5;
+            };
+          };
+
+          input = {
+            touchpad = {
+              click-method = "button-areas";
+              dwt = true;
+              dwtp = true;
+              natural-scroll = true;
+              scroll-method = "two-finger";
+              tap = true;
+              tap-button-map = "left-right-middle";
+              middle-emulation = true;
+              accel-profile = "adaptive";
+            };
+          };
+
+          # Theme and size come from `modules/cursor-icons.mod.nix`.
+          cursor.hide-when-typing = true;
+
+          environment = {
+            XDG_CURRENT_DESKTOP = "niri";
+            GTK_IM_MODULE = "simple";
+          };
+
+          # RULES
+          # First, so the rules features add for their own windows override them.
+          window-rules = mkBefore [
+            {
+              matches = singleton { };
+
+              geometry-corner-radius =
+                genAttrs [
+                  "bottom-left"
+                  "bottom-right"
+                  "top-left"
+                  "top-right"
+                ]
+                <| const
+                <| 1.0 * config.theme.cornerRadius;
+
+              clip-to-geometry = true;
+            }
+
+            {
+              matches = singleton { is-focused = false; };
+              opacity = 0.90;
+            }
+          ];
+
+          # KEYBINDS
+          binds = {
+            "super+shift+o".action.toggle-overview = [ ];
+            "super+shift+q".action.close-window = [ ];
+
+            "super+h".action.focus-column-left = [ ];
+            "super+j".action.focus-window-or-workspace-down = [ ];
+            "super+k".action.focus-window-or-workspace-up = [ ];
+            "super+l".action.focus-column-right = [ ];
+
+            "super+shift+h".action.move-column-left = [ ];
+            "super+shift+j".action.move-window-down-or-to-workspace-down = [ ];
+            "super+shift+k".action.move-window-up-or-to-workspace-up = [ ];
+            "super+shift+l".action.move-column-right = [ ];
+
+            "super+home".action.focus-column-first = [ ];
+            "super+end".action.focus-column-last = [ ];
+            "super+shift+home".action.move-column-to-first = [ ];
+            "super+shift+end".action.move-column-to-last = [ ];
+
+            "super+r".action.switch-preset-column-width = [ ];
+            "super+comma".action.consume-window-into-column = [ ];
+            "super+period".action.expel-window-from-column = [ ];
+            "super+shift+r".action.switch-preset-window-height = [ ];
+
+            "super+f".action.maximize-column = [ ];
+            "super+shift+f".action.fullscreen-window = [ ];
+            "super+m".action.maximize-window-to-edges = [ ];
+            "super+ctrl+f".action.expand-column-to-available-width = [ ];
+
+            "super+c".action.center-column = [ ];
+            "super+shift+c".action.center-visible-columns = [ ];
+
+            "super+v".action.toggle-window-floating = [ ];
+            "super+shift+v".action.switch-focus-between-floating-and-tiling = [ ];
+
+            "super+1".action.focus-workspace = singleton 1;
+            "super+2".action.focus-workspace = singleton 2;
+            "super+3".action.focus-workspace = singleton 3;
+            "super+4".action.focus-workspace = singleton 4;
+            "super+5".action.focus-workspace = singleton 5;
+            "super+6".action.focus-workspace = singleton 6;
+            "super+7".action.focus-workspace = singleton 7;
+            "super+8".action.focus-workspace = singleton 8;
+            "super+9".action.focus-workspace = singleton 9;
+            "super+0".action.focus-workspace = singleton 10;
+
+            # HARDWARE
+            "XF86MonBrightnessUp".action.spawn = [
+              (getExe pkgs.brightnessctl)
+              "set"
+              "5%+"
+            ];
+            "XF86MonBrightnessDown".action.spawn = [
+              (getExe pkgs.brightnessctl)
+              "set"
+              "5%-"
+            ];
+          };
+        };
+      };
+    };
+}
