@@ -4,7 +4,7 @@ let
   inherit (lib.modules) mkForce;
 in
 {
-  flake.dns.arpa.home.sibila.SYSTEM =
+  SYSTEM =
     { config, ... }:
     {
       secrets.slskdEnv = {

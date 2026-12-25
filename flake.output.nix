@@ -2,7 +2,8 @@ inputs:
 let
   inherit (inputs.nixpkgs.lib.filesystem) listFilesRecursive;
   inherit (inputs.nixpkgs.lib.fixedPoints) composeManyExtensions;
-  inherit (inputs.nixpkgs.lib.lists) filter singleton;
+  inherit (inputs.nixpkgs.lib.lists) filter partition singleton;
+  inherit (inputs.nixpkgs.lib.path) append hasPrefix;
   inherit (inputs.nixpkgs.lib.strings) hasSuffix;
 
   lib =
@@ -10,6 +11,10 @@ let
     |> map import
     |> composeManyExtensions
     |> inputs.nixpkgs.lib.extend;
+
+  dnsRoot = append ./. "dns";
+
+  files = listFilesRecursive ./. |> filter (hasSuffix ".mod.nix") |> partition (hasPrefix dnsRoot);
 in
 inputs.flake-parts.lib.mkFlake
   {
@@ -19,5 +24,6 @@ inputs.flake-parts.lib.mkFlake
   {
     systems = singleton "x86_64-linux";
 
-    imports = listFilesRecursive ./. |> filter (hasSuffix ".mod.nix");
+    imports =
+      files.wrong ++ map (file: lib.dns.mount (lib.dns.parsePath dnsRoot file) file) files.right;
   }

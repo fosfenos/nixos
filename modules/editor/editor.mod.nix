@@ -230,7 +230,7 @@ in
   ];
 
   # Only document-format language servers are global; toolchain-coupled
-  # ones live in the environments (packages/environments.mod.nix).
+  # ones live in the environments (dns/internal/env/).
   flake.homeModules.editor-lsp =
     { pkgs, ... }:
     {

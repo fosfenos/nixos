@@ -2,16 +2,22 @@
 let
   inherit (lib.attrsets)
     attrValues
+    filterAttrs
     intersectAttrs
     unionOfDisjoint
     ;
   inherit (lib.dns) foldTree;
-  inherit (lib.lists) reverseList singleton;
+  inherit (lib.lists) optional reverseList singleton;
   inherit (lib.modules) mkIf;
   inherit (lib.options) mkOption mkSubmoduleOption;
   inherit (lib.strings) concatStringsSep;
   inherit (lib.trivial) const;
-  inherit (lib.types) attrsOf functionTo package;
+  inherit (lib.types)
+    attrsOf
+    functionTo
+    nullOr
+    package
+    ;
 in
 {
   # Each field takes the `perSystem` arguments; `dnsFor.<system>` holds them applied.
@@ -32,8 +38,8 @@ in
       };
 
       options.CHECK = mkOption {
-        type = functionTo package;
-        default = { pkgs, ... }: pkgs.emptyDirectory;
+        type = nullOr <| functionTo <| nullOr package;
+        default = null;
         description = "Check for this node, built by `nix flake check` with those of every other node.";
       };
 
@@ -51,7 +57,7 @@ in
         if config.SYSTEM.pkgs.stdenv.hostPlatform.system == pkgs.stdenv.hostPlatform.system then
           config.SYSTEM.config.system.build.toplevel
         else
-          pkgs.emptyDirectory
+          null
       );
     }
   );
@@ -84,14 +90,27 @@ in
 
       devShells.dns = config.dnsFor |> foldTree (node: children: node.SHELL |> mkNode children);
 
-      # Each node's check depends on those of all its descendants.
+      # Each node's check depends on those of all its descendants; nodes with no checks are omitted.
       checks.dns =
-        config.dnsFor
-        |> foldTree (
-          node: children:
-          singleton node.CHECK ++ attrValues children
-          |> pkgs.linkFarmFromDrvs (singleton "check" ++ reverseList node.FQDN |> concatStringsSep ".")
-          |> mkNode children
-        );
+        let
+          check =
+            config.dnsFor
+            |> foldTree (
+              node: children:
+              let
+                active = filterAttrs (_: child: child != null) children;
+                drvs = optional (node.CHECK != null) node.CHECK ++ attrValues active;
+              in
+              if drvs == [ ] then
+                null
+              else if active == { } then
+                node.CHECK |> mkNode active
+              else
+                drvs
+                |> pkgs.linkFarmFromDrvs (singleton "check" ++ reverseList node.FQDN |> concatStringsSep ".")
+                |> mkNode active
+            );
+        in
+        if check == null then pkgs.emptyDirectory else check;
     };
 }

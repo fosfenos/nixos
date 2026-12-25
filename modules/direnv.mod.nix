@@ -34,7 +34,7 @@ in
               "$flake/flake.output.nix"
               "$flake/flake.lock"
               "$flake/lib/generators.nix"
-              "$flake/packages/environments.mod.nix"
+              "$flake/dns/internal/env/$name.mod.nix"
             )
 
             watch_file "''${sources[@]}"
@@ -46,7 +46,7 @@ in
             for source in "''${sources[@]}"; do
               if [[ -e $source ]] && (( $(${stat} --format=%Y "$source") > built )); then
                 ${mkdir} --parents .direnv
-                ${getExe config.nix.package} build --out-link "$link" "$flake#$name" || return 1
+                ${getExe config.nix.package} build --out-link "$link" "$flake#dns.internal.env.$name" || return 1
                 break
               fi
             done

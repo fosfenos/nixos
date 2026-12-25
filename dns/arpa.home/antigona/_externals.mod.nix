@@ -6,7 +6,7 @@ let
 in
 {
   # Port and host key come from the DNS tree.
-  flake.dns.arpa.home.antigona.SYSTEM =
+  SYSTEM =
     { pkgs, ... }:
     let
       sibila = top.config.flake.dns.arpa.home.sibila;

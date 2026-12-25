@@ -3,7 +3,7 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  flake.dns.arpa.home.sibila.SYSTEM = {
+  SYSTEM = {
     zramSwap.enable = true;
 
     powerManagement.cpuFreqGovernor = "schedutil";

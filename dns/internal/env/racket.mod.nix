@@ -1,0 +1,3 @@
+{
+  PACKAGE = { pkgs, ... }: pkgs.racket;
+}

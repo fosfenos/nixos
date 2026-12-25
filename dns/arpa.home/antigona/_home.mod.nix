@@ -3,7 +3,7 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  flake.dns.arpa.home.antigona.SYSTEM =
+  SYSTEM =
     { config, ... }:
     let
       sibila = top.config.flake.dns.arpa.home.sibila;

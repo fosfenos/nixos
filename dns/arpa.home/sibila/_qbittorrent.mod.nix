@@ -6,7 +6,7 @@ let
   inherit (lib.strings) concatStringsSep fileContents;
 in
 {
-  flake.dns.arpa.home.sibila.SYSTEM =
+  SYSTEM =
     {
       config,
       pkgs,

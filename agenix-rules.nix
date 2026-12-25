@@ -5,29 +5,29 @@ let
 in
 {
   # SIBILA
-  "hosts/sibila/password.age".publicKeys = [
+  "dns/arpa.home/sibila/password.age".publicKeys = [
     andi
     sibila
   ];
-  "hosts/sibila/wg0.conf.age".publicKeys = [
+  "dns/arpa.home/sibila/wg0.conf.age".publicKeys = [
     andi
     sibila
   ];
 
   # QBITTORRENT
-  "hosts/sibila/qbittorrent-password.age".publicKeys = [
+  "dns/arpa.home/sibila/qbittorrent-password.age".publicKeys = [
     andi
     sibila
   ];
 
   # SLSKD
-  "hosts/sibila/slskd.env.age".publicKeys = [
+  "dns/arpa.home/sibila/slskd.env.age".publicKeys = [
     andi
     sibila
   ];
 
   # ANTIGONA
-  "hosts/antigona/password.age".publicKeys = [
+  "dns/arpa.home/antigona/password.age".publicKeys = [
     andi
     antigona
   ];

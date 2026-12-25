@@ -1,5 +1,5 @@
 {
-  flake.dns.arpa.home.antigona.SYSTEM =
+  SYSTEM =
     { pkgs, ... }:
     {
       boot.kernelPackages = pkgs.linuxPackages_latest;

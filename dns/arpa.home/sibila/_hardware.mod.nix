@@ -3,7 +3,7 @@ let
   inherit (lib.lists) singleton;
 in
 {
-  flake.dns.arpa.home.sibila.SYSTEM = {
+  SYSTEM = {
     # CPU
     hardware.cpu.intel.updateMicrocode = true;
     services.thermald.enable = true;
