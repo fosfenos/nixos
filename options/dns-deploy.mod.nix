@@ -1,8 +1,8 @@
 { lib, ... }:
 let
+  inherit (lib.attrsets) optionalAttrs;
   inherit (lib.lists) last;
   inherit (lib.meta) getExe getExe';
-  inherit (lib.modules) mkIf;
   inherit (lib.options) mkSubmoduleOption;
   inherit (lib.strings) toJSON;
 
@@ -70,10 +70,10 @@ in
   options.flake.dns = mkSubmoduleOption { } (
     { config, options, ... }:
     {
-      config.deploy = mkIf (options.SYSTEM.value != null) {
-        PACKAGE =
-          { pkgs, ... }:
-          pkgs.writers.writeNuBin config.deploy.HOSTNAME /* nu */ ''
+      config.ACTIONS =
+        { pkgs, ... }:
+        optionalAttrs (options.SYSTEM.value != null) {
+          deploy = pkgs.writers.writeNuBin "deploy.${config.HOSTNAME}" /* nu */ ''
             use ${prelude { inherit config pkgs; }} *
 
             # Copies this system to the host (unless it is this machine), shows the
@@ -97,12 +97,8 @@ in
               activate $toplevel $mode
             }
           '';
-      };
 
-      config.rollback = mkIf (options.SYSTEM.value != null) {
-        PACKAGE =
-          { pkgs, ... }:
-          pkgs.writers.writeNuBin config.rollback.HOSTNAME /* nu */ ''
+          rollback = pkgs.writers.writeNuBin "rollback.${config.HOSTNAME}" /* nu */ ''
             use ${prelude { inherit config pkgs; }} *
 
             def input-version [] {
@@ -155,7 +151,7 @@ in
               activate $toplevel $mode
             }
           '';
-      };
+        };
     }
   );
 }

@@ -49,9 +49,8 @@ in
         description = "Per-system action packages exposed as children of this node in `packages.dns` without becoming DNS children.";
       };
 
-      # Every machine's toplevel, on its own platform only. `options`, not `config`:
-      # children such as `deploy` exist depending on this same test, and reading
-      # `config` there would force the node's own attribute set.
+      # Every machine's toplevel, on its own platform only. `options`, not `config`,
+      # so testing whether a node defines a machine does not force its own attribute set.
       config.CHECK = mkIf (options.SYSTEM.value != null) (
         { pkgs, ... }:
         if config.SYSTEM.pkgs.stdenv.hostPlatform.system == pkgs.stdenv.hostPlatform.system then

@@ -36,7 +36,7 @@ SOFTWARE.
 
 Source: <https://github.com/NotAShelf/nyx/blob/main/modules/core/common/system/security/kernel.nix>
 
-Kernel sysctl hardening settings adapted in [`modules/linux-kernel.mod.nix`](modules/linux-kernel.mod.nix). Licensed under the GNU General Public License v3.0 or later ([`LICENSE`](LICENSE)).
+Kernel sysctl hardening settings adapted in [`dns/internal/linux-kernel.mod.nix`](dns/internal/linux-kernel.mod.nix). Licensed under the GNU General Public License v3.0 or later ([`LICENSE`](LICENSE)).
 
 ## ty (`ty@tjll.net`)
 
@@ -44,4 +44,4 @@ Source: <https://blog.tjll.net/asynchronous-emacs-direnv-devshells/>
 
 `Copyright © 2012-2026 ty@tjll.net`
 
-Idea and Emacs Lisp code adapted to defer `eglot` and `racket-xp-mode` until `envrc` finishes loading in [`modules/emacs/init.el`](modules/emacs/init.el), attributed per the author's blog reuse notice.
+Idea and Emacs Lisp code adapted to defer `eglot` and `racket-xp-mode` until `envrc` finishes loading in [`dns/internal/emacs/init.el`](dns/internal/emacs/init.el), attributed per the author's blog reuse notice.

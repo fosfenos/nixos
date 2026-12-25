@@ -3,6 +3,7 @@ let
   inherit (lib.attrsets) hasAttr optionalAttrs;
   inherit (lib.dns) concatMapTree;
   inherit (lib.lists) optional;
+  inherit (lib.meta) getExe;
   inherit (lib.options) mkOption mkSubmoduleOption;
   inherit (lib.sources) fetchTree;
   inherit (lib.strings)
@@ -27,6 +28,9 @@ let
       pkgs,
       targets,
     }:
+    let
+      nix = getExe pkgs.nixVersions.latest;
+    in
     pkgs.writers.writeNuBin ("upgrade" + optionalString (hostname != "") ".${hostname}") /* nu */ ''
       def find-root []: nothing -> path {
         mut dir = $env.PWD
@@ -63,7 +67,7 @@ let
 
         ${optionalString isRoot /* nu */ ''
           cd $root
-          ^nix flake update
+          ^${nix} flake update
         ''}
 
         let existing = if ($lock_file | path exists) {
@@ -79,7 +83,7 @@ let
         }
 
         for target in $targets {
-          let result = ^nix flake prefetch --json --refresh $target.ref | from json
+          let result = ^${nix} flake prefetch --json --refresh $target.ref | from json
           let locked = $result.locked | upsert narHash $result.hash | sort-record
           let old = $existing | get --optional $target.hostname
 

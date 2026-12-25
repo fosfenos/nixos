@@ -1,8 +1,8 @@
 { lib, self, ... }:
 let
+  inherit (lib.attrsets) optionalAttrs;
   inherit (lib.lists) head last;
   inherit (lib.meta) getExe getExe';
-  inherit (lib.modules) mkIf;
   inherit (lib.options) mkSubmoduleOption;
   inherit (lib.strings) optionalString removePrefix;
 in
@@ -16,15 +16,15 @@ in
       lanzaboote = system.boot.lanzaboote.enable or false;
     in
     {
-      config.install = mkIf (options.SYSTEM.value != null) {
-        PACKAGE =
-          { pkgs, ... }:
-          let
-            install = getExe' pkgs.coreutils "install";
-            cp = getExe' pkgs.coreutils "cp";
-            ssh-keygen = getExe' pkgs.openssh "ssh-keygen";
-          in
-          pkgs.writers.writeNuBin config.install.HOSTNAME /* nu */ ''
+      config.ACTIONS =
+        { pkgs, ... }:
+        let
+          install = getExe' pkgs.coreutils "install";
+          cp = getExe' pkgs.coreutils "cp";
+          ssh-keygen = getExe' pkgs.openssh "ssh-keygen";
+        in
+        optionalAttrs (options.SYSTEM.value != null) {
+          install = pkgs.writers.writeNuBin "install.${config.HOSTNAME}" /* nu */ ''
             # Run as root on the target machine booted from a live ISO. Formats its disks.
             # `keys` holds the state that must exist before the first boot and never
             # enters the store. Keep a copy of it off this machine (`keys` makes one):
@@ -79,16 +79,8 @@ in
               ${getExe' system.system.build.nixos-install "nixos-install"} --flake "${self}#${last config.FQDN}" --no-root-passwd --no-channel-copy
             }
           '';
-      };
 
-      config.keys = mkIf (options.SYSTEM.value != null) {
-        PACKAGE =
-          { pkgs, ... }:
-          let
-            install = getExe' pkgs.coreutils "install";
-            cp = getExe' pkgs.coreutils "cp";
-          in
-          pkgs.writers.writeNuBin config.keys.HOSTNAME /* nu */ ''
+          keys = pkgs.writers.writeNuBin "keys.${config.HOSTNAME}" /* nu */ ''
             # Run as root on this machine. Packs the state `install` expects into one
             # passphrase-encrypted file, with the same names it reads them by.
             def main [
@@ -123,7 +115,7 @@ in
               }
             }
           '';
-      };
+        };
     }
   );
 }

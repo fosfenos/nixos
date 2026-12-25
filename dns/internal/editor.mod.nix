@@ -1,7 +1,7 @@
 {
-  config,
   lib,
   node,
+  self,
   ...
 }:
 let
@@ -18,7 +18,7 @@ let
   inherit (lib.meta) getExe;
   inherit (lib.trivial) const flip;
 
-  helix = pkgs: config.flake.dns.com.helix-editor.helix.PACKAGE { inherit pkgs; };
+  helix = pkgs: self.dnsFor.${pkgs.stdenv.hostPlatform.system}.com.helix-editor.helix.PACKAGE;
 in
 {
   PARENT.base.NIXOS = node.NIXOS;

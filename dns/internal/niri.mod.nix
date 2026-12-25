@@ -90,7 +90,7 @@ in
             };
           };
 
-          # Theme and size come from `modules/cursor-icons.mod.nix`.
+          # Theme and size come from `dns/internal/cursor-icons.mod.nix`.
           cursor.hide-when-typing = true;
 
           environment = {
